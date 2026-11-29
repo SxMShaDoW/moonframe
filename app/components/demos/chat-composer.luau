@@ -20,6 +20,7 @@ type Message = {
 type Attachment = {
 	id: string,
 	name: string,
+	src: string?,
 	detail: string?,
 	progress: number?,
 }
@@ -254,29 +255,38 @@ return mod<<State>> {
 		elseif msg.msg == "send" then
 			submit_draft(state, nil)
 		elseif msg.msg == "paste" then
-			for _, path in msg.files or {} do
-				state.next_id += 1
-				table.insert(state.attachments, {
-					id = `p{state.next_id}`,
-					name = basename(tostring(path)),
-					detail = "Pasted file",
-				})
-			end
-			if msg.image and msg.image.path then
+			local image_path = if msg.image and msg.image.path then tostring(msg.image.path) else nil
+			if image_path then
 				state.next_id += 1
 				table.insert(state.attachments, {
 					id = `img{state.next_id}`,
-					name = basename(tostring(msg.image.path)),
+					name = basename(image_path),
+					src = image_path,
 					detail = `{msg.image.width}×{msg.image.height}`,
 				})
+			end
+			for _, path in msg.files or {} do
+				local path_str = tostring(path)
+				if path_str ~= image_path then
+					state.next_id += 1
+					table.insert(state.attachments, {
+						id = `p{state.next_id}`,
+						name = basename(path_str),
+						detail = "Pasted file",
+					})
+				end
 			end
 		elseif msg.msg == "dictated" and msg.value and msg.value ~= "" then
 			local insert = if state.text == "" then msg.value else " " .. msg.value
 			return state, { { to = "app:edit", msg = { field = "demo-composer", insert = insert, back = 0 } } }
-		elseif msg.autocomplete == "up" then
-			state.highlighted = math.max(1, state.highlighted - 1)
-		elseif msg.autocomplete == "down" then
-			state.highlighted += 1
+		elseif msg.autocomplete == "up" or msg.autocomplete == "down" then
+			if type(msg.index) == "number" then
+				state.highlighted = msg.index
+			elseif msg.autocomplete == "up" then
+				state.highlighted = math.max(1, state.highlighted - 1)
+			else
+				state.highlighted += 1
+			end
 		elseif msg.autocomplete == "choose" then
 			state.highlighted = 1
 			if msg.trigger == "/" and msg.item and msg.item ~= "shrug" then

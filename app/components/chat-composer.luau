@@ -511,7 +511,7 @@ return component<<Props>> {
 		["emoji"] = "`:` emoji shortcode candidates: `{ { code, emoji, label?, insert? } }`",
 		["commands"] = "`/` slash command candidates: `{ { id, name, detail?, icon?, insert? } }` (triggered at the start of the draft)",
 		["highlighted"] = "1-based index of the keyboard-highlighted autocomplete row (default 1)",
-		["event"] = "message key for autocomplete keyboard navigation and picks (default \"autocomplete\"): `{ [event] = \"up\" | \"down\" }` or `{ [event] = \"choose\", trigger, item?, edit }`",
+		["event"] = "message key for autocomplete keyboard navigation and picks (default \"autocomplete\"): `{ [event] = \"up\" | \"down\", index, count }` (bounded 1..count) or `{ [event] = \"choose\", trigger, item?, edit }`",
 		["dismiss"] = "sent on Escape or click outside the autocomplete popover",
 		["dismissed"] = "keep the autocomplete popover closed until the next edit",
 		["most"] = "maximum autocomplete rows shown (default 6)",
@@ -624,7 +624,7 @@ chat_composer {
 	max_length = 2000, placeholder = "Message #product-launch…",
 }
 -- update: msg.msg == "type" updates state.text, state.caret, state.highlighted = 1;
--- msg.autocomplete == "up"/"down" moves state.highlighted;
+-- msg.autocomplete == "up"/"down" sets state.highlighted = msg.index;
 -- "choose" forwards msg.edit to `app:edit`: return state, { { to = "app:edit", msg = msg.edit } }]],
 
 	build = function(props: Props)
@@ -715,8 +715,8 @@ chat_composer {
 		if ac_open then
 			local picked = make_choose(found[highlighted])
 			input_keys = {
-				up = { [event] = "up" },
-				down = { [event] = "down" },
+				up = { [event] = "up", index = math.max(1, highlighted - 1), count = #found },
+				down = { [event] = "down", index = math.min(#found, highlighted + 1), count = #found },
 				enter = picked,
 				tab = picked,
 				escape = props.dismiss,

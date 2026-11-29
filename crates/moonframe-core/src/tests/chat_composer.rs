@@ -231,6 +231,22 @@ fn autocomplete_supports_mentions_channels_emoji_and_commands() {
         "Enter picks while autocomplete is open"
     );
     assert_eq!(input.keys.len(), 5, "up/down/enter/tab/escape");
+    let up_msg = input
+        .keys
+        .iter()
+        .find(|(chord, _)| chord.key == "up")
+        .map(|(_, msg)| msg)
+        .expect("up key");
+    assert_eq!(up_msg.get("index").and_then(Data::as_i64), Some(1));
+    assert_eq!(up_msg.get("count").and_then(Data::as_i64), Some(1));
+    let down_msg = input
+        .keys
+        .iter()
+        .find(|(chord, _)| chord.key == "down")
+        .map(|(_, msg)| msg)
+        .expect("down key");
+    assert_eq!(down_msg.get("index").and_then(Data::as_i64), Some(1));
+    assert_eq!(down_msg.get("count").and_then(Data::as_i64), Some(1));
     let enter_msg = input
         .keys
         .iter()
@@ -425,11 +441,56 @@ fn gallery_demo_runs_and_handles_messages() {
     // Toggle formatting off and back on.
     send_demo(&mut workspace, Data::from("toggle-format"));
     send_demo(&mut workspace, Data::from("toggle-format"));
-    // Trigger autocomplete via quick button.
+    // Trigger autocomplete via quick button and verify bounded arrow navigation.
     send_demo(
         &mut workspace,
         Data::Map([("trigger".into(), Data::from("@"))].into()),
     );
+    send_demo(
+        &mut workspace,
+        Data::Map(
+            [
+                ("autocomplete".into(), Data::from("down")),
+                ("index".into(), Data::Integer(6)),
+                ("count".into(), Data::Integer(6)),
+            ]
+            .into(),
+        ),
+    );
+    // Pasting a screenshot (present in both `files` and `image.path`) adds one attachment.
+    let before_cards = {
+        let (_, slot) = workspace.demo("chat-composer").unwrap();
+        stacks_with_class(slot.view().unwrap(), "file-card").len()
+    };
+    send_demo(
+        &mut workspace,
+        Data::Map(
+            [
+                ("msg".into(), Data::from("paste")),
+                (
+                    "files".into(),
+                    Data::List(vec![Data::from("/tmp/shot.png")]),
+                ),
+                (
+                    "image".into(),
+                    Data::Map(
+                        [
+                            ("path".into(), Data::from("/tmp/shot.png")),
+                            ("width".into(), Data::Integer(800)),
+                            ("height".into(), Data::Integer(600)),
+                        ]
+                        .into(),
+                    ),
+                ),
+            ]
+            .into(),
+        ),
+    );
+    let after_cards = {
+        let (_, slot) = workspace.demo("chat-composer").unwrap();
+        stacks_with_class(slot.view().unwrap(), "file-card").len()
+    };
+    assert_eq!(after_cards, before_cards + 1);
     // Cycle lock modes (open -> slow -> readonly -> open).
     send_demo(&mut workspace, Data::from("cycle-lock"));
     send_demo(&mut workspace, Data::from("cycle-lock"));

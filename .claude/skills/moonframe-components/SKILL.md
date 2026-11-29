@@ -3733,7 +3733,7 @@ A whole mod using it, with state: `app/components/demos/update-pill.luau`.
 | `emoji_query` | search query passed to `emoji-picker` |
 | `emoji_recent` | frequently used emoji passed to `emoji-picker` |
 | `emoji_search` | search message passed to `emoji-picker` |
-| `event` | message key for autocomplete keyboard navigation and picks (default "autocomplete"): `{ [event] = "up" \| "down" }` or `{ [event] = "choose", trigger, item?, edit }` |
+| `event` | message key for autocomplete keyboard navigation and picks (default "autocomplete"): `{ [event] = "up" \| "down", index, count }` (bounded 1..count) or `{ [event] = "choose", trigger, item?, edit }` |
 | `focus` | take keyboard focus when it appears |
 | `format` | optional message key for formatting buttons (`{ [format] = tool, edit = EditMsg }` to `to`); when unset, buttons send directly to `app:edit` |
 | `formatting` | show the markdown formatting toolbar above the input |
@@ -3782,7 +3782,7 @@ chat_composer {
 	max_length = 2000, placeholder = "Message #product-launch…",
 }
 -- update: msg.msg == "type" updates state.text, state.caret, state.highlighted = 1;
--- msg.autocomplete == "up"/"down" moves state.highlighted;
+-- msg.autocomplete == "up"/"down" sets state.highlighted = msg.index;
 -- "choose" forwards msg.edit to `app:edit`: return state, { { to = "app:edit", msg = msg.edit } }
 ```
 
