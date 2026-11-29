@@ -72,6 +72,15 @@ impl Copied {
     }
 }
 
+/// Whether a copy's `text` holds what Accessibility said was `selected`
+/// (its start, spaces aside): an app copies its selection, so a copy
+/// without it is another app's write.
+fn holds(text: Option<&str>, selected: &str) -> bool {
+    let plain = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
+    let selected: String = plain(selected).chars().take(200).collect();
+    text.is_some_and(|text| plain(text).contains(&selected))
+}
+
 /// Whether `url`, an app's window or page address, is one to tell: a web
 /// address or a file, not an app's own scheme or `about:`.
 fn telling(url: &str) -> bool {
@@ -110,6 +119,15 @@ mod tests {
             }
             .is_empty()
         );
+    }
+
+    #[test]
+    fn a_copy_is_the_apps_only_when_it_holds_its_selection() {
+        assert!(holds(Some("The Acme\n  briefing, page 2"), "Acme briefing"));
+        assert!(holds(Some(&"word ".repeat(400)), &"word ".repeat(300)));
+        // Another app's write in the meantime.
+        assert!(!holds(Some("hunter2"), "Acme briefing"));
+        assert!(!holds(None, "Acme briefing"));
     }
 
     #[test]

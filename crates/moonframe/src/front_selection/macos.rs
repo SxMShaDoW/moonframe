@@ -6,7 +6,7 @@
 )]
 
 use {
-    super::{Copied, telling},
+    super::{Copied, holds, telling},
     moonframe_core::{FrontApp, FrontSelection},
     objc2::{
         msg_send,
@@ -86,16 +86,18 @@ pub(super) fn read() -> Result<FrontSelection, String> {
     let window = attribute(&element, "AXFocusedWindow").and_then(element_of);
     let title = window.as_deref().and_then(|window| text(window, "AXTitle"));
     let url = window.as_deref().and_then(address);
-    let copied = copy(pid)?;
+    // What Accessibility says is selected, when the app tells: the copy must
+    // hold it, and it stands in for a copy that does not come.
+    let selected = attribute(&element, "AXFocusedUIElement")
+        .and_then(element_of)
+        .and_then(|focused| text(&focused, "AXSelectedText"))
+        .filter(|selected| !selected.trim().is_empty());
+    let copied = copy(pid, app.bundle.as_deref(), selected.as_deref())?;
     // What was read must be the app named, not one the user switched to.
     still_in_front()?;
     let (copied, via) = match copied {
         Some(copied) if !copied.is_empty() => (copied, Some("copy")),
         _ => {
-            let selected = attribute(&element, "AXFocusedUIElement")
-                .and_then(element_of)
-                .and_then(|focused| text(&focused, "AXSelectedText"))
-                .filter(|selected| !selected.trim().is_empty());
             let via = selected.as_ref().map(|_| "accessibility");
             (
                 Copied {
@@ -126,10 +128,11 @@ fn front_pid() -> Option<i32> {
 
 /// Asks the app `pid` to copy (⌘C, sent to it alone), reads what it put on
 /// the pasteboard, and puts back what was there. `None` when it copied
-/// nothing in time, or what came is not its copy: more than one write, or
-/// one marked secret or passing (a password manager's), which is left as
-/// it is.
-fn copy(pid: i32) -> Result<Option<Copied>, String> {
+/// nothing in time, or what came is not its copy, which is left as it is:
+/// more than one write, one marked secret or passing (a password
+/// manager's), one marked as another app's (`org.nspasteboard.source`), or
+/// one without the text Accessibility says the app has `selected`.
+fn copy(pid: i32, bundle: Option<&str>, selected: Option<&str>) -> Result<Option<Copied>, String> {
     let pasteboard = NSPasteboard::generalPasteboard();
     let saved = save(&pasteboard);
     let before = pasteboard.changeCount();
@@ -139,7 +142,13 @@ fn copy(pid: i32) -> Result<Option<Copied>, String> {
         thread::sleep(Duration::from_millis(20));
     }
     // A copy is one write: a second is someone else's, and theirs to keep.
-    if pasteboard.changeCount() != before + 1 || marked(&pasteboard) {
+    let source = pasteboard
+        .stringForType(&NSString::from_str("org.nspasteboard.source"))
+        .map(|source| source.to_string());
+    if pasteboard.changeCount() != before + 1
+        || marked(&pasteboard)
+        || source.is_some_and(|source| bundle.is_some_and(|bundle| bundle != source))
+    {
         return Ok(None);
     }
     // SAFETY: AppKit's own pasteboard type names.
@@ -162,6 +171,9 @@ fn copy(pid: i32) -> Result<Option<Copied>, String> {
             .dataForType(rtf)
             .map(|rtf| String::from_utf8_lossy(&rtf.to_vec()).into_owned()),
     };
+    if selected.is_some_and(|selected| !holds(copied.text.as_deref(), selected)) {
+        return Ok(None);
+    }
     // Unless another write came while it was read.
     if pasteboard.changeCount() == before + 1 {
         restore(&pasteboard, saved);
