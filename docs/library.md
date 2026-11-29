@@ -97,6 +97,8 @@ ship only their selected components.
 | Feature | What it includes |
 | --- | --- |
 | `awake` | `app:awake`: keeping the machine from sleeping during a long job, on macOS, Windows and Linux. Off by default. See [Live video](video.md#long-runs). |
+| `chat-ui` | Umbrella opt-in feature enabling the chat UI component sets in the embedded toolbox (`chat-ui-people`). Off in the library by default; the starter turns it on. |
+| `chat-ui-people` | People, presence and profile chat components (`presence-dot`, `member-row`, `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |
 | `displays` | `app.displays`, and a mod's window placed with `display` and `fullscreen`. Off by default; without it such a window opens where it would have, and the mod hears why. |
 | `dock` | `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by default. |

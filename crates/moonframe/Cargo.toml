@@ -30,6 +30,15 @@ capture = ["dep:gpui-apple-capture", "dep:gpui-capture", "dep:gpui-platform-capt
 # The `chat` native provider (`app.chat`): agent chats run by herdr-acp,
 # attached over herdr's chat protocol.
 chat = ["dep:moonframe-chat"]
+# Chat UI component sets: opt-in umbrella enabling every chat component group.
+chat-ui = [
+  # keep-sorted start
+  "chat-ui-people",
+  # keep-sorted end
+]
+# People, presence and profile chat components (`presence-dot`, `member-row`,
+# `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`).
+chat-ui-people = []
 default = [
   # keep-sorted start
   "acp",

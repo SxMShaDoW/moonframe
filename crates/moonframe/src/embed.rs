@@ -67,6 +67,59 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/member-list.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/member-row.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/people-picker.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/presence-dot.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/profile-card.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/self-dock.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/demos/status-editor.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/member-list.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/member-row.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/people-picker.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/presence-dot.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/profile-card.luau"
+)]
+#[cfg_attr(not(feature = "chat-ui-people"), exclude = "components/self-dock.luau")]
+#[cfg_attr(
+    not(feature = "chat-ui-people"),
+    exclude = "components/status-editor.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -251,5 +304,37 @@ mod tests {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_people_components_follow_their_feature_flag() {
+        const NAMES: &[&str] = &[
+            "member-list",
+            "member-row",
+            "people-picker",
+            "presence-dot",
+            "profile-card",
+            "self-dock",
+            "status-editor",
+        ];
+        let expected = cfg!(feature = "chat-ui-people");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-people");
+        }
+        for name in NAMES {
+            let component = format!("components/{name}.luau");
+            let demo = format!("components/demos/{name}.luau");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
     }
 }
