@@ -122,7 +122,7 @@ system_message { kind = "call", text = "Alex started a huddle", time = "2:15 PM"
 				variant = "ghost",
 				small = true,
 				msg = props.action.msg,
-				to = props.to,
+				to = if props.action.msg ~= nil then props.to else nil,
 			},
 		}
 	end,

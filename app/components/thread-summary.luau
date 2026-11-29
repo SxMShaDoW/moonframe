@@ -88,7 +88,7 @@ thread_summary {
 			hug = true,
 			shrink = false,
 			msg = props.msg,
-			to = props.to,
+			to = if props.msg ~= nil then props.to else nil,
 			props.unread == true and ui.row {
 				class = "thread-summary-dot",
 				width = 7,

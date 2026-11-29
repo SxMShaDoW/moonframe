@@ -85,7 +85,7 @@ date_divider { unread = true, label = "New", align = "end" }]],
 			hug = true,
 			shrink = false,
 			msg = props.msg,
-			to = props.to,
+			to = if props.msg ~= nil then props.to else nil,
 			ui.text {
 				label,
 				class = if unread then "date-divider-label-unread" else "date-divider-label",

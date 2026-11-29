@@ -5445,7 +5445,7 @@ A whole mod using it, with state: `app/components/demos/date-divider.luau`.
 | `since` | timestamp for top mode (e.g. "2:14 PM" -> "12 unread messages since 2:14 PM") |
 | `to` | mod to send messages to, if not the drawing one |
 
-**Styles:** `.jump-to-present` `.jump-to-present:hover` `.jump-to-present-close` `.jump-to-present-close:hover` `.jump-to-present-count` `.jump-to-present-icon` `.jump-to-present-label` `.jump-to-present-sep` `.jump-to-present-top` `.jump-to-present-top-action` `.jump-to-present-top-action:hover` `.jump-to-present-top-action-text` `.jump-to-present-top-main` `.jump-to-present-top-text` `.jump-to-present-unread`
+**Styles:** `.jump-to-present` `.jump-to-present:hover` `.jump-to-present-bottom-action` `.jump-to-present-bottom-action:hover` `.jump-to-present-bottom-action-text` `.jump-to-present-bottom-close` `.jump-to-present-bottom-close:hover` `.jump-to-present-close` `.jump-to-present-close:hover` `.jump-to-present-count` `.jump-to-present-icon` `.jump-to-present-label` `.jump-to-present-sep` `.jump-to-present-top` `.jump-to-present-top-action` `.jump-to-present-top-action:hover` `.jump-to-present-top-action-text` `.jump-to-present-top-main` `.jump-to-present-top-text` `.jump-to-present-unread`
 
 ```lua
 local jump_to_present = use "jump-to-present"

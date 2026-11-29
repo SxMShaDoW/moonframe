@@ -53,14 +53,17 @@ return mod<<State>> {
 	end,
 
 	update = function(state, msg)
+		local is_save = msg == "edit-save" or (type(msg) == "table" and msg.msg == "edit-save")
+		local is_cancel = msg == "edit-cancel" or (type(msg) == "table" and msg.msg == "edit-cancel")
 		if msg == "edit" then
 			state.editing = true
 			state.draft = state.body
-		elseif msg == "edit-cancel" then
+		elseif is_cancel then
 			state.editing = false
-		elseif msg == "edit-save" then
-			if string.match(state.draft, "%S") then
-				state.body = state.draft
+		elseif is_save then
+			local next_body = if type(msg) == "table" and msg.value ~= nil then msg.value else state.draft
+			if string.match(next_body, "%S") then
+				state.body = next_body
 				state.edited = true
 			end
 			state.editing = false

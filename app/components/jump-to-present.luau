@@ -58,6 +58,17 @@ return component {
 		[".jump-to-present-sep"] = { size = "small", color = "muted-foreground" },
 		[".jump-to-present-label"] = { size = "small", weight = "medium" },
 		[".jump-to-present-icon"] = { color = "muted-foreground" },
+		[".jump-to-present-bottom-action"] = {
+			gap = 4,
+			padding = { 2, 8 },
+			radius = 999,
+			background = "accent/12",
+			color = "accent",
+		},
+		[".jump-to-present-bottom-action:hover"] = { background = "accent/20" },
+		[".jump-to-present-bottom-action-text"] = { size = "small", weight = "medium", color = "accent" },
+		[".jump-to-present-bottom-close"] = { padding = 3, radius = 999, color = "muted-foreground" },
+		[".jump-to-present-bottom-close:hover"] = { background = "list-hover", color = "foreground" },
 		[".jump-to-present-top"] = {
 			gap = 10,
 			padding = { 6, 12 },
@@ -109,7 +120,7 @@ jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unre
 					grow = true,
 					align = "center",
 					msg = jump,
-					to = props.to,
+					to = if jump ~= nil then props.to else nil,
 					ui.icon { name = "bell", size = "small" },
 					ui.text { text, class = "jump-to-present-top-text", truncate = true },
 				},
@@ -144,13 +155,33 @@ jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unre
 			hug = true,
 			shrink = false,
 			msg = jump,
-			to = props.to,
+			to = if jump ~= nil then props.to else nil,
 			if props.label ~= nil
 				then ui.text { props.label, class = "jump-to-present-label" }
 				else (count > 0 and ui.text { plural(count, "new message", "new messages"), class = "jump-to-present-count" }),
 			props.label == nil and count > 0 and ui.text { "·", class = "jump-to-present-sep" },
 			props.label == nil and ui.text { jump_label, class = "jump-to-present-label" },
 			ui.icon { name = "arrow-down", size = "small", class = "jump-to-present-icon" },
+			props.mark_read ~= nil and ui.row {
+				class = "jump-to-present-bottom-action",
+				align = "center",
+				hug = true,
+				shrink = false,
+				msg = props.mark_read,
+				to = props.to,
+				ui.icon { name = "check", size = "small" },
+				ui.text { props.mark_read_label or "Mark as read", class = "jump-to-present-bottom-action-text" },
+			},
+			props.dismiss ~= nil and ui.row {
+				class = "jump-to-present-bottom-close",
+				align = "center",
+				justify = "center",
+				shrink = false,
+				msg = props.dismiss,
+				to = props.to,
+				tooltip = "Dismiss",
+				ui.icon { name = "close", size = "small" },
+			},
 		}
 		if props.floating then
 			return ui.row {

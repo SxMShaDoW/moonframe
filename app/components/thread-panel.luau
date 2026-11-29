@@ -140,7 +140,18 @@ thread_panel {
 
 		local parent_el: any = false
 		if props.parent ~= nil then
-			local row = if is_element(props.parent) then props.parent else message_row(props.parent)
+			local row: Element
+			if is_element(props.parent) then
+				row = props.parent
+			else
+				local parent_props = if props.to ~= nil and props.parent.to == nil
+					then table.clone(props.parent)
+					else props.parent
+				if props.to ~= nil and parent_props.to == nil then
+					parent_props.to = props.to
+				end
+				row = message_row(parent_props)
+			end
 			parent_el = ui.column { class = "thread-panel-parent", shrink = false, row }
 		end
 
@@ -159,6 +170,27 @@ thread_panel {
 
 		local has_footer = typing_el ~= false or props.composer ~= nil or props.footer ~= nil or show_also
 
+		local header_children: { any } = {
+			ui.text { props.title or "Thread", class = "thread-panel-title" },
+			props.channel ~= nil and ui.text { props.channel, class = "thread-panel-channel", truncate = true },
+			ui.spacer(),
+		}
+		for _, action in props.header_actions or {} do
+			table.insert(header_children, action)
+		end
+		if props.close ~= nil then
+			table.insert(
+				header_children,
+				icon_button {
+					icon = "close",
+					tooltip = "Close thread",
+					size = "small",
+					msg = props.close,
+					to = props.to,
+				}
+			)
+		end
+
 		return ui.column {
 			class = "thread-panel",
 			width = props.width,
@@ -168,17 +200,7 @@ thread_panel {
 				class = "thread-panel-header",
 				align = "center",
 				shrink = false,
-				ui.text { props.title or "Thread", class = "thread-panel-title" },
-				props.channel ~= nil and ui.text { props.channel, class = "thread-panel-channel", truncate = true },
-				ui.spacer(),
-				table.unpack(props.header_actions or {}),
-				props.close ~= nil and icon_button {
-					icon = "close",
-					tooltip = "Close thread",
-					size = "small",
-					msg = props.close,
-					to = props.to,
-				},
+				table.unpack(header_children),
 			},
 			ui.column {
 				class = "thread-panel-body",
@@ -207,7 +229,7 @@ thread_panel {
 					checked = props.also_send == true,
 					label = also_label,
 					msg = props.also_send_msg,
-					to = props.to,
+					to = if props.also_send_msg ~= nil then props.to else nil,
 				},
 			},
 		}

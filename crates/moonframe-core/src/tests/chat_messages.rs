@@ -164,7 +164,21 @@ fn all_chat_message_components_preview_and_demos_load_cleanly() {
         ("message-actions", Data::from("bookmark")),
         ("message-actions", Data::from("toggle-more")),
         ("message-row", Data::from("edit")),
-        ("message-row", Data::from("edit-cancel")),
+        (
+            "message-row",
+            Data::map([
+                ("msg", Data::from("edit-save")),
+                ("value", Data::from("Updated via shortcut")),
+            ]),
+        ),
+        ("message-row", Data::from("edit")),
+        (
+            "message-row",
+            Data::map([
+                ("msg", Data::from("edit-cancel")),
+                ("value", Data::from("")),
+            ]),
+        ),
         ("message-row", Data::from("retry")),
         ("thread-panel", Data::from("toggle-also")),
         (
@@ -484,13 +498,22 @@ fn jump_to_present_and_thread_panel_cover_scroll_and_composer_slots() {
         r#"
 local jump_to_present = use "jump-to-present"
 return mod { view = function()
-  return jump_to_present { mode = "bottom", count = 3, jump = "go", floating = true }
+  return jump_to_present {
+    mode = "bottom",
+    count = 3,
+    jump = "go",
+    mark_read = "read-bottom",
+    dismiss = "dismiss-bottom",
+    floating = true,
+  }
 end }
 "#,
     );
     let bottom_texts = texts(&bottom);
     assert!(bottom_texts.iter().any(|t| t == "3 new messages"));
     assert!(bottom_texts.iter().any(|t| t == "Jump to present"));
+    assert!(bottom_texts.iter().any(|t| t == "Mark as read"));
+    assert!(has_class(&bottom, "jump-to-present-bottom-close"));
     let Node::Stack(pill) = &bottom else {
         panic!("expected stack");
     };
@@ -562,4 +585,66 @@ end }
         found_follow_scroll,
         "thread-panel reply list must use follow = true"
     );
+}
+
+#[test]
+fn targeted_components_keep_destinations_and_multiple_header_actions() {
+    let tree = render(
+        r##"
+local date_divider = use "date-divider"
+local jump_to_present = use "jump-to-present"
+local message_row = use "message-row"
+local thread_panel = use "thread-panel"
+local thread_summary = use "thread-summary"
+return mod { view = function()
+  return ui.column {
+    date_divider { label = "Today", to = "chat-mod" },
+    thread_summary { count = 2, to = "chat-mod" },
+    jump_to_present { count = 1, to = "chat-mod" },
+    message_row {
+      author = "Priya",
+      time = "2:14 PM",
+      reply_to = { author = "Sam", text = "Context without click" },
+      body = "Targeted row with no root pointer or context",
+      reactions = { { emoji = "👍", count = 1 } },
+      to = "chat-mod",
+    },
+    thread_panel {
+      channel = "#ops",
+      close = "close",
+      to = "chat-mod",
+      header_actions = {
+        ui.button { "Mute", msg = "mute", to = "chat-mod" },
+        ui.button { "Pin", msg = "pin", to = "chat-mod" },
+      },
+      also_send = true,
+      parent = {
+        author = "Sam",
+        time = "2:10 PM",
+        body = "Parent message",
+        reactions = { { emoji = "🚀", count = 2 } },
+      },
+    },
+  }
+end }
+"##,
+    );
+    let all = texts(&tree);
+    assert!(all.iter().any(|t| t == "Mute"));
+    assert!(all.iter().any(|t| t == "Pin"));
+    assert!(all.iter().any(|t| t == "Parent message"));
+    // Both parent reaction and message-row reaction must target "chat-mod".
+    let mut targeted_reactions = 0;
+    walk(&tree, &mut |n| {
+        if let Node::Stack(s) = n
+            && s.look.class.iter().any(|c| c == "reaction-bar-pill")
+            && matches!(
+                &s.action,
+                Some(Action::Send { to: Some(dest), .. }) if dest == "chat-mod"
+            )
+        {
+            targeted_reactions += 1;
+        }
+    });
+    assert_eq!(targeted_reactions, 2);
 }

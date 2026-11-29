@@ -304,7 +304,7 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 			class = "message-row-reply",
 			align = "center",
 			msg = props.reply_to.msg,
-			to = props.to,
+			to = if props.reply_to.msg ~= nil then props.to else nil,
 			ui.icon { name = "reply", size = "small" },
 			ui.text { `@{props.reply_to.author}`, class = "message-row-reply-author" },
 			ui.text { props.reply_to.text, class = "message-row-reply-text", truncate = true },
@@ -336,7 +336,7 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 				align = "start",
 				shrink = false,
 				msg = props.author_msg,
-				to = props.to,
+				to = if props.author_msg ~= nil then props.to else nil,
 				avatar {
 					name = props.author,
 					src = props.avatar,
@@ -382,7 +382,7 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 				ui.row {
 					hug = true,
 					msg = props.author_msg,
-					to = props.to,
+					to = if props.author_msg ~= nil then props.to else nil,
 					ui.text {
 						props.author,
 						class = author_class,
@@ -411,6 +411,9 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 			local edit_keys: { [string]: any }? = if props.edit_cancel ~= nil
 				then { escape = props.edit_cancel }
 				else nil
+			local input_to = if props.edit_change ~= nil or props.edit_save ~= nil or props.edit_cancel ~= nil
+				then props.to
+				else nil
 			body_el = ui.column {
 				class = "message-row-edit",
 				ui.input {
@@ -423,15 +426,27 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 					change = props.edit_change,
 					submit = props.edit_save,
 					keys = edit_keys,
-					to = props.to,
+					to = input_to,
 				},
 				ui.row {
 					align = "center",
 					gap = "small",
 					ui.text { "Esc to cancel · ⌘↵ to save", class = "message-row-edit-hint" },
 					ui.spacer(),
-					ui.button { "Cancel", variant = "ghost", small = true, msg = props.edit_cancel, to = props.to },
-					ui.button { "Save", variant = "primary", small = true, msg = props.edit_save, to = props.to },
+					ui.button {
+						"Cancel",
+						variant = "ghost",
+						small = true,
+						msg = props.edit_cancel,
+						to = if props.edit_cancel ~= nil then props.to else nil,
+					},
+					ui.button {
+						"Save",
+						variant = "primary",
+						small = true,
+						msg = props.edit_save,
+						to = if props.edit_save ~= nil then props.to else nil,
+					},
 				},
 			}
 		elseif props.body and props.body ~= "" then
@@ -556,6 +571,8 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 			}
 		end
 
+		local root_to = if props.pointer ~= nil or props.context ~= nil then props.to else nil
+
 		return ui.column {
 			class = row_class,
 			shrink = false,
@@ -563,7 +580,7 @@ message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "F
 			pointer = props.pointer,
 			hover = props.hover,
 			context = props.context,
-			to = props.to,
+			to = root_to,
 			meta_bar,
 			reply_bar,
 			ui.row {
