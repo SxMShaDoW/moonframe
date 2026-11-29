@@ -88,16 +88,19 @@ pub(super) fn read() -> Result<FrontSelection, String> {
     let url = window.as_deref().and_then(address);
     // What Accessibility says is selected, when the app tells: the copy must
     // hold it, and it stands in for a copy that does not come.
-    let selected = attribute(&element, "AXFocusedUIElement")
-        .and_then(element_of)
-        .and_then(|focused| text(&focused, "AXSelectedText"))
-        .filter(|selected| !selected.trim().is_empty());
-    let copied = copy(pid, app.bundle.as_deref(), selected.as_deref())?;
+    let selected_now = || {
+        attribute(&element, "AXFocusedUIElement")
+            .and_then(element_of)
+            .and_then(|focused| text(&focused, "AXSelectedText"))
+            .filter(|selected| !selected.trim().is_empty())
+    };
+    let copied = copy(pid, app.bundle.as_deref(), selected_now(), &selected_now)?;
     // What was read must be the app named, not one the user switched to.
     still_in_front()?;
     let (copied, via) = match copied {
         Some(copied) if !copied.is_empty() => (copied, Some("copy")),
         _ => {
+            let selected = selected_now();
             let via = selected.as_ref().map(|_| "accessibility");
             (
                 Copied {
@@ -131,21 +134,28 @@ fn front_pid() -> Option<i32> {
 /// nothing in time, or what came is not its copy, which is left as it is:
 /// more than one write, one marked secret or passing (a password
 /// manager's), one marked as another app's (`org.nspasteboard.source`), or
-/// one without the text Accessibility says the app has `selected`.
-fn copy(pid: i32, bundle: Option<&str>, selected: Option<&str>) -> Result<Option<Copied>, String> {
+/// one without the text Accessibility says the app has selected (`before`
+/// the copy, or `now`). Only another app's marked write is left in place:
+/// after a copy that does not hold the selection the clipboard is put back.
+fn copy(
+    pid: i32,
+    bundle: Option<&str>,
+    before: Option<String>,
+    now: &dyn Fn() -> Option<String>,
+) -> Result<Option<Copied>, String> {
     let pasteboard = NSPasteboard::generalPasteboard();
     let saved = save(&pasteboard);
-    let before = pasteboard.changeCount();
+    let before_count = pasteboard.changeCount();
     press_copy(pid)?;
     let started = Instant::now();
-    while pasteboard.changeCount() == before && started.elapsed() < COPY_WAIT {
+    while pasteboard.changeCount() == before_count && started.elapsed() < COPY_WAIT {
         thread::sleep(Duration::from_millis(20));
     }
     // A copy is one write: a second is someone else's, and theirs to keep.
     let source = pasteboard
         .stringForType(&NSString::from_str("org.nspasteboard.source"))
         .map(|source| source.to_string());
-    if pasteboard.changeCount() != before + 1
+    if pasteboard.changeCount() != before_count + 1
         || marked(&pasteboard)
         || source.is_some_and(|source| bundle.is_some_and(|bundle| bundle != source))
     {
@@ -171,14 +181,16 @@ fn copy(pid: i32, bundle: Option<&str>, selected: Option<&str>) -> Result<Option
             .dataForType(rtf)
             .map(|rtf| String::from_utf8_lossy(&rtf.to_vec()).into_owned()),
     };
-    if selected.is_some_and(|selected| !holds(copied.text.as_deref(), selected)) {
-        return Ok(None);
-    }
+    let held = |selected: Option<String>| {
+        selected.is_none_or(|selected| holds(copied.text.as_deref(), &selected))
+    };
+    // Else against the selection now: the user may have changed it since.
+    let ours = held(before.clone()) || (before.is_some() && held(now()));
     // Unless another write came while it was read.
-    if pasteboard.changeCount() == before + 1 {
+    if pasteboard.changeCount() == before_count + 1 {
         restore(&pasteboard, saved);
     }
-    Ok(Some(copied))
+    Ok(ours.then_some(copied))
 }
 
 /// Whether what is on the pasteboard says it is secret, passing or made
