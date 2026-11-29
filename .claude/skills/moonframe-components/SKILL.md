@@ -504,7 +504,16 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`channel-browser`](#channel-browser) | Messaging | Browsing and joining public or private channels and groups in a team-chat workspace. For the active channel list in the left sidebar use `channel-row`. |
 | [`channel-header`](#channel-header) | Messaging | The top bar above a team-chat message stream in Slack, Discord, or Teams. For email message headers use `message-header`; for window chrome use `title-bar`. |
 | [`channel-row`](#channel-row) | Messaging | Listing channels inside a team-chat sidebar (Slack, Discord, or Teams). For 1-on-1 or group direct messages use `dm-row`; for general sidebar entries use `ui.item`. |
+| [`date-divider`](#date-divider) | Messaging | Separate messages by day in a feed or mark the boundary where unread messages begin (`unread = true`). For a plain line with no label use `ui.divider()`; for a collapsible group header use `group-header`. |
 | [`dm-row`](#dm-row) | Messaging | Direct messages and group DMs in a Slack, Discord, or Teams sidebar. For channels use `channel-row`; for email inbox rows use `mail-row`. |
+| [`jump-to-present`](#jump-to-present) | Messaging | Over a scrolled message feed (`at_end = false` on a `ui.column { scroll = true }`) to jump back to live messages, or pinned to the top of a channel to announce unread messages and mark them read. For an inline unread line inside the feed use `date-divider` with `unread = true`. |
+| [`message-actions`](#message-actions) | Messaging | Floated over a hovered or selected `message-row` (composed automatically via `message-row`'s `actions` prop, or placed standalone). For formatting selected text use `selection-toolbar`; for a standalone reaction list use `reaction-bar`. |
+| [`message-row`](#message-row) | Messaging | Messages in a channel, direct message feed, or `thread-panel`. Use `compact = true` for consecutive messages from the same author so they collapse into one visual group. For an AI assistant turn with bubbles use `chat-message`; for a PR review card use `comment-card`. |
+| [`reaction-bar`](#reaction-bar) | Messaging | Reactions under a chat message, thread reply, or post. Composed automatically by `message-row` when `reactions` is given, or used standalone under any card or media item. For picking an emoji alone use `emoji-picker`. |
+| [`system-message`](#system-message) | Messaging | In-feed channel events: someone joined or left, a message was pinned, the topic changed, or a huddle/call started. Aligns with `message-row`'s left gutter. For authored messages use `message-row`; for day breaks use `date-divider`. |
+| [`thread-panel`](#thread-panel) | Messaging | Open beside a channel feed (typically inside a right `ui.pane`) when the user clicks a `thread-summary` or replies in a thread. For the inline summary under the parent message use `thread-summary`. |
+| [`thread-summary`](#thread-summary) | Messaging | Under a parent `message-row` that has thread replies, to open the `thread-panel` on click. Composed automatically by `message-row` when `thread` is given. |
+| [`typing-indicator`](#typing-indicator) | Messaging | Directly above a chat or thread composer while one or more participants are composing a message. For an AI agent's reasoning fold use `thinking`; for general loading use `loading`. |
 | [`workspace-rail`](#workspace-rail) | Messaging | Switching between team-chat workspaces or servers on the left edge of a Slack, Discord, or Teams layout. For IDE view icons use `activity-bar`; for a collapsed general sidebar use `rail`. |
 | [`activity-bar`](#activity-bar) | Navigation | Switching between the app's main views from a thin strip at the window's edge (terminals, pull requests, issues, agents, settings). For a collapsed list of workspaces use `rail`; for text tabs use `tabs`; for a full list of rows use `sidebar`. |
 | [`breadcrumbs`](#breadcrumbs) | Navigation | Where a detail view sits in a hierarchy (repository › Pull requests › !2), with a way back up and to step through siblings. For a window's top row use `title-bar`; for switching views use `tabs`; for a pane's own header use `pane-frame`. |
@@ -5758,6 +5767,34 @@ ui.column { gap = "none",
 
 A whole mod using it, with state: `app/components/demos/channel-row.luau`.
 
+#### `date-divider`
+
+**Date Divider.** A horizontal divider rule with a centered pill for day breaks ("Today", "Nov 24") or a red unread marker line ("New").
+
+**When:** Separate messages by day in a feed or mark the boundary where unread messages begin (`unread = true`). For a plain line with no label use `ui.divider()`; for a collapsible group header use `group-header`.
+
+| Prop | Meaning |
+| --- | --- |
+| `align` | "center" (default) or "end" (right-aligned tag on the rule, e.g. "New") |
+| `label` | divider text (default "New" when `unread`, else "Today") |
+| `msg` | optional message sent when the label pill is clicked (e.g. jump to date) |
+| `pill` | draw the label inside a rounded pill (default true) |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `tone` | "normal" (default), "muted", "accent", or "danger" (default when `unread`) |
+| `unread` | draw the red unread marker line and pill |
+
+**Styles:** `.date-divider` `.date-divider-label` `.date-divider-label-unread` `.date-divider-line` `.date-divider-line-accent` `.date-divider-line-danger` `.date-divider-pill` `.date-divider-pill-accent` `.date-divider-pill-clickable:hover` `.date-divider-pill-danger` `.date-divider-plain` `.date-divider-plain-accent` `.date-divider-plain-danger`
+
+```lua
+local date_divider = use "date-divider"
+
+date_divider { label = "Yesterday" }
+date_divider { label = "Today", msg = "pick-date" }
+date_divider { unread = true, label = "New", align = "end" }
+```
+
+A whole mod using it, with state: `app/components/demos/date-divider.luau`.
+
 #### `dm-row`
 
 **DM Row.** A sidebar row for 1-on-1 and group DMs with avatar or avatar-stack, presence dot, status emoji, optional message preview and time, unread badge, and close button.
@@ -5806,6 +5843,331 @@ ui.column { gap = "none",
 ```
 
 A whole mod using it, with state: `app/components/demos/dm-row.luau`.
+
+#### `jump-to-present`
+
+**Jump to Present.** A floating pill or banner for scrolled message feeds: bottom "Jump to present" pill with new-message count, or top unread banner with "Mark as read".
+
+**When:** Over a scrolled message feed (`at_end = false` on a `ui.column { scroll = true }`) to jump back to live messages, or pinned to the top of a channel to announce unread messages and mark them read. For an inline unread line inside the feed use `date-divider` with `unread = true`.
+
+| Prop | Meaning |
+| --- | --- |
+| `count` | number of new or unread messages |
+| `dismiss` | optional message for a close × button |
+| `floating` | float over the parent container (`bottom` or `top` inset) instead of sitting inline |
+| `jump` | message sent when clicked to jump to the latest or first unread message |
+| `jump_label` | action text in bottom mode (default "Jump to present") |
+| `label` | custom text instead of the generated count message |
+| `mark_read` | message for the "Mark as read" action (shown in top mode or whenever set) |
+| `mark_read_label` | label for the mark-read action (default "Mark as read") |
+| `mode` | "bottom" (default, floating pill) or "top" (unread banner bar) |
+| `msg` | alias for `jump` |
+| `since` | timestamp for top mode (e.g. "2:14 PM" -> "12 unread messages since 2:14 PM") |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.jump-to-present` `.jump-to-present:hover` `.jump-to-present-bottom-action` `.jump-to-present-bottom-action:hover` `.jump-to-present-bottom-action-text` `.jump-to-present-bottom-close` `.jump-to-present-bottom-close:hover` `.jump-to-present-close` `.jump-to-present-close:hover` `.jump-to-present-count` `.jump-to-present-icon` `.jump-to-present-label` `.jump-to-present-sep` `.jump-to-present-top` `.jump-to-present-top-action` `.jump-to-present-top-action:hover` `.jump-to-present-top-action-text` `.jump-to-present-top-main` `.jump-to-present-top-text` `.jump-to-present-unread`
+
+```lua
+local jump_to_present = use "jump-to-present"
+
+jump_to_present { count = state.new_count, jump = "jump-present", floating = true }
+jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unread", mark_read = "mark-read" }
+```
+
+A whole mod using it, with state: `app/components/demos/jump-to-present.luau`.
+
+#### `message-actions`
+
+**Message Actions.** A floating action toolbar for a message: quick emoji reactions, add reaction, reply in thread, forward, bookmark, pin, edit, delete, and a more menu.
+
+**When:** Floated over a hovered or selected `message-row` (composed automatically via `message-row`'s `actions` prop, or placed standalone). For formatting selected text use `selection-toolbar`; for a standalone reaction list use `reaction-bar`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_reaction` | message for the add-reaction button (`smile-plus`); omit to hide |
+| `bookmark` | message for the bookmark button (`bookmark`) |
+| `bookmarked` | highlight the bookmark button as active |
+| `delete` | message for the delete button (`trash-2`, danger style) |
+| `edit` | message for the edit button (`pencil`) |
+| `extra` | additional custom action elements inserted before the more button |
+| `forward` | message for the forward button (`share`) |
+| `more` | message for the more-actions button (`ellipsis`) |
+| `more_dismiss` | dismiss message for the more-actions popover (default `more`) |
+| `more_event` | event key for `menu` picks (default "action") |
+| `more_items` | `menu` items shown in a popover on the more button while `more_open` is true |
+| `more_open` | show the more-actions popover |
+| `picker` | optional `emoji-picker` element opened in a popover on the add-reaction button |
+| `picker_dismiss` | dismiss message for the emoji picker popover (default `add_reaction`) |
+| `picker_open` | show the emoji picker popover |
+| `pin` | message for the pin button (`pin`) |
+| `pinned` | highlight the pin button as active |
+| `quick_reactions` | list of quick-react emoji (default `{ "👍", "👀", "🚀" }`; pass `{}` to hide) |
+| `react` | message key a quick reaction sends its emoji under (default "react": `{ react = "👍" }`) |
+| `reply` | message for the reply-in-thread button (`message-square`) |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.message-actions` `.message-actions-btn` `.message-actions-btn:hover` `.message-actions-btn:selected` `.message-actions-btn-danger` `.message-actions-btn-danger:hover` `.message-actions-emoji` `.message-actions-emoji:hover` `.message-actions-emoji-text` `.message-actions-menu` `.message-actions-sep`
+
+```lua
+local message_actions = use "message-actions"
+
+message_actions {
+	quick_reactions = { "👍", "👀", "🚀" },
+	add_reaction = "add-reaction",
+	reply = { reply = id },
+	bookmark = { bookmark = id },
+	bookmarked = msg.bookmarked,
+	edit = { edit = id },
+	delete = { delete = id },
+	more = "toggle-more",
+	more_open = state.more_open,
+	more_items = { { id = "copy-link", label = "Copy link", icon = "link" } },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/message-actions.luau`.
+
+#### `message-row`
+
+**Message Row.** A Slack/Discord/Teams-style left-aligned message row with full/compact grouping, reply header, markdown body, inline editing, delivery status, reactions, thread summary, and floating actions.
+
+**When:** Messages in a channel, direct message feed, or `thread-panel`. Use `compact = true` for consecutive messages from the same author so they collapse into one visual group. For an AI assistant turn with bubbles use `chat-message`; for a PR review card use `comment-card`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | embeds, attachments, code cards, or media grids under the body |
+| `actions` | a `message-actions` element or a props table for `message-actions`, floated at the top right |
+| `add_reaction` | add-reaction message passed to `reaction-bar` |
+| `author` | sender's display name |
+| `author_msg` | message sent when clicking the author's name or avatar |
+| `avatar` | image path for the avatar (falls back to initials) |
+| `avatar_color` | custom background colour for the initial avatar |
+| `avatar_shape` | "square" (default, rounded) or "circle" |
+| `badge` | optional role/bot/guest tag beside the name (e.g. "APP", "BOT", "GUEST") |
+| `badge_tone` | badge tint: "accent" (default for BOT/APP), "muted", "success", "warning", or "danger" |
+| `body` | message text (rendered with `chat-markdown` unless `markdown = false`) |
+| `bookmarked` | show the saved/bookmarked indicator |
+| `color` | optional role colour for the author's name |
+| `compact` | collapse avatar and header for consecutive messages from the same author, aligning body to the same column with a subtle gutter timestamp |
+| `context` | message sent on right-click |
+| `edit_cancel` | message sent by Cancel or Escape in inline edit mode |
+| `edit_change` | message sent on each edit in inline edit mode |
+| `edit_save` | message sent by Save or ⌘↩ in inline edit mode |
+| `edit_value` | current text in the inline editor (defaults to `body`) |
+| `edited` | `true` or a tooltip string (e.g. "Edited at 2:19 PM") to show the `(edited)` marker |
+| `editing` | replace the body with an inline multiline edit box |
+| `hover` | send hover/leave events with `pointer` |
+| `hovered` | when `true`, highlights the row and reveals the gutter time and actions; when `false`, hides floating actions |
+| `id` | stable message id (used for inline edit input id) |
+| `link` | message sent when a markdown link is clicked |
+| `markdown` | render `body` with `chat-markdown` (default true); set `false` for plain text |
+| `mentioned` | apply the mention highlight tint and left accent bar (`@you` / `@here`) |
+| `picker` | optional `emoji-picker` element (or `true`) for `reaction-bar` |
+| `picker_dismiss` | dismiss message for the `reaction-bar` picker popover |
+| `picker_open` | whether the `reaction-bar` picker popover is open |
+| `pinned` | `true` or a label string (e.g. "Pinned by Alex") to show the pinned indicator |
+| `pointer` | pointer message on the row (combine with `hover = true` to track hover) |
+| `react` | event key for `reaction-bar` clicks (default "react") |
+| `reactions` | reaction list passed to `reaction-bar` |
+| `reply_to` | optional reference header `{ author, text, msg? }` above the message |
+| `retry` | message sent by the Retry action when `status = "failed"` |
+| `seen_by` | list of `{ name, src? }` (or names) rendered as a read-receipt `avatar-stack` |
+| `selected` | mark the row selected (e.g. jump target or active search hit) |
+| `short_time` | compact gutter timestamp override (defaults to `time`) |
+| `status` | delivery state: "sending" \| "sent" \| "failed" |
+| `streaming` | pass `cursor = true` to `chat-markdown` while the message streams |
+| `thread` | thread info `{ participants?, count, last_reply?, unread?, most?, msg? }` rendered with `thread-summary` |
+| `time` | formatted timestamp (e.g. "2:14 PM") |
+| `time_tooltip` | full timestamp shown on hover |
+| `to` | mod to send messages to, if not the drawing one |
+| `tooltips` | map of link URLs to hover tooltips for `chat-markdown` |
+
+**Styles:** `.message-row` `.message-row:hover` `.message-row:selected` `.message-row-attachments` `.message-row-author` `.message-row-author-clickable:hover` `.message-row-badge` `.message-row-badge-accent` `.message-row-badge-danger` `.message-row-badge-success` `.message-row-badge-text` `.message-row-badge-warning` `.message-row-body` `.message-row-body-sending` `.message-row-compact` `.message-row-compact-time` `.message-row-content` `.message-row-edit` `.message-row-edit-hint` `.message-row-edited` `.message-row-gutter-time` `.message-row-gutter-time:hover` `.message-row-gutter-time-hidden` `.message-row-gutter-time-visible` `.message-row-header` `.message-row-hovered` `.message-row-main` `.message-row-mentioned` `.message-row-mentioned:hover` `.message-row-meta-bar` `.message-row-meta-bookmark` `.message-row-meta-pin` `.message-row-meta-tag` `.message-row-meta-text` `.message-row-pinned` `.message-row-reactions` `.message-row-reply` `.message-row-reply:hover` `.message-row-reply-author` `.message-row-reply-text` `.message-row-retry` `.message-row-retry:hover` `.message-row-retry-text` `.message-row-seen` `.message-row-seen-label` `.message-row-status` `.message-row-status-failed` `.message-row-status-sending` `.message-row-status-sent` `.message-row-text` `.message-row-thread` `.message-row-time`
+
+```lua
+local message_row = use "message-row"
+
+message_row {
+	author = "Priya Shah",
+	time = "2:14 PM",
+	body = "Shipped the **message feed** polish.",
+	reactions = { { emoji = "👍", count = 3, mine = true } },
+	thread = { participants = { "Sam", "Alex" }, count = 4, last_reply = "2m ago", msg = "open-thread" },
+}
+message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "Follow-up message grouped underneath." }
+```
+
+A whole mod using it, with state: `app/components/demos/message-row.luau`.
+
+#### `reaction-bar`
+
+**Reaction Bar.** A wrapping row of emoji reaction pills with counts, reader-selected highlight, and an optional add-reaction button with an emoji picker popover.
+
+**When:** Reactions under a chat message, thread reply, or post. Composed automatically by `message-row` when `reactions` is given, or used standalone under any card or media item. For picking an emoji alone use `emoji-picker`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_reaction` | message the add-reaction trigger sends; no trigger without it |
+| `dismiss` | message sent when the picker popover dismisses (default `add_reaction`) |
+| `picker` | an `emoji-picker` element (or `true` for a default picker) shown in a popover on the add-reaction button |
+| `picker_open` | show the picker popover |
+| `react` | message key a reaction pill sends its emoji under (default "react": `{ react = "👍" }`) |
+| `reactions` | list of `{ emoji, count?, mine?, tooltip?, msg? }`; `mine` tints the pill as the reader's own |
+| `recent` | frequently used emoji passed to the default picker when `picker = true` |
+| `size` | "normal" (default, 24px) or "small" (22px) |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.reaction-bar` `.reaction-bar-add` `.reaction-bar-add:hover` `.reaction-bar-add:selected` `.reaction-bar-add-small` `.reaction-bar-count` `.reaction-bar-emoji` `.reaction-bar-pill` `.reaction-bar-pill:hover` `.reaction-bar-pill-mine` `.reaction-bar-pill-mine:hover` `.reaction-bar-pill-small`
+
+```lua
+local reaction_bar = use "reaction-bar"
+local emoji_picker = use "emoji-picker"
+
+reaction_bar {
+	reactions = state.reactions,
+	add_reaction = "toggle-picker",
+	picker_open = state.picking,
+	picker = emoji_picker { recent = state.recent, query = state.query, search = "search", cancel = "toggle-picker", focus = true },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/reaction-bar.luau`.
+
+#### `system-message`
+
+**System Message.** A compact muted event row with an icon, rich inline parts or plain text, a timestamp, and an optional action.
+
+**When:** In-feed channel events: someone joined or left, a message was pinned, the topic changed, or a huddle/call started. Aligns with `message-row`'s left gutter. For authored messages use `message-row`; for day breaks use `date-divider`.
+
+| Prop | Meaning |
+| --- | --- |
+| `action` | optional inline button `{ label, msg, icon? }` (e.g. "View pinned" or "Join call") |
+| `icon` | icon name overriding `kind`'s default |
+| `kind` | shorthand preset: "join", "leave", "pin", "topic", "call", or "info" (default) |
+| `parts` | inline runs for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, icon?, msg? }` or `{ tag, tone?, msg? }`) |
+| `text` | plain event text (used when `parts` is omitted) |
+| `time` | short timestamp shown at the end (e.g. "2:14 PM") |
+| `to` | mod to send messages to, if not the drawing one |
+| `tone` | icon tint: "muted" (default), "accent", "success", "warning", or "danger" |
+| `tooltip` | full timestamp shown under the pointer |
+
+**Styles:** `.system-message` `.system-message-icon` `.system-message-icon-accent` `.system-message-icon-danger` `.system-message-icon-success` `.system-message-icon-warning` `.system-message-part` `.system-message-part-link:hover` `.system-message-part-mono` `.system-message-part-muted` `.system-message-part-strong` `.system-message-parts` `.system-message-tag` `.system-message-tag-accent` `.system-message-tag-danger` `.system-message-tag-success` `.system-message-tag-text` `.system-message-tag-warning` `.system-message-text` `.system-message-time`
+
+```lua
+local system_message = use "system-message"
+
+system_message {
+	kind = "join",
+	parts = { { text = "Sam Lee", strong = true }, { text = "joined the channel", muted = true } },
+	time = "9:02 AM",
+}
+system_message { kind = "call", text = "Alex started a huddle", time = "2:15 PM", action = { label = "Join", msg = "join-call" } }
+```
+
+A whole mod using it, with state: `app/components/demos/system-message.luau`.
+
+#### `thread-panel`
+
+**Thread Panel.** A right-hand thread pane with header, channel subtitle, close button, parent message, reply count divider, scrolling reply list (`follow = true`), "Also send to #channel" checkbox, and composer slot.
+
+**When:** Open beside a channel feed (typically inside a right `ui.pane`) when the user clicks a `thread-summary` or replies in a thread. For the inline summary under the parent message use `thread-summary`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | reply elements (typically `message-row`s) rendered in the scrolling reply list |
+| `also_send` | checked state of the "Also send to #channel" checkbox |
+| `also_send_label` | custom label for the checkbox (default "Also send to <channel>") |
+| `also_send_msg` | message sent when toggling "Also send to #channel" (checkbox shows when this or `also_send` is set) |
+| `channel` | channel subtitle beside the title (e.g. "#design-systems") |
+| `close` | message sent by the close × button (omit to hide) |
+| `composer` | composer element placed in the footer |
+| `footer` | footer element placed below `composer` (or used as the composer slot) |
+| `header_actions` | extra elements placed in the header before the close button |
+| `height` | optional fixed height in pixels (leave unset to grow) |
+| `parent` | the parent message: a `message-row` element or a props table for `message-row` |
+| `reply_count` | number shown in the "N replies" divider (defaults to the number of child replies) |
+| `title` | header title (default "Thread") |
+| `to` | mod to send messages to, if not the drawing one |
+| `typing` | optional `typing-indicator` element or list of typing names shown above the composer |
+| `width` | optional fixed width in pixels (leave unset to fill its pane) |
+
+**Styles:** `.thread-panel` `.thread-panel-body` `.thread-panel-channel` `.thread-panel-divider` `.thread-panel-divider-count` `.thread-panel-divider-line` `.thread-panel-empty` `.thread-panel-footer` `.thread-panel-header` `.thread-panel-parent` `.thread-panel-title`
+
+```lua
+local thread_panel = use "thread-panel"
+local message_row = use "message-row"
+local composer = use "composer"
+
+thread_panel {
+	channel = "#engineering",
+	close = "close-thread",
+	parent = parent_message,
+	also_send = state.also_send,
+	also_send_msg = "toggle-also-send",
+	composer = composer { id = "thread-reply", placeholder = "Reply…", value = state.draft, change = "draft", submit = "send", send = "send" },
+	message_row { author = "Sam Lee", time = "2:16 PM", body = "Looks good!" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/thread-panel.luau`.
+
+#### `thread-summary`
+
+**Thread Summary.** An inline footer under a parent message showing participant avatars, reply count, last reply time, and an unread indicator.
+
+**When:** Under a parent `message-row` that has thread replies, to open the `thread-panel` on click. Composed automatically by `message-row` when `thread` is given.
+
+| Prop | Meaning |
+| --- | --- |
+| `count` | number of replies (`1` -> "1 reply", `4` -> "4 replies") |
+| `last_reply` | last reply timestamp text, e.g. "Last reply today at 2:18 PM" or "2m ago" |
+| `most` | maximum avatars shown in `avatar-stack` (default 3) |
+| `msg` | message sent when clicked to open the thread |
+| `participants` | list of `{ name, src? }` (or name strings) rendered with `avatar-stack` |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `unread` | show an accent unread dot |
+
+**Styles:** `.thread-summary` `.thread-summary:hover` `.thread-summary-chevron` `.thread-summary-count` `.thread-summary-dot` `.thread-summary-icon` `.thread-summary-time`
+
+```lua
+local thread_summary = use "thread-summary"
+
+thread_summary {
+	participants = { { name = "Sam Lee" }, { name = "Priya Shah" } },
+	count = 4,
+	last_reply = "Last reply today at 2:18 PM",
+	unread = true,
+	msg = { open_thread = "m1" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/thread-summary.luau`.
+
+#### `typing-indicator`
+
+**Typing Indicator.** A subtle indicator strip above a composer showing animated dots and formatted text ("Sam is typing…", "Sam and Alex are typing…", "Several people are typing…").
+
+**When:** Directly above a chat or thread composer while one or more participants are composing a message. For an AI agent's reasoning fold use `thinking`; for general loading use `loading`.
+
+| Prop | Meaning |
+| --- | --- |
+| `max_names` | most names listed before switching to "Several people are typing…" (default 3) |
+| `people` | list of names currently typing (formatted automatically for 1, 2, 3, or more) |
+| `phase` | 1, 2, or 3: highlights that dot in sequence (e.g. driven by a timer); without it, draws a static staggered wave |
+| `reserve` | keep a 22px strip even when nobody is typing, so the composer does not jump |
+| `text` | custom text instead of formatting `people` |
+
+**Styles:** `.typing-indicator` `.typing-indicator-dot` `.typing-indicator-dot:active` `.typing-indicator-dot:mid` `.typing-indicator-dots` `.typing-indicator-names` `.typing-indicator-verb`
+
+```lua
+local typing_indicator = use "typing-indicator"
+
+typing_indicator { people = { "Sam" } }
+typing_indicator { people = { "Sam", "Alex" }, phase = state.tick }
+typing_indicator { people = state.typing, reserve = true }
+```
+
+A whole mod using it, with state: `app/components/demos/typing-indicator.luau`.
 
 #### `workspace-rail`
 

@@ -36,11 +36,17 @@ chat-recording = ["chat", "moonframe-chat/chat-recording"]
 # Off by default; the starter turns it on.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-messages",
   "chat-ui-nav",
   "chat-ui-people",
   "chat-ui-primitives",
   # keep-sorted end
 ]
+# Message feed and thread UI components (`message-row`, `message-actions`,
+# `reaction-bar`, `date-divider`, `thread-summary`, `thread-panel`,
+# `system-message`, `typing-indicator`, `jump-to-present`). Off by default;
+# enabled by `chat-ui`.
+chat-ui-messages = []
 # Team-chat navigation components (`workspace-rail`, `channel-row`, `dm-row`,
 # `channel-header`, `channel-browser`).
 chat-ui-nav = []

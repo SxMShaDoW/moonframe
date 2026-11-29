@@ -15,10 +15,12 @@ workspace = true
 # As `moonframe/chat-ui` and its sub-features, for the shared `embed.rs`.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-messages",
   "chat-ui-nav",
   "chat-ui-people",
   # keep-sorted end
 ]
+chat-ui-messages = []
 chat-ui-nav = []
 chat-ui-people = []
 # As `moonframe/sealed`, for the code the two crates share.

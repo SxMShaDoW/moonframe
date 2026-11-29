@@ -71,8 +71,8 @@ macro_rules! define_toolbox {
             $feature:tt => $list:ident: [$($pattern:tt),* $(,)?]
         ),* $(,)?
     ) => {
-        #[cfg(all(test, not(feature = "sealed")))]
         $(
+            #[cfg(all(test, not(feature = "sealed")))]
             const $list: &[&str] = &[$($pattern),*];
         )*
 
@@ -95,6 +95,19 @@ macro_rules! define_toolbox {
 }
 
 define_toolbox! {
+    "chat-ui-messages" => CHAT_UI_MESSAGES_EXCLUDES: [
+        // keep-sorted start
+        "components/**/date-divider.luau",
+        "components/**/jump-to-present.luau",
+        "components/**/message-actions.luau",
+        "components/**/message-row.luau",
+        "components/**/reaction-bar.luau",
+        "components/**/system-message.luau",
+        "components/**/thread-panel.luau",
+        "components/**/thread-summary.luau",
+        "components/**/typing-indicator.luau",
+        // keep-sorted end
+    ],
     "chat-ui-nav" => CHAT_UI_NAV_EXCLUDES: [
         // keep-sorted start
         "components/**/channel-browser.luau",
@@ -321,6 +334,31 @@ mod tests {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_messages_components_follow_their_feature_flag() {
+        let expected = cfg!(feature = "chat-ui-messages");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-messages");
+        }
+        for pattern in CHAT_UI_MESSAGES_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
     }
 
     #[cfg(not(feature = "sealed"))]
