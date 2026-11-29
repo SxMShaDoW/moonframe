@@ -2881,6 +2881,70 @@ type UseChangeTreeProps = {
 	read plain: boolean?,
 }
 type UseChangeTreeFolder = any
+type UseChatComposerReplyContext = any
+type UseChatComposerEditContext = any
+type UseChatComposerPerson = any
+type UseChatComposerChannel = any
+type UseChatComposerEmojiEntry = any
+type UseChatComposerCommandEntry = any
+type UseChatComposerAttachment = any
+type UseChatComposerSendMenu = any
+type UseChatComposerProps = {
+	read id: string?,
+	read value: string?,
+	read caret: number?,
+	read placeholder: string?,
+	read change: any,
+	read select: any,
+	read submit: any,
+	read send: any,
+	read blur: any,
+	read paste: any,
+	read rows: number?,
+	read max_rows: number?,
+	read focus: boolean?,
+	read disabled: boolean?,
+	read reason: string?,
+	read reason_icon: string?,
+	read reply_to: UseChatComposerReplyContext?,
+	read editing: UseChatComposerEditContext?,
+	read formatting: boolean?,
+	read toggle_formatting: any,
+	read tools: { string }?,
+	read format: string?,
+	read people: { UseChatComposerPerson }?,
+	read broadcasts: boolean?,
+	read channels: { UseChatComposerChannel }?,
+	read emoji: { UseChatComposerEmojiEntry }?,
+	read commands: { UseChatComposerCommandEntry }?,
+	read highlighted: number?,
+	read event: string?,
+	read dismiss: any,
+	read dismissed: boolean?,
+	read most: number?,
+	read popover_width: number?,
+	read attachments: { UseChatComposerAttachment }?,
+	read attachment_layout: string?,
+	read remove_attachment: any,
+	read attach: any,
+	read mention: any,
+	read emoji_open: boolean?,
+	read toggle_emoji: any,
+	read dismiss_emoji: any,
+	read emoji_event: string?,
+	read emoji_recent: { string }?,
+	read emoji_query: string?,
+	read emoji_search: any,
+	read actions: { any }?,
+	read hint: string?,
+	read max_length: number?,
+	read show_count: boolean?,
+	read schedule: any,
+	read send_menu: UseChatComposerSendMenu?,
+	read to: string?,
+}
+type UseChatComposerFormatTool = any
+type UseChatComposerCandidate = any
 type UseChatMarkdownProps = {
 	read text: string?,
 	read cursor: boolean?,
@@ -4951,6 +5015,7 @@ type UseProps = {
 	["caffeine"]: UseCaffeineProps,
 	["card"]: UseCardProps,
 	["change-tree"]: UseChangeTreeProps,
+	["chat-composer"]: UseChatComposerProps,
 	["chat-markdown"]: UseChatMarkdownProps,
 	["chat-message"]: UseChatMessageProps,
 	["checkbox"]: UseCheckboxProps,

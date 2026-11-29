@@ -67,6 +67,14 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-composer"),
+    exclude = "components/chat-composer.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-composer"),
+    exclude = "components/demos/chat-composer.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -244,6 +252,33 @@ mod tests {
             folder
         );
         assert!(marker.is_file());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_composer_embedding_follows_chat_ui_composer_feature() {
+        let embedded = cfg!(feature = "chat-ui-composer");
+        if cfg!(feature = "chat-ui") {
+            assert!(embedded, "chat-ui must enable chat-ui-composer");
+        }
+        assert_eq!(
+            Toolbox::get("components/chat-composer.luau").is_some(),
+            embedded
+        );
+        assert_eq!(
+            Toolbox::get("components/demos/chat-composer.luau").is_some(),
+            embedded
+        );
+        let cache = tempfile::tempdir().unwrap();
+        let folder = toolbox(cache.path()).unwrap();
+        assert_eq!(
+            folder.join("components/chat-composer.luau").is_file(),
+            embedded
+        );
+        assert_eq!(
+            folder.join("components/demos/chat-composer.luau").is_file(),
+            embedded
+        );
     }
 
     #[test]
