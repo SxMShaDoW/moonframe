@@ -52,24 +52,27 @@ def main():
         assert starter[name] == [f"moonframe/{name}"], name
     # Off in the library, on in the starter: Ghostty needs Zig, and few apps
     # need a street map, LaTeX, live video or what long runs ask of the machine.
-    opt_in = {"awake", "chat-ui", "crash", "displays", "dock", "documents", "ghostty", "guard", "hotkey", "map", "math", "pi", "planner", "procs", "projects", "restart",
-              "share", "socket", "speech", "status-item", "transcripts", "video"}
+    opt_in = {"awake", "chat-ui", "crash", "diagram", "displays", "dock", "documents", "ghostty", "guard", "hotkey", "map", "math", "notes", "pi", "planner", "procs", "projects", "restart",
+              "share", "socket", "speech", "status-item", "terminals", "transcripts", "video"}
     assert set(starter["default"]) == set(library["default"]) | opt_in | {"gpui"}
 
     optional = {
         # keep-sorted start
         "acp": "moonframe-acp",
         "chat": "moonframe-chat",
+        "diagram": "moonframe-diagram",
         "docs": "moonframe-docs",
         "documents": "moonframe-documents",
         "forge": "moonframe-forge",
         "git": "moonframe-git",
+        "notes": "moonframe-notes",
         "pi": "moonframe-pi",
         "planner": "moonframe-planner",
         "procs": "moonframe-procs",
         "projects": "moonframe-projects",
         "shell": "moonframe-shell",
         "speech": "moonframe-speech",
+        "terminals": "moonframe-terminals",
         "transcripts": "moonframe-transcripts",
         "usage": "moonframe-usage",
         "wasm": "wasmtime",
