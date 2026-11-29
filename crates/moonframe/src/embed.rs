@@ -62,16 +62,60 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
     }
 }
 
-/// The starter's app folder: what a host stands on when it runs from
-/// neither a bundle nor a checkout of this repository.
-#[derive(RustEmbed)]
-#[folder = "../../app"]
-#[cfg_attr(feature = "sealed", exclude = "**/*")]
-#[exclude = "providers/*/target/*"]
-#[exclude = "providers/*/Cargo.lock"]
-#[exclude = ".DS_Store"]
-#[exclude = "*/.DS_Store"]
-pub(crate) struct Toolbox;
+/// Declares optional toolbox component groups once so `Toolbox` exclusions
+/// and the embedding tests stay in lockstep. Each pattern covers both the
+/// component and its gallery demo (`components/**/<name>.luau`).
+macro_rules! define_toolbox {
+    (
+        $(
+            $feature:tt => $list:ident: [$($pattern:tt),* $(,)?]
+        ),* $(,)?
+    ) => {
+        #[cfg(all(test, not(feature = "sealed")))]
+        $(
+            const $list: &[&str] = &[$($pattern),*];
+        )*
+
+        /// The starter's app folder: what a host stands on when it runs from
+        /// neither a bundle nor a checkout of this repository.
+        #[derive(RustEmbed)]
+        #[folder = "../../app"]
+        #[cfg_attr(feature = "sealed", exclude = "**/*")]
+        $(
+            $(
+                #[cfg_attr(not(feature = $feature), exclude = $pattern)]
+            )*
+        )*
+        #[exclude = "providers/*/target/*"]
+        #[exclude = "providers/*/Cargo.lock"]
+        #[exclude = ".DS_Store"]
+        #[exclude = "*/.DS_Store"]
+        pub(crate) struct Toolbox;
+    };
+}
+
+define_toolbox! {
+    "chat-ui-nav" => CHAT_UI_NAV_EXCLUDES: [
+        // keep-sorted start
+        "components/**/channel-browser.luau",
+        "components/**/channel-header.luau",
+        "components/**/channel-row.luau",
+        "components/**/dm-row.luau",
+        "components/**/workspace-rail.luau",
+        // keep-sorted end
+    ],
+    "chat-ui-people" => CHAT_UI_PEOPLE_EXCLUDES: [
+        // keep-sorted start
+        "components/**/member-list.luau",
+        "components/**/member-row.luau",
+        "components/**/people-picker.luau",
+        "components/**/presence-dot.luau",
+        "components/**/profile-card.luau",
+        "components/**/self-dock.luau",
+        "components/**/status-editor.luau",
+        // keep-sorted end
+    ],
+}
 
 /// The toolbox's folder in this checkout, when the binary runs where it
 /// was built: edits to it then show live.
@@ -246,10 +290,62 @@ mod tests {
         assert!(marker.is_file());
     }
 
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_nav_components_follow_their_feature() {
+        let expected = cfg!(feature = "chat-ui-nav");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-nav");
+        }
+        for pattern in CHAT_UI_NAV_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
+    }
+
     #[test]
     fn names_never_leave_the_folder() {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_people_components_follow_their_feature_flag() {
+        let expected = cfg!(feature = "chat-ui-people");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-people");
+        }
+        for pattern in CHAT_UI_PEOPLE_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
     }
 }

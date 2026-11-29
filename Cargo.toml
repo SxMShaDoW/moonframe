@@ -145,7 +145,7 @@ moonframe-terminal         = { default-features = false, path = "crates/moonfram
 moonframe-terminals        = { path = "crates/moonframe-terminals" }
 moonframe-transcripts      = { path = "crates/moonframe-transcripts" }
 moonframe-usage            = { path = "crates/moonframe-usage" }
-notify                     = "8"
+notify                     = "9"
 objc2                      = "0.6"
 objc2-app-kit              = { default-features = false, features = ["NSApplication", "NSImage", "NSResponder", "std"], version = "0.3" }
 objc2-application-services = { default-features = false, features = ["AXError", "AXUIElement", "HIServices", "libc", "std"], version = "0.3" }

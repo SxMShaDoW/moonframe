@@ -479,6 +479,7 @@ impl<'w> Painter<'w> {
             .into_iter()
             .enumerate()
             .map(|(offset, built)| built.h(heights.height(list.start + offset)).w_full());
+        let report_end = self.list_ends(list.ends.as_deref(), place);
         let element = col()
             .key(place.path.clone())
             .min_h(0.)
@@ -486,10 +487,13 @@ impl<'w> Painter<'w> {
             .children(rows.collect::<Vec<_>>())
             .child(el().h(below))
             .scroll(ScrollSpec {
-                stick_bottom: false,
+                stick_bottom: list.frame.follow,
             })
             .on_scroll_offset(move |position| {
                 seen.set((position.offset[1], position.viewport[1]));
+                if let Some(report) = &report_end {
+                    report(position.offset, position.max);
+                }
             });
         let element = looked(element, &look, list.frame.border, self.palette);
         framed(element, &list.frame, true, self.palette)
