@@ -6,12 +6,12 @@
 )]
 
 use {
-    super::{Frame, MARGIN, Pointer, Sample},
+    super::{Frame, Pointer, Sample, placed},
     gpui_kit::Window,
     moonframe_core::ScreenCorner,
     objc2::{MainThreadMarker, rc::Retained},
     objc2_app_kit::{NSEvent, NSPasteboard, NSPasteboardNameDrag, NSScreen, NSView, NSWindow},
-    objc2_foundation::{NSPoint, NSRect},
+    objc2_foundation::{NSPoint, NSRect, NSSize},
     raw_window_handle::RawWindowHandle,
     std::time::Instant,
 };
@@ -25,8 +25,8 @@ fn frame(rect: NSRect) -> Frame {
     }
 }
 
-/// Moves `window`, at its size, into `corner` of the visible part of the
-/// screen whose frame is `screen`.
+/// Moves `window` into `corner` of the visible part of the screen whose
+/// frame is `screen`, shrunk to fit it if it must.
 pub(super) fn move_to(window: &Window, screen: Frame, corner: ScreenCorner) {
     let (Some(main), Some(native)) = (MainThreadMarker::new(), native(window)) else {
         return;
@@ -37,21 +37,24 @@ pub(super) fn move_to(window: &Window, screen: Frame, corner: ScreenCorner) {
     else {
         return;
     };
-    let visible = target.visibleFrame();
-    let size = native.frame().size;
-    let margin = f64::from(MARGIN);
-    // `y` goes up: the top is the visible frame's far edge.
-    let x = if corner.left() {
-        visible.origin.x + margin
-    } else {
-        visible.origin.x + visible.size.width - size.width - margin
-    };
-    let y = if corner.top() {
-        visible.origin.y + visible.size.height - size.height - margin
-    } else {
-        visible.origin.y + margin
-    };
-    native.setFrameOrigin(NSPoint::new(x, y));
+    let now = native.frame().size;
+    let to = placed(
+        frame(target.visibleFrame()),
+        (now.width, now.height),
+        corner,
+    );
+    // Smaller than its smallest only when the screen leaves no more room.
+    let min = native.minSize();
+    if min.width > to.width || min.height > to.height {
+        native.setMinSize(NSSize::new(
+            min.width.min(to.width),
+            min.height.min(to.height),
+        ));
+    }
+    native.setFrame_display(
+        NSRect::new(NSPoint::new(to.x, to.y), NSSize::new(to.width, to.height)),
+        true,
+    );
 }
 
 /// The AppKit window of a GPUI window.

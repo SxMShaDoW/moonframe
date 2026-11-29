@@ -58,6 +58,30 @@ impl Frame {
     }
 }
 
+/// Where a window of `size` goes in `corner` of a screen's `visible`
+/// frame: [`MARGIN`] in from its edges, and no bigger than fits there, so
+/// one moved from a larger screen keeps its controls on this one.
+pub(crate) fn placed(visible: Frame, (width, height): (f64, f64), corner: ScreenCorner) -> Frame {
+    let margin = f64::from(MARGIN);
+    let width = width.min(visible.width - 2. * margin).max(1.);
+    let height = height.min(visible.height - 2. * margin).max(1.);
+    // `y` goes up: the top is the visible frame's far edge.
+    Frame {
+        x: if corner.left() {
+            visible.x + margin
+        } else {
+            visible.x + visible.width - width - margin
+        },
+        y: if corner.top() {
+            visible.y + visible.height - height - margin
+        } else {
+            visible.y + margin
+        },
+        width,
+        height,
+    }
+}
+
 /// The pointer and the screens, at one look.
 #[derive(Clone, Debug)]
 pub(crate) struct Sample {
@@ -159,8 +183,8 @@ pub(crate) fn sample(pointer: &mut Pointer) -> Option<Sample> {
     }
 }
 
-/// Moves an open `window` into `corner` of the screen `screen`, keeping
-/// its size, clear of the menu bar and Dock.
+/// Moves an open `window` into `corner` of the screen `screen`, clear of
+/// the menu bar and Dock, at its size or as much of it as fits there.
 pub(crate) fn move_to(window: &gpui_kit::Window, screen: Frame, corner: ScreenCorner) {
     #[cfg(target_os = "macos")]
     macos::move_to(window, screen, corner);

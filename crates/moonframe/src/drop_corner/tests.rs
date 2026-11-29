@@ -125,3 +125,30 @@ fn a_screens_center_is_measured_from_the_primary_top() {
     assert_eq!(SCREEN.center_from_top(&SCREEN), (720., 450.));
     assert_eq!(RIGHT.center_from_top(&SCREEN), (2400., 540.));
 }
+
+#[test]
+fn a_window_moved_to_a_smaller_screen_fits_it() {
+    let laptop = Frame {
+        x: 0.,
+        y: 0.,
+        width: 1440.,
+        height: 875.,
+    };
+    // At its size where it fits.
+    assert_eq!(placed(laptop, (400., 300.), BottomRight), Frame {
+        x: 1032.,
+        y: 8.,
+        width: 400.,
+        height: 300.,
+    });
+    assert_eq!(placed(laptop, (400., 300.), TopLeft), Frame {
+        x: 8.,
+        y: 567.,
+        width: 400.,
+        height: 300.,
+    });
+    // Grown on a large screen: shrunk to this one, all of it on it.
+    let big = placed(laptop, (2400., 1300.), TopRight);
+    assert_eq!((big.width, big.height), (1424., 859.));
+    assert_eq!((big.x, big.y), (8., 8.));
+}
