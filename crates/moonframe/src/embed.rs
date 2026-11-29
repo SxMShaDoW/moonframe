@@ -95,6 +95,11 @@ macro_rules! define_toolbox {
 }
 
 define_toolbox! {
+    "chat-ui-composer" => CHAT_UI_COMPOSER_EXCLUDES: [
+        // keep-sorted start
+        "components/**/chat-composer.luau",
+        // keep-sorted end
+    ],
     "chat-ui-messages" => CHAT_UI_MESSAGES_EXCLUDES: [
         // keep-sorted start
         "components/**/date-divider.luau",
@@ -305,6 +310,28 @@ mod tests {
 
     #[cfg(not(feature = "sealed"))]
     #[test]
+    fn chat_composer_embedding_follows_chat_ui_composer_feature() {
+        let embedded = cfg!(feature = "chat-ui-composer");
+        if cfg!(feature = "chat-ui") {
+            assert!(embedded, "chat-ui must enable chat-ui-composer");
+        }
+        let cache = tempfile::tempdir().unwrap();
+        let folder = toolbox(cache.path()).unwrap();
+        for pattern in CHAT_UI_COMPOSER_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(Toolbox::get(&component).is_some(), embedded);
+            assert_eq!(Toolbox::get(&demo).is_some(), embedded);
+            assert_eq!(folder.join(&component).is_file(), embedded);
+            assert_eq!(folder.join(&demo).is_file(), embedded);
+        }
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
     fn chat_ui_nav_components_follow_their_feature() {
         let expected = cfg!(feature = "chat-ui-nav");
         if cfg!(feature = "chat-ui") {
@@ -328,7 +355,6 @@ mod tests {
             );
         }
     }
-
     #[test]
     fn names_never_leave_the_folder() {
         assert!(safe("mods/a/main.luau").is_ok());

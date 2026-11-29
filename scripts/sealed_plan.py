@@ -16,6 +16,7 @@ FEATURES = set(NATIVES.values()) | {
     "awake",
     "browser",
     "chat-ui",
+    "chat-ui-composer",
     "chat-ui-messages",
     "chat-ui-nav",
     "chat-ui-people",

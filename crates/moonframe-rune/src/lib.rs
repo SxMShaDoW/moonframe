@@ -91,6 +91,7 @@ const COMPILED: &[(&str, bool)] = &[
     ("browser", cfg!(any(target_os = "macos", windows))),
     ("chat", true),
     ("chat-ui", cfg!(feature = "chat-ui")),
+    ("chat-ui-composer", cfg!(feature = "chat-ui-composer")),
     ("chat-ui-messages", cfg!(feature = "chat-ui-messages")),
     ("chat-ui-nav", cfg!(feature = "chat-ui-nav")),
     ("chat-ui-people", cfg!(feature = "chat-ui-people")),

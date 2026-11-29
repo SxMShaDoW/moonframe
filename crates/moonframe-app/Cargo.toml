@@ -79,6 +79,7 @@ chat      = ["moonframe/chat"]
 # Test builds can play a disk fixture through the native chat.
 chat-recording     = ["moonframe/chat-recording"]
 chat-ui            = ["moonframe-rune?/chat-ui", "moonframe/chat-ui"]
+chat-ui-composer   = ["moonframe-rune?/chat-ui-composer", "moonframe/chat-ui-composer"]
 chat-ui-messages   = ["moonframe-rune?/chat-ui-messages", "moonframe/chat-ui-messages"]
 chat-ui-nav        = ["moonframe-rune?/chat-ui-nav", "moonframe/chat-ui-nav"]
 chat-ui-people     = ["moonframe-rune?/chat-ui-people", "moonframe/chat-ui-people"]

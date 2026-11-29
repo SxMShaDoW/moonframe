@@ -445,6 +445,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`toast`](#toast) | Feedback | A single transient notification, usually inside `toasts`, which stacks them in a window corner. For a message that stays in the page use `notice`; for a blocking question use `confirm`; for an app update use `update-pill`. |
 | [`toasts`](#toasts) | Feedback | The app's notifications: keep a list in the mod's state, push to it, remove on `dismiss` (or after a timer). For one card inline use `toast`; for a persistent callout in a page use `notice`; for an update offer use `update-pill`. |
 | [`update-pill`](#update-pill) | Feedback | Tell the user an update is downloaded and ready to install, without interrupting. For the changelog itself use `release-notes`; for other notifications use `toast`/`toasts`; for a lasting in-page message use `notice`. |
+| [`chat-composer`](#chat-composer) | Forms | The bottom of a team channel, group chat or thread (Slack, Discord, Teams style). For a simple 1-on-1 or agent prompt box use `composer`; for a standalone mention box use `mention-field`; for long-form descriptions use `text-editor`. |
 | [`checkbox`](#checkbox) | Forms | An option that is on or off among others in a form or list, or a "select all" (indeterminate when some are). For a setting that applies at once use `switch`; for one of many use `radio-group`; for filter toggles use `chips`. |
 | [`choice-cards`](#choice-cards) | Forms | Pick one of several options that are best seen: a theme, a layout, a template, an agent. For short text options use `segmented` or `radio-group`; for a colour use `swatches`; for a menu use `dropdown`. |
 | [`composer`](#composer) | Forms | The bottom of a chat with an agent or a person. For a search box use `search-field`; for a longer form field use `ui.input` with `multiline`. |
@@ -3788,6 +3789,90 @@ update_pill { dismiss = "later", name = "Moonframe", notes = "show-notes", versi
 A whole mod using it, with state: `app/components/demos/update-pill.luau`.
 
 ### Forms
+
+#### `chat-composer`
+
+**Chat Composer.** A rich team chat composer with reply/edit context banners, toggleable markdown formatting toolbar, multi-trigger autocomplete (@mentions, #channels, :emoji, /commands), attachment strip, emoji picker, and send/schedule controls.
+
+**When:** The bottom of a team channel, group chat or thread (Slack, Discord, Teams style). For a simple 1-on-1 or agent prompt box use `composer`; for a standalone mention box use `mention-field`; for long-form descriptions use `text-editor`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra elements placed on the left side of the bottom bar (e.g. `dictation`) |
+| `attach` | message the paperclip button sends; hidden without it |
+| `attachment_layout` | "row" (default, compact horizontal cards) or "tile" (thumbnail tiles) |
+| `attachments` | queued files/images rendered above the action bar with `file-card`: `{ { id?, name, src?, detail?, progress?, remove?, msg? } }` |
+| `blur` | sent with `value` when the field loses focus |
+| `broadcasts` | include `@here` and `@channel` in `@` completions (default true when `people` is given) |
+| `caret` | byte offset of the caret, kept from `change`/`select` (`msg.caret`), used to detect autocomplete triggers |
+| `change` | sent on each edit with `value` and `caret` |
+| `channels` | `#` channel candidates: `{ { id?, name, detail?, private?, insert? } }` |
+| `commands` | `/` slash command candidates: `{ { id, name, detail?, icon?, insert? } }` (triggered at the start of the draft) |
+| `disabled` | disable editing, formatting, attachments and sending (read-only channel, slow-mode, offline) |
+| `dismiss` | sent on Escape or click outside the autocomplete popover |
+| `dismiss_emoji` | message sent when closing the emoji picker popover (defaults to `toggle_emoji`) |
+| `dismissed` | keep the autocomplete popover closed until the next edit |
+| `editing` | edit banner above the input: `{ label?, cancel }` (default label "Editing message") |
+| `emoji` | `:` emoji shortcode candidates: `{ { code, emoji, label?, insert? } }` |
+| `emoji_event` | message key the emoji picker sends on pick (default "emoji") |
+| `emoji_open` | open state of the emoji picker popover anchored to the smile button |
+| `emoji_query` | search query passed to `emoji-picker` |
+| `emoji_recent` | frequently used emoji passed to `emoji-picker` |
+| `emoji_search` | search message passed to `emoji-picker` |
+| `event` | message key for autocomplete keyboard navigation and picks (default "autocomplete"): `{ [event] = "up" \| "down", index, count }` (bounded 1..count) or `{ [event] = "choose", trigger, item?, edit }` |
+| `focus` | take keyboard focus when it appears |
+| `format` | optional message key for formatting buttons (`{ [format] = tool, edit = EditMsg }` to `to`); when unset, buttons send directly to `app:edit` |
+| `formatting` | show the markdown formatting toolbar above the input |
+| `highlighted` | 1-based index of the keyboard-highlighted autocomplete row (default 1) |
+| `hint` | short muted hint on the right before Send (e.g. slow-mode countdown or shortcut) |
+| `id` | the input's id; formatting and autocomplete edits target it through `app:edit` (default "chat-composer") |
+| `max_length` | optional character limit; shows `count/max_length` and warns or blocks sending past the limit |
+| `max_rows` | maximum lines the input grows to before scrolling (default 8) |
+| `mention` | message the `@` button sends; when unset and `people` is provided, clicking `@` inserts `@` directly via `app:edit` |
+| `most` | maximum autocomplete rows shown (default 6) |
+| `paste` | sent with `files` (and `image` for pictures) when files or screenshots are pasted into the field |
+| `people` | `@` mention candidates: `{ { id?, name, detail?, src?, status?, icon?, insert? } }` (also offers `@here` and `@channel` unless `broadcasts = false`) |
+| `placeholder` | grey text while empty (default "Message…") |
+| `popover_width` | autocomplete popover width in pixels (default 320) |
+| `reason` | muted notice shown inside the composer when `disabled` is true (e.g. "Slow mode · wait 10s") |
+| `reason_icon` | icon for the `reason` notice (default "lock") |
+| `remove_attachment` | fallback remove message for attachments with an `id` (a string sends `{ [remove_attachment] = id }`) |
+| `reply_to` | reply banner above the input: `{ author, preview?, cancel }` |
+| `rows` | initial visible lines of the multiline input (default 2) |
+| `schedule` | simple message for a split chevron button beside Send (e.g. open a schedule dialog) |
+| `select` | sent on caret/selection movement (defaults to `change` so triggers follow cursor moves) |
+| `send` | message the Send button sends (falls back to `submit` when unset); disabled when empty and no attachments |
+| `send_menu` | built-in secondary send menu popover beside Send: `{ open?, toggle, dismiss, options, event?, width? }` |
+| `show_count` | show the character count even without `max_length` |
+| `submit` | sent on ⌘/Ctrl-Enter while autocomplete is closed and sending is allowed |
+| `to` | mod messages go to, if not the drawing one |
+| `toggle_emoji` | message the emoji picker button sends; hidden without it |
+| `toggle_formatting` | message the `Aa` button in the bottom bar sends to toggle `formatting`; button hidden without it |
+| `tools` | formatting buttons in order: bold, italic, strike, code, code_block, quote, bullets, numbers, link, and "\|" for a divider |
+| `value` | the draft text, kept from `change` (`msg.value`) |
+
+**Styles:** `.chat-composer` `.chat-composer-attachments` `.chat-composer-bar` `.chat-composer-context` `.chat-composer-context-cancel` `.chat-composer-context-cancel:hover` `.chat-composer-context-edit` `.chat-composer-context-icon-edit` `.chat-composer-context-icon-reply` `.chat-composer-context-preview` `.chat-composer-context-title` `.chat-composer-count` `.chat-composer-count-over` `.chat-composer-count-warn` `.chat-composer-disabled` `.chat-composer-divider` `.chat-composer-format` `.chat-composer-hint` `.chat-composer-input` `.chat-composer-popover` `.chat-composer-popover-badge` `.chat-composer-popover-code` `.chat-composer-popover-detail` `.chat-composer-popover-emoji` `.chat-composer-popover-head` `.chat-composer-popover-name` `.chat-composer-popover-row` `.chat-composer-popover-row:hover` `.chat-composer-popover-row:selected` `.chat-composer-reason` `.chat-composer-send` `.chat-composer-send:hover` `.chat-composer-send-disabled` `.chat-composer-send-group` `.chat-composer-send-group-disabled` `.chat-composer-send-main` `.chat-composer-send-main:hover` `.chat-composer-send-more` `.chat-composer-send-more:hover` `.chat-composer-send-popover` `.chat-composer-send-sep` `.chat-composer-send-sep-disabled` `.chat-composer-tool` `.chat-composer-tool:hover` `.chat-composer-tool:selected` `.chat-composer-tool-disabled`
+
+```lua
+local chat_composer = use "chat-composer"
+
+chat_composer {
+	id = "channel-msg", value = state.text, caret = state.caret,
+	change = "type", submit = "send", send = "send", paste = "paste",
+	reply_to = state.reply_to, formatting = state.formatting,
+	toggle_formatting = "toggle-format", people = MEMBERS, channels = CHANNELS,
+	emoji = SHORTCODES, commands = COMMANDS, highlighted = state.highlighted,
+	dismiss = "dismiss-ac", dismissed = state.ac_dismissed,
+	attachments = state.attachments, remove_attachment = "remove_file",
+	attach = "attach", emoji_open = state.emoji_open, toggle_emoji = "toggle-emoji",
+	max_length = 2000, placeholder = "Message #product-launch…",
+}
+-- update: msg.msg == "type" updates state.text, state.caret, state.highlighted = 1;
+-- msg.autocomplete == "up"/"down" sets state.highlighted = msg.index;
+-- "choose" forwards msg.edit to `app:edit`: return state, { { to = "app:edit", msg = msg.edit } }
+```
+
+A whole mod using it, with state: `app/components/demos/chat-composer.luau`.
 
 #### `checkbox`
 
