@@ -138,12 +138,11 @@ jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unre
 
 		local jump_label = props.jump_label or "Jump to present"
 		local class = if count > 0 then { "jump-to-present", "jump-to-present-unread" } else "jump-to-present"
-		return ui.row {
+		local pill = ui.row {
 			class = class,
 			align = "center",
 			hug = true,
 			shrink = false,
-			float = if props.floating then { at = "bottom", inset = 12 } else nil,
 			msg = jump,
 			to = props.to,
 			if props.label ~= nil
@@ -153,5 +152,13 @@ jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unre
 			props.label == nil and ui.text { jump_label, class = "jump-to-present-label" },
 			ui.icon { name = "arrow-down", size = "small", class = "jump-to-present-icon" },
 		}
+		if props.floating then
+			return ui.row {
+				float = { bottom = 12, left = 0, right = 0 },
+				justify = "center",
+				pill,
+			}
+		end
+		return pill
 	end,
 }
