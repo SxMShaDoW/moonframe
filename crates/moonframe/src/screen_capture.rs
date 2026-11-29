@@ -27,7 +27,7 @@ impl Turn {
         CAPTURING
             .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
             .is_ok()
-            .then_some(Self(()))
+            .then(|| Self(()))
     }
 }
 
@@ -52,14 +52,20 @@ pub(crate) fn capture(folder: &Path, text: bool) -> Captured {
     let ran = std::process::Command::new("/usr/sbin/screencapture")
         .args(["-i", "-x", "-o", "-t", "png"])
         .arg(&path)
-        .status();
-    if let Err(error) = ran {
-        return Captured::Failed(format!("cannot start the screen capture: {error}"));
-    }
-    // Escape leaves no file, and an empty pick an empty one.
-    let Some((width, height)) = std::fs::read(&path).ok().and_then(|png| size(&png)) else {
-        let _ = std::fs::remove_file(&path);
-        return Captured::Cancelled;
+        .output();
+    let ran = match ran {
+        Ok(ran) => ran,
+        Err(error) => {
+            return Captured::Failed(format!("cannot start the screen capture: {error}"));
+        },
+    };
+    let (width, height) = match picked(&path, &ran) {
+        Ok(Some(size)) => size,
+        Ok(None) => return Captured::Cancelled,
+        Err(error) => {
+            let _ = std::fs::remove_file(&path);
+            return Captured::Failed(error);
+        },
     };
     let text = if text {
         Some(read(&path))
@@ -75,6 +81,32 @@ pub(crate) fn capture(folder: &Path, text: bool) -> Captured {
             text: text.and_then(Result::ok),
         },
     }
+}
+
+/// The size of the picture the capture left at `path`: `None` when it left
+/// none or an empty one (the user pressed Escape, or picked nothing),
+/// `Err` when it could not be read or is no PNG, with what the capture
+/// said when it failed.
+fn picked(path: &Path, ran: &std::process::Output) -> Result<Option<(u32, u32)>, String> {
+    let said = String::from_utf8_lossy(&ran.stderr).trim().to_owned();
+    let png = match std::fs::read(path) {
+        Ok(png) if png.is_empty() => {
+            let _ = std::fs::remove_file(path);
+            return Ok(None);
+        },
+        Ok(png) => png,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
+            return if ran.status.success() || said.is_empty() {
+                Ok(None)
+            } else {
+                Err(format!("the screen capture failed: {said}"))
+            };
+        },
+        Err(error) => return Err(format!("cannot read the picture: {error}")),
+    };
+    size(&png)
+        .map(Some)
+        .ok_or_else(|| "the screen capture left no picture this app can read".to_owned())
 }
 
 /// The words Vision reads in the picture at `path`, a line each.
@@ -107,6 +139,7 @@ fn size(png: &[u8]) -> Option<(u32, u32)> {
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used)]
 mod tests {
     use super::*;
 
@@ -124,9 +157,40 @@ mod tests {
     fn one_capture_at_a_time() {
         let first = Turn::take();
         assert!(first.is_some());
+        // Refused, and refused again: a refusal leaves the turn held.
+        assert!(Turn::take().is_none());
         assert!(Turn::take().is_none());
         drop(first);
         assert!(Turn::take().is_some());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn escape_is_a_cancel_and_anything_else_unreadable_an_error() {
+        use std::os::unix::process::ExitStatusExt;
+        let dir = tempfile::tempdir().unwrap();
+        let ran = |code: i32, said: &str| std::process::Output {
+            status: std::process::ExitStatus::from_raw(code << 8),
+            stdout: Vec::new(),
+            stderr: said.as_bytes().to_vec(),
+        };
+        let path = dir.path().join("shot.png");
+        // No file, as Escape leaves.
+        assert_eq!(picked(&path, &ran(1, "")), Ok(None));
+        // No file, and the tool said why.
+        assert!(
+            picked(&path, &ran(1, "could not create image"))
+                .is_err_and(|e| e.contains("could not"))
+        );
+        std::fs::write(&path, b"").unwrap();
+        assert_eq!(picked(&path, &ran(0, "")), Ok(None));
+        std::fs::write(&path, b"not a picture").unwrap();
+        assert!(picked(&path, &ran(0, "")).is_err());
+        let mut png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR".to_vec();
+        png.extend_from_slice(&3u32.to_be_bytes());
+        png.extend_from_slice(&2u32.to_be_bytes());
+        std::fs::write(&path, &png).unwrap();
+        assert_eq!(picked(&path, &ran(0, "")), Ok(Some((3, 2))));
     }
 
     #[test]
