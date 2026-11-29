@@ -675,6 +675,7 @@ export type IconName =
 	| "folder-closed"
 	| "folder-git-2"
 	| "folder-open"
+	| "forward"
 	| "frame"
 	| "funnel"
 	| "gallery-vertical-end"
@@ -693,6 +694,7 @@ export type IconName =
 	| "hard-drive"
 	| "hash"
 	| "heading"
+	| "headphone-off"
 	| "headphones"
 	| "heart"
 	| "heart-off"
@@ -730,6 +732,7 @@ export type IconName =
 	| "message-square"
 	| "messages-square"
 	| "mic"
+	| "mic-off"
 	| "minimize"
 	| "minimize-2"
 	| "minus"
@@ -750,6 +753,8 @@ export type IconName =
 	| "paperclip"
 	| "pause"
 	| "pencil"
+	| "phone"
+	| "phone-off"
 	| "pin"
 	| "pin-off"
 	| "pipette"
@@ -771,6 +776,7 @@ export type IconName =
 	| "rotate-cw"
 	| "rows-2"
 	| "scan"
+	| "screen-share"
 	| "search"
 	| "send"
 	| "server"
@@ -779,6 +785,7 @@ export type IconName =
 	| "share"
 	| "shield"
 	| "sliders-horizontal"
+	| "smile"
 	| "smile-plus"
 	| "sort-ascending"
 	| "sort-descending"
@@ -816,6 +823,10 @@ export type IconName =
 	| "user"
 	| "user-plus"
 	| "users"
+	| "video"
+	| "video-off"
+	| "volume-2"
+	| "volume-x"
 	| "wand-sparkles"
 	| "wifi"
 	| "wifi-off"
@@ -1406,6 +1417,13 @@ export type ListProps = {
 	scroll_to: (number | { row: number?, y: number?, seq: any? })?,
 	-- The mod `range` goes to, if not the drawing one.
 	to: string?,
+	-- While at the bottom, stay there as new rows arrive (chat timelines, logs).
+	follow: boolean?,
+	-- Sent with `at_end = true|false` as it first lays out and each time
+	-- it reaches or leaves the bottom (within the 24 px `follow` keeps).
+	at_end: Data,
+	-- Scrolls to the bottom each time this value changes (e.g. `{ seq = n }`).
+	scroll_end: Data,
 	gap: Space?,
 	padding: Space?,
 	grow: boolean?,
@@ -2933,6 +2951,31 @@ type UseActivityBarProps = {
 	read height: number?,
 	read fill: boolean?,
 }
+type UseActivityFeedItem = any
+type UseActivityFeedFilter = any
+type UseActivityFeedProps = {
+	read title: string?,
+	read items: { UseActivityFeedItem }?,
+	read filter: string?,
+	read filters: { UseActivityFeedFilter }?,
+	read selected: any,
+	read event: string?,
+	read jump: string?,
+	read mark_read: any,
+	read mark_read_label: string?,
+	read read: any,
+	read dismiss: any,
+	read close: any,
+	read empty_title: string?,
+	read empty_message: string?,
+	read empty_action: string?,
+	read empty_msg: any,
+	read width: number?,
+	read height: number?,
+	read grow: boolean?,
+	read to: string?,
+}
+type UseActivityFeedKindLook = any
 type UseAgentChatProps = {
 	read id: string?,
 	read chat: string?,
@@ -2965,6 +3008,24 @@ type UseAheadBehindProps = {
 	read behind: number?,
 	read synced: boolean?,
 	read tooltip: string?,
+}
+type UseAudioClipProps = {
+	read peaks: { number }?,
+	read progress: number?,
+	read duration: number?,
+	read elapsed: number?,
+	read playing: boolean?,
+	read speed: number?,
+	read speeds: { number }?,
+	read transcript: string?,
+	read transcript_open: boolean?,
+	read label: string?,
+	read toggle: any,
+	read seek: any,
+	read speed_msg: any,
+	read transcript_msg: any,
+	read width: number?,
+	read to: string?,
 }
 type UseAudioMeterChannel = any
 type UseAudioMeterProps = {
@@ -3133,6 +3194,203 @@ type UseChangeTreeProps = {
 	read plain: boolean?,
 }
 type UseChangeTreeFolder = any
+type UseChannelBrowserChannel = any
+type UseChannelBrowserFilter = any
+type UseChannelBrowserProps = {
+	read title: string?,
+	read subtitle: string?,
+	read channels: { UseChannelBrowserChannel },
+	read query: string?,
+	read query_id: string?,
+	read placeholder: string?,
+	read search: any,
+	read cancel_search: any,
+	read filter: string?,
+	read filters: { UseChannelBrowserFilter }?,
+	read filter_event: string?,
+	read layout: string?,
+	read open_event: string?,
+	read join_event: string?,
+	read leave_event: string?,
+	read create: any,
+	read create_label: string?,
+	read empty_title: string?,
+	read empty_detail: string?,
+	read to: string?,
+	read height: number?,
+	read fill: boolean?,
+}
+type UseChannelDetailsTab = any
+type UseChannelDetailsPinnedMessage = any
+type UseChannelDetailsSharedFile = any
+type UseChannelDetailsMember = any
+type UseChannelDetailsProps = {
+	read id: string?,
+	read name: string,
+	read kind: string?,
+	read subtitle: string?,
+	read tab: string?,
+	read tabs: { UseChannelDetailsTab }?,
+	read tab_event: string?,
+	read close: any,
+	read topic: string?,
+	read description: string?,
+	read editing_topic: boolean?,
+	read topic_draft: string?,
+	read editing_description: boolean?,
+	read description_draft: string?,
+	read edit_topic: any,
+	read topic_change: any,
+	read topic_save: any,
+	read topic_cancel: any,
+	read edit_description: any,
+	read description_change: any,
+	read description_save: any,
+	read description_cancel: any,
+	read creator: string?,
+	read created: string?,
+	read starred: boolean?,
+	read star: any,
+	read notifications: string?,
+	read notifications_open: boolean?,
+	read notifications_toggle: any,
+	read notifications_dismiss: any,
+	read notifications_event: string?,
+	read leave: any,
+	read leave_label: string?,
+	read archive: any,
+	read pinned: { UseChannelDetailsPinnedMessage }?,
+	read jump_pinned: string?,
+	read unpin: any,
+	read files: { UseChannelDetailsSharedFile }?,
+	read file_query: string?,
+	read file_search: any,
+	read file_type: string?,
+	read file_type_event: string?,
+	read open_file: string?,
+	read members: { UseChannelDetailsMember }?,
+	read member_query: string?,
+	read member_search: any,
+	read add_people: any,
+	read select_member: string?,
+	read content: any,
+	read width: number?,
+	read height: number?,
+	read grow: boolean?,
+	read to: string?,
+}
+type UseChannelHeaderMember = any
+type UseChannelHeaderProps = {
+	read title: string,
+	read kind: string?,
+	read icon: string?,
+	read avatar: string?,
+	read color: string?,
+	read presence: string?,
+	read status_emoji: string?,
+	read topic: string?,
+	read topic_placeholder: string?,
+	read edit_topic: any,
+	read starred: boolean?,
+	read star: any,
+	read pins: number?,
+	read pins_open: boolean?,
+	read pins_msg: any,
+	read threads_open: boolean?,
+	read threads_msg: any,
+	read members: { UseChannelHeaderMember }?,
+	read member_count: number?,
+	read members_open: boolean?,
+	read members_msg: any,
+	read details_open: boolean?,
+	read details_msg: any,
+	read call_active: boolean?,
+	read call: any,
+	read search: any,
+	read actions: { any }?,
+	read to: string?,
+}
+type UseChannelRowProps = {
+	read name: string,
+	read kind: string?,
+	read icon: string?,
+	read selected: boolean?,
+	read unread: boolean?,
+	read muted: boolean?,
+	read mentions: number?,
+	read active_call: boolean?,
+	read live: any,
+	read participants: number?,
+	read actions: { any }?,
+	read msg: any,
+	read context: any,
+	read to: string?,
+	read tooltip: string?,
+}
+type UseChatComposerReplyContext = any
+type UseChatComposerEditContext = any
+type UseChatComposerPerson = any
+type UseChatComposerChannel = any
+type UseChatComposerEmojiEntry = any
+type UseChatComposerCommandEntry = any
+type UseChatComposerAttachment = any
+type UseChatComposerSendMenu = any
+type UseChatComposerProps = {
+	read id: string?,
+	read value: string?,
+	read caret: number?,
+	read placeholder: string?,
+	read change: any,
+	read select: any,
+	read submit: any,
+	read send: any,
+	read blur: any,
+	read paste: any,
+	read rows: number?,
+	read max_rows: number?,
+	read focus: boolean?,
+	read disabled: boolean?,
+	read reason: string?,
+	read reason_icon: string?,
+	read reply_to: UseChatComposerReplyContext?,
+	read editing: UseChatComposerEditContext?,
+	read formatting: boolean?,
+	read toggle_formatting: any,
+	read tools: { string }?,
+	read format: string?,
+	read people: { UseChatComposerPerson }?,
+	read broadcasts: boolean?,
+	read channels: { UseChatComposerChannel }?,
+	read emoji: { UseChatComposerEmojiEntry }?,
+	read commands: { UseChatComposerCommandEntry }?,
+	read highlighted: number?,
+	read event: string?,
+	read dismiss: any,
+	read dismissed: boolean?,
+	read most: number?,
+	read popover_width: number?,
+	read attachments: { UseChatComposerAttachment }?,
+	read attachment_layout: string?,
+	read remove_attachment: any,
+	read attach: any,
+	read mention: any,
+	read emoji_open: boolean?,
+	read toggle_emoji: any,
+	read dismiss_emoji: any,
+	read emoji_event: string?,
+	read emoji_recent: { string }?,
+	read emoji_query: string?,
+	read emoji_search: any,
+	read actions: { any }?,
+	read hint: string?,
+	read max_length: number?,
+	read show_count: boolean?,
+	read schedule: any,
+	read send_menu: UseChatComposerSendMenu?,
+	read to: string?,
+}
+type UseChatComposerFormatTool = any
+type UseChatComposerCandidate = any
 type UseChatMarkdownProps = {
 	read text: string?,
 	read cursor: boolean?,
@@ -3394,6 +3652,15 @@ type UseDashboardCardProps = {
 	read footer: any,
 	read [number]: any,
 }
+type UseDateDividerProps = {
+	read label: string?,
+	read unread: boolean?,
+	read tone: string?,
+	read pill: boolean?,
+	read align: string?,
+	read msg: any,
+	read to: string?,
+}
 type UseDatePickerPreset = any
 type UseDatePickerProps = {
 	read title: string?,
@@ -3505,6 +3772,28 @@ type UseDiffViewProps = {
 	read actions: { any }?,
 	read switch: string?,
 }
+type UseDmRowMember = any
+type UseDmRowProps = {
+	read name: string,
+	read avatar: string?,
+	read color: string?,
+	read members: { UseDmRowMember }?,
+	read presence: string?,
+	read status_emoji: string?,
+	read status_text: string?,
+	read preview: string?,
+	read time: string?,
+	read selected: boolean?,
+	read unread: boolean?,
+	read muted: boolean?,
+	read mentions: number?,
+	read close: any,
+	read close_tooltip: string?,
+	read msg: any,
+	read context: any,
+	read to: string?,
+	read tooltip: string?,
+}
 type UseDocumentCardProps = {
 	read title: string,
 	read text: string?,
@@ -3577,6 +3866,29 @@ type UseDropzoneProps = {
 	read width: number?,
 	read height: number?,
 }
+type UseEmbedCardSite = any
+type UseEmbedCardAuthor = any
+type UseEmbedCardField = any
+type UseEmbedCardProps = {
+	read color: string?,
+	read site: (string | UseEmbedCardSite)?,
+	read author: UseEmbedCardAuthor?,
+	read title: string?,
+	read url: string?,
+	read msg: any,
+	read description: string?,
+	read thumbnail: string?,
+	read image: string?,
+	read image_height: number?,
+	read fields: { UseEmbedCardField }?,
+	read footer: string?,
+	read timestamp: string?,
+	read dismiss: any,
+	read width: number?,
+	read to: string?,
+	read [number]: any,
+}
+type UseEmojiPickerCustomEmoji = any
 type UseEmojiPickerProps = {
 	read recent: { string }?,
 	read event: string?,
@@ -3588,13 +3900,23 @@ type UseEmojiPickerProps = {
 	read columns: number?,
 	read height: number?,
 	read to: string?,
+	read category: string?,
+	read set_category: any,
+	read custom: { UseEmojiPickerCustomEmoji }?,
+	read skin_tone: string?,
+	read set_skin_tone: any,
+	read hovered: string?,
+	read hover: any,
 }
+type UseEmojiPickerEmojiEntry = any
+type UseEmojiPickerCategoryDef = any
 type UseEmptyStateProps = {
 	read icon: string?,
 	read title: string,
 	read message: string?,
 	read action: string?,
 	read msg: any,
+	read to: string?,
 }
 type UseErrorStateProps = {
 	read title: string?,
@@ -3899,6 +4221,20 @@ type UseInsightNoteProps = {
 	read msg: any,
 	read to: string?,
 }
+type UseJumpToPresentProps = {
+	read mode: string?,
+	read count: number?,
+	read since: string?,
+	read label: string?,
+	read jump: any,
+	read msg: any,
+	read jump_label: string?,
+	read mark_read: any,
+	read mark_read_label: string?,
+	read dismiss: any,
+	read floating: boolean?,
+	read to: string?,
+}
 type UseKanbanColumnProps = {
 	read title: string,
 	read color: string?,
@@ -4062,6 +4398,75 @@ type UseMarkdownProps = {
 	read scrolled: any,
 	read scroll_at: { read fraction: number, read seq: number? }?,
 }
+type UseMediaGridMediaItem = any
+type UseMediaGridProps = {
+	read items: { UseMediaGridMediaItem },
+	read width: number?,
+	read height: number?,
+	read gap: number?,
+	read msg: any,
+	read reveal: any,
+	read revealed: { [number]: boolean }?,
+	read to: string?,
+}
+type UseMemberListMember = any
+type UseMemberListGroup = any
+type UseMemberListProps = {
+	read title: string?,
+	read groups: { UseMemberListGroup }?,
+	read members: { UseMemberListMember }?,
+	read collapsed: { [string]: boolean }?,
+	read selected: string?,
+	read query: string?,
+	read search: any,
+	read search_cancel: any,
+	read search_id: string?,
+	read search_placeholder: string?,
+	read select_event: string?,
+	read context_event: string?,
+	read toggle_event: string?,
+	read invite: any,
+	read invite_label: string?,
+	read compact: boolean?,
+	read ring_color: string?,
+	read width: number?,
+	read grow: boolean?,
+	read to: string?,
+}
+type UseMemberRowProps = {
+	read name: string,
+	read handle: string?,
+	read src: string?,
+	read avatar_color: string?,
+	read avatar_shape: string?,
+	read status: string?,
+	read color: string?,
+	read badge: string?,
+	read badge_tone: string?,
+	read emoji: string?,
+	read status_text: string?,
+	read activity: string?,
+	read size: string?,
+	read selected: boolean?,
+	read dim_offline: boolean?,
+	read ring_color: string?,
+	read msg: any,
+	read context: any,
+	read to: string?,
+	read tooltip: string?,
+	read actions: { any }?,
+}
+type UseMentionChipProps = {
+	read kind: string?,
+	read label: string,
+	read highlight: boolean?,
+	read icon: string?,
+	read avatar: string?,
+	read prefix: boolean?,
+	read msg: any,
+	read tooltip: string?,
+	read to: string?,
+}
 type UseMentionFieldPerson = any
 type UseMentionFieldProps = {
 	read id: string,
@@ -4098,6 +4503,29 @@ type UseMenuProps = {
 	read submenu_width: number?,
 	read to: string?,
 }
+type UseMessageActionsProps = {
+	read quick_reactions: { string }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read picker_dismiss: any,
+	read reply: any,
+	read forward: any,
+	read bookmark: any,
+	read bookmarked: boolean?,
+	read pin: any,
+	read pinned: boolean?,
+	read edit: any,
+	read delete: any,
+	read more: any,
+	read more_items: { any }?,
+	read more_open: boolean?,
+	read more_dismiss: any,
+	read more_event: string?,
+	read extra: { any }?,
+	read to: string?,
+}
 type UseMessageHeaderProps = {
 	read subject: string?,
 	read from: string,
@@ -4109,6 +4537,56 @@ type UseMessageHeaderProps = {
 	read color: string?,
 	read actions: { any }?,
 	read sender: any,
+	read to: string?,
+	read [number]: any,
+}
+type UseMessageRowReplyTo = any
+type UseMessageRowThreadInfo = any
+type UseMessageRowProps = {
+	read id: string?,
+	read author: string,
+	read avatar: string?,
+	read avatar_color: string?,
+	read avatar_shape: string?,
+	read color: string?,
+	read badge: string?,
+	read badge_tone: string?,
+	read author_msg: any,
+	read time: string?,
+	read short_time: string?,
+	read time_tooltip: string?,
+	read body: string?,
+	read markdown: boolean?,
+	read streaming: boolean?,
+	read link: any,
+	read tooltips: { [string]: string }?,
+	read compact: boolean?,
+	read edited: (boolean | string)?,
+	read pinned: (boolean | string)?,
+	read bookmarked: boolean?,
+	read mentioned: boolean?,
+	read reply_to: UseMessageRowReplyTo?,
+	read editing: boolean?,
+	read edit_value: string?,
+	read edit_change: any,
+	read edit_save: any,
+	read edit_cancel: any,
+	read status: string?,
+	read retry: any,
+	read seen_by: { any }?,
+	read reactions: { any }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read picker_dismiss: any,
+	read thread: UseMessageRowThreadInfo?,
+	read actions: any,
+	read hovered: boolean?,
+	read selected: boolean?,
+	read pointer: any,
+	read hover: boolean?,
+	read context: any,
 	read to: string?,
 	read [number]: any,
 }
@@ -4305,6 +4783,30 @@ type UsePaneFrameProps = {
 	read height: number?,
 	read [number]: any,
 }
+type UsePeoplePickerPerson = any
+type UsePeoplePickerProps = {
+	read label: string?,
+	read selected: { UsePeoplePickerPerson }?,
+	read id: string?,
+	read value: string?,
+	read placeholder: string?,
+	read change: any,
+	read submit: any,
+	read focus: boolean?,
+	read keys: { [string]: any }?,
+	read suggestions: { UsePeoplePickerPerson }?,
+	read highlighted: number?,
+	read open: boolean?,
+	read pick: string?,
+	read remove: string?,
+	read dismiss: any,
+	read max: number?,
+	read show_selected: boolean?,
+	read trailing: { any }?,
+	read width: number?,
+	read grow: boolean?,
+	read to: string?,
+}
 type UsePickerOption = any
 type UsePickerProps = {
 	read options: { any },
@@ -4355,6 +4857,24 @@ type UsePixelIconProps = {
 	read mirror: boolean?,
 	read tooltip: string?,
 }
+type UsePollCardVoter = any
+type UsePollCardOption = any
+type UsePollCardProps = {
+	read question: string,
+	read subtitle: string?,
+	read options: { UsePollCardOption },
+	read multiple: boolean?,
+	read anonymous: boolean?,
+	read closed: boolean?,
+	read show_results: boolean?,
+	read total_votes: number?,
+	read remaining: string?,
+	read event: string?,
+	read end_poll: any,
+	read toggle_results: any,
+	read width: number?,
+	read to: string?,
+}
 type UsePrBadgeProps = {
 	read number: number | string,
 	read kind: string?,
@@ -4388,11 +4908,61 @@ type UsePrRowProps = {
 	read msg: any,
 	read context: any,
 }
+type UsePresenceDotProps = {
+	read status: string?,
+	read size: string?,
+	read ring: boolean?,
+	read ring_color: string?,
+	read chip: boolean?,
+	read label: string?,
+	read emoji: string?,
+	read text: string?,
+	read tooltip: string?,
+}
 type UsePriorityIconProps = {
 	read priority: string?,
 	read size: number?,
 	read tooltip: string?,
 	read label: (string | boolean)?,
+}
+type UseProfileCardRole = any
+type UseProfileCardProps = {
+	read name: string,
+	read handle: string?,
+	read pronouns: string?,
+	read title: string?,
+	read department: string?,
+	read bio: string?,
+	read src: string?,
+	read avatar_color: string?,
+	read color: string?,
+	read badge: string?,
+	read badge_tone: string?,
+	read status: string?,
+	read status_emoji: string?,
+	read status_text: string?,
+	read local_time: string?,
+	read location: string?,
+	read email: string?,
+	read banner: boolean?,
+	read banner_color: string?,
+	read banner_src: string?,
+	read banner_height: number?,
+	read roles: { UseProfileCardRole }?,
+	read actions: { any }?,
+	read message_msg: any,
+	read call_msg: any,
+	read profile_msg: any,
+	read quick_message: boolean?,
+	read input_id: string?,
+	read input_value: string?,
+	read input_placeholder: string?,
+	read input_change: any,
+	read input_submit: any,
+	read bordered: boolean?,
+	read width: number?,
+	read grow: boolean?,
+	read to: string?,
 }
 type UseProgressStackSegment = any
 type UseProgressStackProps = {
@@ -4479,6 +5049,18 @@ type UseRatioRowProps = {
 	read color: string?,
 	read width: number?,
 	read msg: any,
+	read to: string?,
+}
+type UseReactionBarReaction = any
+type UseReactionBarProps = {
+	read reactions: { UseReactionBarReaction }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read dismiss: any,
+	read recent: { string }?,
+	read size: string?,
 	read to: string?,
 }
 type UseRecipientFieldRecipient = any
@@ -4582,6 +5164,54 @@ type UseSearchFieldProps = {
 	read icon: any,
 	read shortcut: any,
 }
+type UseSearchResultsFilterToken = any
+type UseSearchResultsQuickFilter = any
+type UseSearchResultsReaction = any
+type UseSearchResultsAttachment = any
+type UseSearchResultsResult = any
+type UseSearchResultsProps = {
+	read id: string?,
+	read title: string?,
+	read query: string?,
+	read placeholder: string?,
+	read tokens: { UseSearchResultsFilterToken }?,
+	read quick_filters: { UseSearchResultsQuickFilter }?,
+	read filter_menu_open: boolean?,
+	read filter_menu_toggle: any,
+	read filter_menu_dismiss: any,
+	read filter_options: { any }?,
+	read results: { UseSearchResultsResult }?,
+	read total: number?,
+	read sort: string?,
+	read sort_open: boolean?,
+	read sort_toggle: any,
+	read sort_dismiss: any,
+	read loading: boolean?,
+	read loading_text: string?,
+	read has_more: boolean?,
+	read loading_more: boolean?,
+	read page: number?,
+	read per_page: number?,
+	read change: any,
+	read submit: any,
+	read clear: any,
+	read remove_token: string?,
+	read add_filter: string?,
+	read sort_event: string?,
+	read jump: string?,
+	read load_more: any,
+	read page_event: string?,
+	read close: any,
+	read empty_title: string?,
+	read empty_message: string?,
+	read empty_action: string?,
+	read empty_msg: any,
+	read width: number?,
+	read height: number?,
+	read grow: boolean?,
+	read focus: boolean?,
+	read to: string?,
+}
 type UseSectionProps = {
 	read title: string,
 	read [number]: any,
@@ -4601,6 +5231,30 @@ type UseSelectionToolbarProps = {
 	read selected: number?,
 	read tools: { string }?,
 	read side: any,
+}
+type UseSelfDockProps = {
+	read name: string,
+	read handle: string?,
+	read src: string?,
+	read avatar_color: string?,
+	read avatar_shape: string?,
+	read status: string?,
+	read emoji: string?,
+	read status_text: string?,
+	read status_active: boolean?,
+	read status_msg: any,
+	read status_tooltip: string?,
+	read msg: any,
+	read muted: boolean?,
+	read mute_msg: any,
+	read deafened: boolean?,
+	read deafen_msg: any,
+	read settings_msg: any,
+	read actions: { any }?,
+	read ring_color: string?,
+	read width: number?,
+	read grow: boolean?,
+	read to: string?,
 }
 type UseSeriesChartSeries = any
 type UseSeriesChartLabel = any
@@ -4857,6 +5511,34 @@ type UseStatusDotProps = {
 	read label: string?,
 	read tooltip: string?,
 }
+type UseStatusEditorPreset = any
+type UseStatusEditorProps = {
+	read status: string?,
+	read emoji: string?,
+	read text: string?,
+	read expires: string?,
+	read presence_event: string?,
+	read text_id: string?,
+	read text_placeholder: string?,
+	read text_change: any,
+	read emoji_open: boolean?,
+	read emoji_toggle: any,
+	read emoji_dismiss: any,
+	read emoji_event: string?,
+	read emoji_query: string?,
+	read emoji_search: any,
+	read recent_emoji: { string }?,
+	read presets: { UseStatusEditorPreset }?,
+	read preset_event: string?,
+	read expires_event: string?,
+	read clear: any,
+	read save: any,
+	read cancel: any,
+	read save_label: string?,
+	read clear_label: string?,
+	read width: number?,
+	read to: string?,
+}
 type UseStatusIconProps = {
 	read status: string?,
 	read progress: number?,
@@ -4907,6 +5589,19 @@ type UseSystemLoadProps = {
 	read samples: number?,
 	read compact: boolean?,
 	read icons: boolean?,
+}
+type UseSystemMessagePart = any
+type UseSystemMessageAction = any
+type UseSystemMessageProps = {
+	read kind: string?,
+	read icon: string?,
+	read tone: string?,
+	read text: string?,
+	read parts: { any }?,
+	read time: string?,
+	read tooltip: string?,
+	read action: UseSystemMessageAction?,
+	read to: string?,
 }
 type UseT3ComposerProps = {
 	read data: index<App, "t3"> & {},
@@ -5049,6 +5744,33 @@ type UseThinkingProps = {
 	read to: string?,
 	read text: string?,
 }
+type UseThreadPanelProps = {
+	read title: string?,
+	read channel: string?,
+	read close: any,
+	read header_actions: { any }?,
+	read parent: any,
+	read reply_count: number?,
+	read also_send: boolean?,
+	read also_send_msg: any,
+	read also_send_label: string?,
+	read typing: any,
+	read composer: any,
+	read footer: any,
+	read width: number?,
+	read height: number?,
+	read to: string?,
+	read [number]: any,
+}
+type UseThreadSummaryProps = {
+	read participants: { any }?,
+	read count: number,
+	read last_reply: string?,
+	read unread: boolean?,
+	read most: number?,
+	read msg: any,
+	read to: string?,
+}
 type UseThresholdLineProps = {
 	read points: { number },
 	read threshold: number,
@@ -5148,6 +5870,13 @@ type UseTreeProps = {
 	read fold: string?,
 	read to: string?,
 	read indent: number?,
+}
+type UseTypingIndicatorProps = {
+	read people: { string }?,
+	read text: string?,
+	read max_names: number?,
+	read phase: number?,
+	read reserve: boolean?,
 }
 type UseUpdatePillProps = {
 	read name: string?,
@@ -5268,6 +5997,23 @@ type UseWeekCalendarProps = {
 	read height: number?,
 	read header: boolean?,
 }
+type UseWorkspaceRailWorkspaceItem = any
+type UseWorkspaceRailFolder = any
+type UseWorkspaceRailUtility = any
+type UseWorkspaceRailProps = {
+	read items: { UseWorkspaceRailWorkspaceItem },
+	read folders: { UseWorkspaceRailFolder }?,
+	read selected: string?,
+	read event: string?,
+	read folder_event: string?,
+	read add: any,
+	read add_tooltip: string?,
+	read header: { any }?,
+	read bottom: { any }?,
+	read to: string?,
+	read height: number?,
+	read fill: boolean?,
+}
 type UseWritingStatsProps = {
 	read text: string?,
 	read show: ("words" | "characters" | "sentences" | "reading")?,
@@ -5283,9 +6029,11 @@ type UseProps = {
 	["accordion"]: UseAccordionProps,
 	["action-tiles"]: UseActionTilesProps,
 	["activity-bar"]: UseActivityBarProps,
+	["activity-feed"]: UseActivityFeedProps,
 	["agent-chat"]: UseAgentChatProps,
 	["agent-run"]: UseAgentRunProps,
 	["ahead-behind"]: UseAheadBehindProps,
+	["audio-clip"]: UseAudioClipProps,
 	["audio-meter"]: UseAudioMeterProps,
 	["avatar-stack"]: UseAvatarStackProps,
 	["avatar"]: UseAvatarProps,
@@ -5299,6 +6047,11 @@ type UseProps = {
 	["call-stage"]: UseCallStageProps,
 	["card"]: UseCardProps,
 	["change-tree"]: UseChangeTreeProps,
+	["channel-browser"]: UseChannelBrowserProps,
+	["channel-details"]: UseChannelDetailsProps,
+	["channel-header"]: UseChannelHeaderProps,
+	["channel-row"]: UseChannelRowProps,
+	["chat-composer"]: UseChatComposerProps,
 	["chat-markdown"]: UseChatMarkdownProps,
 	["chat-message"]: UseChatMessageProps,
 	["chat-question"]: UseChatQuestionProps,
@@ -5323,6 +6076,7 @@ type UseProps = {
 	["course-card"]: UseCourseCardProps,
 	["curve-editor"]: UseCurveEditorProps,
 	["dashboard-card"]: UseDashboardCardProps,
+	["date-divider"]: UseDateDividerProps,
 	["date-picker"]: UseDatePickerProps,
 	["date-tile"]: UseDateTileProps,
 	["day-strip"]: UseDayStripProps,
@@ -5332,11 +6086,13 @@ type UseProps = {
 	["dictation"]: UseDictationProps,
 	["diff-counts"]: UseDiffCountsProps,
 	["diff-view"]: UseDiffViewProps,
+	["dm-row"]: UseDmRowProps,
 	["document-card"]: UseDocumentCardProps,
 	["document-row"]: UseDocumentRowProps,
 	["dot-chart"]: UseDotChartProps,
 	["dropdown"]: UseDropdownProps,
 	["dropzone"]: UseDropzoneProps,
+	["embed-card"]: UseEmbedCardProps,
 	["emoji-picker"]: UseEmojiPickerProps,
 	["empty-state"]: UseEmptyStateProps,
 	["error-state"]: UseErrorStateProps,
@@ -5362,6 +6118,7 @@ type UseProps = {
 	["icon-button"]: UseIconButtonProps,
 	["image-viewer"]: UseImageViewerProps,
 	["insight-note"]: UseInsightNoteProps,
+	["jump-to-present"]: UseJumpToPresentProps,
 	["kanban-column"]: UseKanbanColumnProps,
 	["kbd"]: UseKbdProps,
 	["key-hints"]: UseKeyHintsProps,
@@ -5376,9 +6133,15 @@ type UseProps = {
 	["mail-row"]: UseMailRowProps,
 	["markdown-editor"]: UseMarkdownEditorProps,
 	["markdown"]: UseMarkdownProps,
+	["media-grid"]: UseMediaGridProps,
+	["member-list"]: UseMemberListProps,
+	["member-row"]: UseMemberRowProps,
+	["mention-chip"]: UseMentionChipProps,
 	["mention-field"]: UseMentionFieldProps,
 	["menu"]: UseMenuProps,
+	["message-actions"]: UseMessageActionsProps,
 	["message-header"]: UseMessageHeaderProps,
+	["message-row"]: UseMessageRowProps,
 	["meter"]: UseMeterProps,
 	["metric"]: UseMetricProps,
 	["mini-bars"]: UseMiniBarsProps,
@@ -5396,13 +6159,17 @@ type UseProps = {
 	["pager"]: UsePagerProps,
 	["pagination"]: UsePaginationProps,
 	["pane-frame"]: UsePaneFrameProps,
+	["people-picker"]: UsePeoplePickerProps,
 	["picker"]: UsePickerProps,
 	["pill-tabs"]: UsePillTabsProps,
 	["pill"]: UsePillProps,
 	["pixel-icon"]: UsePixelIconProps,
+	["poll-card"]: UsePollCardProps,
 	["pr-badge"]: UsePrBadgeProps,
 	["pr-row"]: UsePrRowProps,
+	["presence-dot"]: UsePresenceDotProps,
 	["priority-icon"]: UsePriorityIconProps,
+	["profile-card"]: UseProfileCardProps,
 	["progress-stack"]: UseProgressStackProps,
 	["progress"]: UseProgressProps,
 	["project-card"]: UseProjectCardProps,
@@ -5410,6 +6177,7 @@ type UseProps = {
 	["radio-group"]: UseRadioGroupProps,
 	["rail"]: UseRailProps,
 	["ratio-row"]: UseRatioRowProps,
+	["reaction-bar"]: UseReactionBarProps,
 	["recipient-field"]: UseRecipientFieldProps,
 	["reconnecting"]: UseReconnectingProps,
 	["record-card"]: UseRecordCardProps,
@@ -5418,9 +6186,11 @@ type UseProps = {
 	["rich-text"]: UseRichTextProps,
 	["route-map"]: UseRouteMapProps,
 	["search-field"]: UseSearchFieldProps,
+	["search-results"]: UseSearchResultsProps,
 	["section"]: UseSectionProps,
 	["segmented"]: UseSegmentedProps,
 	["selection-toolbar"]: UseSelectionToolbarProps,
+	["self-dock"]: UseSelfDockProps,
 	["series-chart"]: UseSeriesChartProps,
 	["settings-nav"]: UseSettingsNavProps,
 	["settings-page"]: UseSettingsPageProps,
@@ -5442,12 +6212,14 @@ type UseProps = {
 	["stat"]: UseStatProps,
 	["status-bar"]: UseStatusBarProps,
 	["status-dot"]: UseStatusDotProps,
+	["status-editor"]: UseStatusEditorProps,
 	["status-icon"]: UseStatusIconProps,
 	["stepper"]: UseStepperProps,
 	["swap-view"]: UseSwapViewProps,
 	["swatches"]: UseSwatchesProps,
 	["switch"]: UseSwitchProps,
 	["system-load"]: UseSystemLoadProps,
+	["system-message"]: UseSystemMessageProps,
 	["t3-composer"]: UseT3ComposerProps,
 	["t3-sessions"]: UseT3SessionsProps,
 	["t3-thread"]: UseT3ThreadProps,
@@ -5461,6 +6233,8 @@ type UseProps = {
 	["terminal"]: UseTerminalProps,
 	["text-editor"]: UseTextEditorProps,
 	["thinking"]: UseThinkingProps,
+	["thread-panel"]: UseThreadPanelProps,
+	["thread-summary"]: UseThreadSummaryProps,
 	["threshold-line"]: UseThresholdLineProps,
 	["tick-meter"]: UseTickMeterProps,
 	["time-picker"]: UseTimePickerProps,
@@ -5471,6 +6245,7 @@ type UseProps = {
 	["tool-group"]: UseToolGroupProps,
 	["toolbar"]: UseToolbarProps,
 	["tree"]: UseTreeProps,
+	["typing-indicator"]: UseTypingIndicatorProps,
 	["update-pill"]: UseUpdatePillProps,
 	["usage-bar"]: UseUsageBarProps,
 	["vectorscope"]: UseVectorscopeProps,
@@ -5479,6 +6254,7 @@ type UseProps = {
 	["voice-channel-item"]: UseVoiceChannelItemProps,
 	["waveform"]: UseWaveformProps,
 	["week-calendar"]: UseWeekCalendarProps,
+	["workspace-rail"]: UseWorkspaceRailProps,
 	["writing-stats"]: UseWritingStatsProps,
 }
 

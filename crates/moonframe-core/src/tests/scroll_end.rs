@@ -31,3 +31,22 @@ fn ends_need_a_stack_that_scrolls() {
         assert!(error.contains("give it `scroll`"), "{key}: {error}");
     }
 }
+
+#[test]
+fn a_list_keeps_follow_and_ends_without_needing_scroll() {
+    let source = r#"return mod { view = function() return ui.list {
+        count = 5, row_height = 24, follow = true,
+        at_end = "end", scroll_end = { seq = 3 },
+        row = function(i) return ui.text { `row {i}` } end,
+    } end }"#;
+    let Node::List(list) = view_of(source).unwrap() else {
+        panic!("expected a list");
+    };
+    assert!(list.frame.follow);
+    let ends = list.ends.expect("list ends kept");
+    assert_eq!(ends.at_end, Some(Data::from("end")));
+    assert_eq!(
+        ends.scroll_end,
+        Some(Data::Map([("seq".to_owned(), Data::Integer(3))].into()))
+    );
+}

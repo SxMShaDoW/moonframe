@@ -12,6 +12,13 @@ use {
 // keep-sorted start
 mod agent_chat;
 mod app_icons;
+mod chat_activity;
+mod chat_composer;
+mod chat_embeds;
+mod chat_messages;
+mod chat_nav;
+mod chat_people;
+mod chat_primitives;
 mod chat_voice;
 mod check_data;
 mod checks;

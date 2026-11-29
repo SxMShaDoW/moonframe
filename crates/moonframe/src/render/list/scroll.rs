@@ -97,6 +97,14 @@ pub(super) struct Pad {
     pub bottom: f32,
 }
 
+/// What [`place`] decided for a `ui.list` this frame.
+pub(super) struct Placed {
+    pub scrolled: f32,
+    pub again: bool,
+    /// True when a new `scroll_to` moved the list this frame.
+    pub jumped: bool,
+}
+
 /// How far down `list` shows this frame, its `handle` moved there: last
 /// frame's place, kept on its first row as rows arrive above, then where a
 /// new `scroll_to` asks; and whether to draw again, once, for a row asked
@@ -107,14 +115,14 @@ pub(super) fn place(
     pad: Pad,
     painter: &Painter<'_, '_>,
     place: &Place<'_>,
-) -> (f32, bool) {
+) -> Placed {
     let key = format!("{:?}/{}", painter.window, place.path);
     let now = Instant::now();
     let heights = &list.row_height;
     let built = Built::of(list);
     let height = f32::from(handle.bounds().size.height);
     let was = (-f32::from(handle.offset().y)).max(0.0);
-    let scrolled = KEPT.with_borrow_mut(|kept| {
+    let placed = KEPT.with_borrow_mut(|kept| {
         kept.retain(|_, entry| {
             entry
                 .seen
@@ -140,11 +148,13 @@ pub(super) fn place(
             entry.redrawn = false;
         }
         let known = (height > 0.0).then_some(height);
+        let mut jumped = false;
         if let Some(to) = entry.pending
             && (known.is_some() || matches!(to, ListScroll::Y(_)))
         {
             scrolled = target(to, scrolled, known, pad, heights, list.count);
             entry.pending = None;
+            jumped = true;
         }
         if let Some(height) = known {
             let content = pad.top + heights.total(list.count) + pad.bottom;
@@ -153,12 +163,16 @@ pub(super) fn place(
         entry.anchor = anchor(scrolled, pad, &built, heights, list.count);
         let again = entry.pending.is_some() && !entry.redrawn;
         entry.redrawn |= again;
-        (scrolled, again)
+        Placed {
+            scrolled,
+            again,
+            jumped,
+        }
     });
-    if (scrolled.0 - was).abs() > SLACK {
-        handle.set_offset(point(handle.offset().x, px(-scrolled.0)));
+    if (placed.scrolled - was).abs() > SLACK {
+        handle.set_offset(point(handle.offset().x, px(-placed.scrolled)));
     }
-    scrolled
+    placed
 }
 
 /// How far down to show `to`, from `scrolled`, in a box `height` high
