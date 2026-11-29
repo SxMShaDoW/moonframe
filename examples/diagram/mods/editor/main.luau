@@ -504,7 +504,9 @@ return mod {
 		state.camera = nil
 		state.live = nil
 		state.export = nil
-		state.exports = 0
+		-- Counted on across reloads: the app's view outlives one and has
+		-- seen every `seq` so far.
+		state.exports = if type(state.exports) == "number" then state.exports else 0
 		state.pending = {}
 		state.export_error = nil
 		state.live_camera = nil
