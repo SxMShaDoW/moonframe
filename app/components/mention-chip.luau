@@ -83,7 +83,7 @@ return component {
 			border_color = "warning/45",
 		},
 		[".mention-chip-highlight:hover"] = { background = "warning/32" },
-		[".mention-chip-avatar"] = { radius = 999 },
+		[".mention-chip-avatar"] = { radius = 999, background = "accent/25" },
 		[".mention-chip-label"] = { size = "small", weight = "medium" },
 		[".mention-chip-label-strong"] = { size = "small", weight = "semibold" },
 	},

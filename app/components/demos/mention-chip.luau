@@ -28,7 +28,7 @@ return mod<<State>> {
 				mention_chip {
 					kind = "user",
 					label = "maya",
-					avatar = "demos/scan.jpg",
+					avatar = "scan.jpg",
 					msg = { pick = "User: @maya" },
 					tooltip = "Maya Lin · Staff Engineer",
 				},

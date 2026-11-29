@@ -6,12 +6,12 @@ local media_grid = use "media-grid"
 local segmented = use "segmented"
 
 local ALL_ITEMS: { any } = {
-	{ src = "demos/scan.jpg", alt = "Architecture sketch" },
-	{ src = "demos/scan.jpg", alt = "Release walkthrough", kind = "video", duration = "1:24" },
-	{ src = "demos/scan.jpg", alt = "Spoiler: new palette", spoiler = true },
-	{ src = "demos/scan.jpg", alt = "Dark mode preview" },
-	{ src = "demos/scan.jpg", alt = "Mobile layout", kind = "video", duration = "0:42" },
-	{ src = "demos/scan.jpg", alt = "Final export" },
+	{ src = "scan.jpg", alt = "Architecture sketch" },
+	{ src = "scan.jpg", alt = "Release walkthrough", kind = "video", duration = "1:24" },
+	{ src = "scan.jpg", alt = "Spoiler: new palette", spoiler = true },
+	{ src = "scan.jpg", alt = "Dark mode preview" },
+	{ src = "scan.jpg", alt = "Mobile layout", kind = "video", duration = "0:42" },
+	{ src = "scan.jpg", alt = "Final export" },
 }
 
 type State = {

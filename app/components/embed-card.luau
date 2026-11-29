@@ -201,8 +201,8 @@ return component {
 		[".embed-card-title-link"] = { color = "accent", weight = "semibold", gap = 4, radius = 4 },
 		[".embed-card-title-link:hover"] = { background = "accent/8" },
 		[".embed-card-description"] = { size = "small", color = "foreground" },
-		[".embed-card-thumb"] = { radius = 6 },
-		[".embed-card-image"] = { radius = 6 },
+		[".embed-card-thumb"] = { radius = 6, background = "secondary" },
+		[".embed-card-image"] = { radius = 6, background = "secondary" },
 		[".embed-card-fields"] = { gap = 8, padding = { top = 2 } },
 		[".embed-card-field-row"] = { gap = 12 },
 		[".embed-card-field"] = { gap = 2 },
@@ -249,6 +249,8 @@ embed_card {
 
 	build = function(props: Props)
 		local width = props.width or 440
+		local inner_width = math.max(120, width - 30)
+		local body_width = if props.thumbnail then math.max(120, inner_width - 80) else inner_width
 		local accent = props.color or "accent"
 		local dismiss_el = if props.dismiss ~= nil then dismiss_button(props) else nil
 		local dismiss_placed = false
@@ -284,16 +286,23 @@ embed_card {
 		local title_el: Element? = nil
 		if props.title then
 			if title_msg ~= nil then
+				local title_text_width = if props.url then math.max(80, body_width - 22) else body_width
 				title_el = ui.row {
 					class = "embed-card-title-link",
-					align = "center",
-					hug = true,
+					align = "start",
 					msg = title_msg,
 					to = props.to,
 					tooltip = props.url,
 					cursor = "pointer",
-					ui.text { props.title, weight = "semibold", wrap = true },
-					props.url and ui.icon { name = "external-link", size = "small" },
+					ui.column {
+						width = title_text_width,
+						ui.text { props.title, weight = "semibold", wrap = true },
+					},
+					props.url and ui.row {
+						style = { padding = { top = 2 } },
+						shrink = false,
+						ui.icon { name = "external-link", size = "small" },
+					},
 				}
 			else
 				title_el = ui.text { props.title, class = "embed-card-title", wrap = true }
@@ -331,6 +340,7 @@ embed_card {
 
 		local body_col = ui.column {
 			grow = true,
+			max_width = body_width,
 			gap = "small",
 			title_row,
 			#paragraphs > 0 and ui.column { gap = "small", table.unpack(paragraphs) },
