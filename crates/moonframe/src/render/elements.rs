@@ -36,19 +36,23 @@ impl<'w> Draw<'w> for Stack {
             painter.outside.push(inside.clone());
             inside
         });
-        let children = painter.focusing(!self.keys.is_empty(), |painter| {
-            painter.keyed_children(&self.children, place, self.direction, cx)
-        });
-        if inside.is_some() {
-            painter.outside.pop();
-        }
-        painter.in_drag = in_drag;
         let part = match self.direction {
             Direction::Row => Part::Row,
             Direction::Column => Part::Column,
         };
         let look = painter.look(part, &self.look, self.selected, place);
-        let focus = painter.focus_keys(&self.keys, place, cx);
+        let revealing = super::reveal::begin(self, painter, place);
+        let (children, views) = painter.faded(look.base.opacity, |painter| {
+            painter.focusing(!self.keys.is_empty(), |painter| {
+                painter.keyed_children(&self.children, place, self.direction, cx)
+            })
+        });
+        if inside.is_some() {
+            painter.outside.pop();
+        }
+        painter.in_drag = in_drag;
+        let (handle, revealed, anchoring) = revealing.end(painter);
+        let focus = painter.focus_keys(&self.keys, views, place, cx);
         let theme = cx.theme();
         let element = div()
             .id(place.id())
@@ -79,7 +83,6 @@ impl<'w> Draw<'w> for Stack {
         } else {
             element
         };
-        let handle = painter.motion.scroll_to(&place.path, self.scroll_to);
         let drawn = children.len();
         if self.ends.is_none() {
             super::ends::not_asked(painter, place);
@@ -113,7 +116,7 @@ impl<'w> Draw<'w> for Stack {
                 cx,
             )
         }));
-        let element = element.children(ends);
+        let element = element.children(ends).children(revealed);
         // Hugging only says something across a column.
         let element = if self.frame.hug
             && self.frame.self_align.is_none()
@@ -150,10 +153,11 @@ impl<'w> Draw<'w> for Stack {
         };
         let element = painter.at_root(element, place);
         let element = with_extras(element, &self.extras, painter, place, cx);
-        match &self.pointer {
+        let element = match &self.pointer {
             Some(pointer) => super::carry::attach(element, pointer, painter, place, cx),
             None => element.into_any_element(),
-        }
+        };
+        super::anchor::wrap(element, anchoring, &handle, painter, place)
     }
 }
 /// An element's tooltip, right-click and copy, on the element that draws it.
@@ -312,9 +316,13 @@ fn covering<E: InteractiveElement>(element: E, in_drag: bool) -> E {
 
 impl<'w> Draw<'w> for Panel {
     fn draw(&'w self, painter: &mut Painter<'w, '_>, place: &Place<'w>, cx: Cx) -> AnyElement {
-        let actions = painter.children(&self.actions, &place.part("actions"), Direction::Row, cx);
-        let children = painter.children(&self.children, place, Direction::Column, cx);
         let look = painter.look(Part::Panel, &self.look, false, place);
+        let (actions, children) = painter.faded(look.base.opacity, |painter| {
+            let actions =
+                painter.children(&self.actions, &place.part("actions"), Direction::Row, cx);
+            let children = painter.children(&self.children, place, Direction::Column, cx);
+            (actions, children)
+        });
         let header_look = painter.look(Part::PanelHeader, &Look::default(), false, place);
         let theme = cx.theme();
         let header = (self.title.is_some() || !actions.is_empty()).then(|| {
@@ -460,6 +468,7 @@ impl<'w> Draw<'w> for Split {
             layer: painter.layer,
             vertical: self.direction == Direction::Column,
             sizes: self.panes.iter().map(|pane| pane.size).collect(),
+            resets: self.panes.iter().map(|pane| pane.reset).collect(),
             resized: self
                 .resize
                 .as_ref()
@@ -476,7 +485,9 @@ impl<'w> Draw<'w> for Split {
         let group = panes
             .into_iter()
             .fold(group, |group, (pane, place, look, shown)| {
-                let children = painter.children(&pane.children, &place, Direction::Column, cx);
+                let children = painter.faded(look.base.opacity, |painter| {
+                    painter.children(&pane.children, &place, Direction::Column, cx)
+                });
                 let transition = look.base.transition;
                 let theme = cx.theme();
                 let mut panel = resizable_panel().visible(!shown.hidden());
@@ -598,7 +609,10 @@ impl<'w> Draw<'w> for Text {
             element = element.whitespace_nowrap().flex_shrink_0();
         }
         if let Some(lines) = self.lines {
-            element = element.min_w_0().line_clamp(usize::from(lines));
+            element = element
+                .min_w_0()
+                .line_clamp(usize::from(lines))
+                .text_ellipsis();
         }
         let text = match look.base.case {
             Some(Case::Upper) => self.text.to_uppercase(),
