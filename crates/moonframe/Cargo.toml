@@ -36,9 +36,13 @@ chat-recording = ["chat", "moonframe-chat/chat-recording"]
 # Off by default; the starter turns it on.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-people",
   "chat-ui-primitives",
   # keep-sorted end
 ]
+# People, presence and profile chat components (`presence-dot`, `member-row`,
+# `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`).
+chat-ui-people = []
 # Chat & call Lucide icons bundled for chat UI primitives. Off by default;
 # enabled by `chat-ui`.
 chat-ui-primitives = []

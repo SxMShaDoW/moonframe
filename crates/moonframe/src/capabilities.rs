@@ -20,6 +20,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "chat",
         "chat-recording",
         "chat-ui",
+        "chat-ui-people",
         "chat-ui-primitives",
         "crash",
         "diagram",
@@ -125,6 +126,15 @@ mod tests {
             "{:?}",
             workspace.problems()
         );
+    }
+    #[test]
+    fn chat_ui_umbrella_enables_chat_ui_people_capability() {
+        let caps = super::compiled();
+        assert_eq!(caps["chat-ui"], cfg!(feature = "chat-ui"));
+        assert_eq!(caps["chat-ui-people"], cfg!(feature = "chat-ui-people"));
+        if cfg!(feature = "chat-ui") {
+            assert!(caps["chat-ui-people"]);
+        }
     }
 
     #[test]
