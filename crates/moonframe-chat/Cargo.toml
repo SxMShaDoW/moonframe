@@ -11,6 +11,9 @@ version.workspace      = true
 [lints]
 workspace = true
 
+[features]
+chat-recording = []
+
 [dependencies]
 herdr-chat-protocol.workspace = true
 moonframe-chat-view.workspace = true

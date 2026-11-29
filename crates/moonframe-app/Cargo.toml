@@ -73,6 +73,10 @@ awake     = ["moonframe/awake"]
 browser   = ["moonframe/browser"]
 capture   = ["moonframe/capture"]
 chat      = ["moonframe/chat"]
+
+# Test builds can play a disk fixture through the native chat.
+chat-recording = ["moonframe/chat-recording"]
+
 crash     = ["moonframe/crash"]
 displays  = ["moonframe/displays"]
 dock      = ["moonframe/dock"]

@@ -496,8 +496,9 @@ local function composer(props: Props, state: State, view: any, chat: any, servic
 	-- Before the first prompt, which agent it starts.
 	local agents: { any } = {}
 	local agent = state.agent or props.agent or (service and service.default) or "claude"
-	if chat == nil and service and #(service.agents or {}) > 1 then
-		for _, name in service.agents do
+	local choices = if service then service.agents or {} else {}
+	if chat == nil and (#choices > 1 or (#choices == 1 and choices[1] ~= agent)) then
+		for _, name in choices do
 			table.insert(agents, { id = name, label = name, icon = agent_icon(name) })
 		end
 	end

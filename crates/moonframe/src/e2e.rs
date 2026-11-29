@@ -96,6 +96,15 @@ fn open_in(cx: &mut TestAppContext, dir: TempDir) -> Window<'_> {
 
 /// A window on the app in `dir`, whose host app registers `views`.
 fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'_> {
+    open_with_natives(cx, dir, views, Natives::default())
+}
+
+fn open_with_natives(
+    cx: &mut TestAppContext,
+    dir: TempDir,
+    views: Registry,
+    natives: Natives,
+) -> Window<'_> {
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::actions::bind_keys(cx);
@@ -113,7 +122,7 @@ fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'
     cx.update(|cx| {
         Hub::install(
             &workspace,
-            Natives::default(),
+            natives,
             Launch {
                 view_diagnostics: None,
                 entries: Default::default(),

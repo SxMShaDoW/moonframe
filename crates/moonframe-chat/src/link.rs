@@ -62,8 +62,8 @@ fn run(shared: &Shared, host: &Handle, id: &str, endpoint: &EndpointId) {
         if gone {
             chat.phase = Phase::Ended("the chat program ended".to_owned());
             chat.held.clear();
+            state.unsaved |= chat.agent != crate::recording::AGENT;
             state.dirty = true;
-            state.unsaved = true;
             return;
         }
         chat.phase = Phase::Reconnecting;
@@ -174,14 +174,11 @@ fn session(shared: &Shared, host: &Handle, id: &str, mut stream: UnixStream) -> 
             .and_then(|chat| chat.transcript.as_ref())
             .and_then(|transcript| transcript.session.as_ref())
             .map(|session| session.id.clone())
-            && state
-                .chat(id)
-                .is_some_and(|chat| chat.session.as_deref() != Some(&session))
+            && let Some(chat) = state.chat_mut(id)
+            && chat.session.as_deref() != Some(&session)
         {
-            if let Some(chat) = state.chat_mut(id) {
-                chat.session = Some(session);
-            }
-            state.unsaved = true;
+            chat.session = Some(session);
+            state.unsaved |= chat.agent != crate::recording::AGENT;
         }
         // Another agent took the conversation over: a resume starts it.
         if let Some(agent) = state
