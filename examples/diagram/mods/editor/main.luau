@@ -542,7 +542,10 @@ return mod {
 				state.zoom = msg.zoom or state.zoom
 				return
 			end
-			state.live = nil
+			-- Back to the user's diagram: an export asked of the agent's is
+			-- dropped, so neither view answers it with the other diagram.
+			state.live, state.live_camera = nil, nil
+			state.export, state.pending = nil, {}
 		end
 		if msg == "undo" or msg == "redo" then
 			local from, to = if msg == "undo" then state.undo else state.redo, if msg == "undo" then state.redo else state.undo
