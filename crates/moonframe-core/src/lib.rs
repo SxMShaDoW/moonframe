@@ -66,10 +66,11 @@ pub use {
     pick_report::{PickReport, Sends},
     read::MAX_DOCUMENT,
     request::{
-        APP, AppIcon, Appearance, Awake, Devtools, DevtoolsPlace, Dock, Edit, EditChange, Guard,
-        Hotkey, ICON_TYPES, MAX_SOURCE, Notification, Paper, Pdf, PdfSource, Pick, PickKind,
-        Request, SOUND_TYPES, Selected, Share, Sound, Splice, StatusEntry, StatusIcon, StatusItem,
-        StatusLook, TextOf, TextRequest, WindowRequest, public_address,
+        APP, AccessibilityRequest, AppIcon, Appearance, Awake, Devtools, DevtoolsPlace, Dock, Edit,
+        EditChange, FrontApp, FrontSelection, Guard, Hotkey, ICON_TYPES, MAX_SELECTION, MAX_SOURCE,
+        Notification, Paper, Pdf, PdfSource, Pick, PickKind, Request, SOUND_TYPES, Selected,
+        SelectionRequest, Share, Sound, Splice, StatusEntry, StatusIcon, StatusItem, StatusLook,
+        TextOf, TextRequest, WindowRequest, public_address,
     },
     roots::{AppLayer, Roots, mod_name},
     schema::{

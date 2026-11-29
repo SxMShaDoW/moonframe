@@ -18,6 +18,7 @@ mod icon;
 mod mailto;
 mod pdf;
 mod pick;
+mod selection;
 mod share;
 mod status_item;
 mod text;
@@ -34,6 +35,7 @@ pub use {
     icon::{AppIcon, ICON_TYPES},
     pdf::{Paper, Pdf, PdfSource, public_address},
     pick::{Pick, PickKind},
+    selection::{AccessibilityRequest, FrontApp, FrontSelection, MAX_SELECTION, SelectionRequest},
     share::Share,
     status_item::{StatusEntry, StatusIcon, StatusItem, StatusLook},
     text::{Selected, TextOf, TextRequest},
@@ -96,6 +98,12 @@ pub enum Request {
     /// `app:devtools`: where the Developer tools show, and a mod's source
     /// and state for them.
     Devtools(Devtools),
+    /// `app:selection`: what the app in front has selected, with where it
+    /// was, back to the mod that asked.
+    Selection(SelectionRequest),
+    /// `app:accessibility`: whether the app may read other apps (macOS's
+    /// Accessibility permission), asking the user when told to.
+    Accessibility(AccessibilityRequest),
     /// `app:open`: opens a web address (`https://` or `http://`) in the
     /// system's browser: a pull request, a sign-in page.
     Open(String),
@@ -192,6 +200,8 @@ impl Request {
             "dock" => dock::dock(msg).map(Self::Dock),
             "restart" => restart(msg).map(Self::Restart),
             "open" => open(msg).map(Self::Open),
+            "selection" => selection::selection(msg).map(Self::Selection),
+            "accessibility" => selection::accessibility(msg).map(Self::Accessibility),
             "icon" => icon::icon(msg).map(Self::Icon),
             "devtools" => devtools::devtools(msg).map(Self::Devtools),
             "share" => share::share(msg).map(Self::Share),
@@ -226,6 +236,8 @@ pub const NAMES: &[&str] = &[
     "dock",
     "restart",
     "open",
+    "selection",
+    "accessibility",
     "icon",
     "devtools",
     "share",

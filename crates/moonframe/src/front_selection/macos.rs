@@ -1,0 +1,409 @@
+//! The app in front, through AppKit, Accessibility and a posted ⌘C.
+
+#![allow(
+    unsafe_code,
+    reason = "Accessibility and CoreFoundation calls the bindings mark unsafe; each says why it is sound"
+)]
+
+use {
+    super::{Copied, telling},
+    moonframe_core::{FrontApp, FrontSelection},
+    objc2::{
+        msg_send,
+        rc::Retained,
+        runtime::{AnyObject, ProtocolObject},
+    },
+    objc2_app_kit::{
+        NSPasteboard, NSPasteboardItem, NSPasteboardTypeHTML, NSPasteboardTypeRTF,
+        NSPasteboardTypeString, NSPasteboardWriting, NSWorkspace,
+    },
+    objc2_application_services::{
+        AXError, AXIsProcessTrusted, AXIsProcessTrustedWithOptions, AXUIElement,
+        kAXTrustedCheckOptionPrompt,
+    },
+    objc2_core_foundation::{
+        CFArray, CFBoolean, CFDictionary, CFRetained, CFString, CFType, CFURL, Type as _,
+    },
+    objc2_core_graphics::{CGEvent, CGEventFlags, CGEventTapLocation},
+    objc2_foundation::{NSArray, NSData, NSDictionary, NSString},
+    std::{
+        collections::VecDeque,
+        ptr::{self, NonNull},
+        thread,
+        time::{Duration, Instant},
+    },
+};
+
+/// The virtual key of C, which ⌘C is.
+const KEY_C: u16 = 8;
+/// How long an app has to copy once asked.
+const COPY_WAIT: Duration = Duration::from_millis(600);
+/// The most Accessibility elements looked through for a page's address.
+const MAX_ELEMENTS: usize = 2000;
+
+pub(super) fn trusted(prompt: bool) -> bool {
+    // SAFETY: Accessibility's own key, read once.
+    let key: &CFString = unsafe { kAXTrustedCheckOptionPrompt };
+    let options =
+        CFDictionary::<CFString, CFBoolean>::from_slices(&[key], &[CFBoolean::new(prompt)]);
+    // SAFETY: a dictionary of the option Accessibility documents.
+    unsafe { AXIsProcessTrustedWithOptions(Some(options.as_opaque())) }
+}
+
+pub(super) fn read() -> Result<FrontSelection, String> {
+    // SAFETY: a plain query.
+    if !unsafe { AXIsProcessTrusted() } {
+        return Err(
+            "this app may not read other apps: turn it on in System Settings, \
+                    Privacy & Security, Accessibility (app:accessibility asks)"
+                .into(),
+        );
+    }
+    let front = NSWorkspace::sharedWorkspace()
+        .frontmostApplication()
+        .ok_or("no app is in front")?;
+    let pid = front.processIdentifier();
+    if u32::try_from(pid).is_ok_and(|pid| pid == std::process::id()) {
+        return Err("this app is in front: its own selection is app:text's".into());
+    }
+    let app = FrontApp {
+        name: front
+            .localizedName()
+            .map(|name| name.to_string())
+            .unwrap_or_default(),
+        bundle: front.bundleIdentifier().map(|bundle| bundle.to_string()),
+        pid: pid.into(),
+    };
+    // SAFETY: the element of a running app's pid.
+    let element = unsafe { AXUIElement::new_application(pid) };
+    let window = attribute(&element, "AXFocusedWindow").and_then(element_of);
+    let title = window.as_deref().and_then(|window| text(window, "AXTitle"));
+    let url = window.as_deref().and_then(address);
+    let copied = copy()?;
+    let (copied, via) = match copied {
+        Some(copied) if !copied.is_empty() => (copied, Some("copy")),
+        _ => {
+            let selected = attribute(&element, "AXFocusedUIElement")
+                .and_then(element_of)
+                .and_then(|focused| text(&focused, "AXSelectedText"))
+                .filter(|selected| !selected.trim().is_empty());
+            let via = selected.as_ref().map(|_| "accessibility");
+            (
+                Copied {
+                    text: selected,
+                    ..Copied::default()
+                },
+                via,
+            )
+        },
+    };
+    Ok(FrontSelection {
+        app,
+        title,
+        url,
+        text: copied.text,
+        html: copied.html,
+        rtf: copied.rtf,
+        via,
+    })
+}
+
+/// Asks the app in front to copy (⌘C), reads what it put on the
+/// pasteboard, and puts back what was there. `None` when it copied nothing
+/// in time.
+fn copy() -> Result<Option<Copied>, String> {
+    let pasteboard = NSPasteboard::generalPasteboard();
+    let saved = save(&pasteboard);
+    let before = pasteboard.changeCount();
+    press_copy()?;
+    let started = Instant::now();
+    while pasteboard.changeCount() == before && started.elapsed() < COPY_WAIT {
+        thread::sleep(Duration::from_millis(20));
+    }
+    if pasteboard.changeCount() == before {
+        return Ok(None);
+    }
+    // SAFETY: AppKit's own pasteboard type names.
+    let (string, html, rtf) = unsafe {
+        (
+            NSPasteboardTypeString,
+            NSPasteboardTypeHTML,
+            NSPasteboardTypeRTF,
+        )
+    };
+    let copied = Copied {
+        text: pasteboard
+            .stringForType(string)
+            .map(|text| text.to_string()),
+        html: pasteboard
+            .stringForType(html)
+            .map(|html| html.to_string())
+            .or_else(|| web_archive(&pasteboard)),
+        rtf: pasteboard
+            .dataForType(rtf)
+            .map(|rtf| String::from_utf8_lossy(&rtf.to_vec()).into_owned()),
+    };
+    restore(&pasteboard, saved);
+    Ok(Some(copied))
+}
+
+/// ⌘C, down and up, as a person presses it.
+fn press_copy() -> Result<(), String> {
+    for down in [true, false] {
+        let event =
+            CGEvent::new_keyboard_event(None, KEY_C, down).ok_or("cannot make the key press")?;
+        // Only ⌘: not the modifiers of a shortcut still held.
+        CGEvent::set_flags(Some(&event), CGEventFlags::MaskCommand);
+        CGEvent::post(CGEventTapLocation::HIDEventTap, Some(&event));
+    }
+    Ok(())
+}
+
+/// Every item on the pasteboard, each type's data.
+type Saved = Vec<Vec<(Retained<NSString>, Retained<NSData>)>>;
+
+fn save(pasteboard: &NSPasteboard) -> Saved {
+    pasteboard
+        .pasteboardItems()
+        .map(|items| {
+            items
+                .iter()
+                .map(|item| {
+                    item.types()
+                        .iter()
+                        .filter_map(|kind| Some((kind.clone(), item.dataForType(&kind)?)))
+                        .collect()
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+/// Puts `saved` back as the pasteboard's items.
+fn restore(pasteboard: &NSPasteboard, saved: Saved) {
+    pasteboard.clearContents();
+    if saved.is_empty() {
+        return;
+    }
+    let items: Vec<Retained<ProtocolObject<dyn NSPasteboardWriting>>> = saved
+        .into_iter()
+        .map(|types| {
+            let item = NSPasteboardItem::new();
+            for (kind, data) in types {
+                item.setData_forType(&data, &kind);
+            }
+            ProtocolObject::from_retained(item)
+        })
+        .collect();
+    pasteboard.writeObjects(&NSArray::from_retained_slice(&items));
+}
+
+/// The HTML in a Safari web archive on the pasteboard, if there is one.
+fn web_archive(pasteboard: &NSPasteboard) -> Option<String> {
+    let data = pasteboard.dataForType(&NSString::from_str("com.apple.webarchive"))?;
+    // SAFETY: plist reading of data the pasteboard gave, then messages to
+    // the objects it holds, each checked for its class first.
+    unsafe {
+        let plist: Option<Retained<AnyObject>> = msg_send![
+            objc2::class!(NSPropertyListSerialization),
+            propertyListWithData: &*data,
+            options: 0usize,
+            format: ptr::null_mut::<usize>(),
+            error: ptr::null_mut::<*mut AnyObject>()
+        ];
+        let plist = plist?;
+        let main = value(&plist, "WebMainResource")?;
+        let html = value(&main, "WebResourceData")?;
+        let is_data: bool = msg_send![&*html, isKindOfClass: objc2::class!(NSData)];
+        if !is_data {
+            return None;
+        }
+        let html: &NSData = &*(Retained::as_ptr(&html).cast::<NSData>());
+        Some(String::from_utf8_lossy(&html.to_vec()).into_owned())
+    }
+}
+
+/// `object[key]`, when `object` is a dictionary.
+///
+/// # Safety
+///
+/// `object` must be a live Objective-C object.
+unsafe fn value(object: &AnyObject, key: &str) -> Option<Retained<AnyObject>> {
+    // SAFETY: the class is checked before the message only a dictionary takes.
+    unsafe {
+        let is_dictionary: bool = msg_send![object, isKindOfClass: objc2::class!(NSDictionary)];
+        if !is_dictionary {
+            return None;
+        }
+        let dictionary: &NSDictionary<NSString, AnyObject> =
+            &*ptr::from_ref(object).cast::<NSDictionary<NSString, AnyObject>>();
+        dictionary.objectForKey(&NSString::from_str(key))
+    }
+}
+
+/// An element's attribute, if it has one.
+fn attribute(element: &AXUIElement, name: &'static str) -> Option<CFRetained<CFType>> {
+    let name = CFString::from_static_str(name);
+    let mut value: *const CFType = ptr::null();
+    // SAFETY: a valid out-pointer; a value given back is retained, ours to
+    // release.
+    let error = unsafe { element.copy_attribute_value(&name, NonNull::from(&mut value)) };
+    if error != AXError::Success {
+        return None;
+    }
+    NonNull::new(value.cast_mut()).map(|value| unsafe { CFRetained::from_raw(value) })
+}
+
+fn element_of(value: CFRetained<CFType>) -> Option<CFRetained<AXUIElement>> {
+    value.downcast::<AXUIElement>().ok()
+}
+
+fn text(element: &AXUIElement, name: &'static str) -> Option<String> {
+    attribute(element, name)?
+        .downcast::<CFString>()
+        .ok()
+        .map(|text| text.to_string())
+        .filter(|text| !text.is_empty())
+}
+
+/// The window's document or page address: the window's `AXDocument`, else
+/// the `AXURL` of the web area inside it (Safari, Chrome).
+fn address(window: &AXUIElement) -> Option<String> {
+    if let Some(document) = text(window, "AXDocument").filter(|url| telling(url)) {
+        return Some(document);
+    }
+    let mut queue = VecDeque::from([window.retain()]);
+    let mut seen = 0;
+    while let Some(element) = queue.pop_front() {
+        seen += 1;
+        if seen > MAX_ELEMENTS {
+            return None;
+        }
+        if text(&element, "AXRole").as_deref() == Some("AXWebArea") {
+            return attribute(&element, "AXURL")
+                .and_then(|url| url.downcast::<CFURL>().ok())
+                .map(|url| url.string().to_string())
+                .filter(|url| telling(url));
+        }
+        if let Some(children) = attribute(&element, "AXChildren")
+            .and_then(|children| children.downcast::<CFArray>().ok())
+        {
+            let children: &CFArray<CFType> =
+                // SAFETY: an array of Accessibility elements, each a CFType.
+                unsafe { children.cast_unchecked() };
+            queue.extend(children.iter().filter_map(element_of));
+        }
+    }
+    None
+}
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests {
+    use {super::*, objc2_foundation::NSMutableDictionary};
+
+    /// A pasteboard of its own, never the user's.
+    fn private() -> Retained<NSPasteboard> {
+        NSPasteboard::pasteboardWithUniqueName()
+    }
+
+    fn put(pasteboard: &NSPasteboard, items: &[&[(&str, &str)]]) {
+        pasteboard.clearContents();
+        let saved = items
+            .iter()
+            .map(|types| {
+                types
+                    .iter()
+                    .map(|(kind, data)| {
+                        (
+                            NSString::from_str(kind),
+                            NSData::with_bytes(data.as_bytes()),
+                        )
+                    })
+                    .collect()
+            })
+            .collect();
+        restore(pasteboard, saved);
+    }
+
+    fn read_back(pasteboard: &NSPasteboard) -> Vec<Vec<(String, String)>> {
+        save(pasteboard)
+            .into_iter()
+            .map(|types| {
+                let mut types: Vec<(String, String)> = types
+                    .into_iter()
+                    .map(|(kind, data)| {
+                        (
+                            kind.to_string(),
+                            String::from_utf8_lossy(&data.to_vec()).into_owned(),
+                        )
+                    })
+                    .collect();
+                types.sort();
+                types
+            })
+            .collect()
+    }
+
+    #[test]
+    fn the_pasteboard_is_put_back_item_by_item_and_type_by_type() {
+        let pasteboard = private();
+        put(&pasteboard, &[
+            &[
+                ("public.utf8-plain-text", "first"),
+                ("public.html", "<b>first</b>"),
+            ],
+            &[("public.utf8-plain-text", "second")],
+        ]);
+        let saved = save(&pasteboard);
+        put(&pasteboard, &[&[("public.utf8-plain-text", "copied")]]);
+        restore(&pasteboard, saved);
+        assert_eq!(read_back(&pasteboard), [
+            vec![
+                ("public.html".to_owned(), "<b>first</b>".to_owned()),
+                ("public.utf8-plain-text".to_owned(), "first".to_owned()),
+            ],
+            vec![("public.utf8-plain-text".to_owned(), "second".to_owned())],
+        ]);
+        // Empty before: empty after.
+        restore(&pasteboard, Vec::new());
+        assert!(read_back(&pasteboard).is_empty());
+    }
+
+    #[test]
+    fn a_web_archives_html_is_read() {
+        let main = NSMutableDictionary::<NSString, AnyObject>::new();
+        let html = NSData::with_bytes(b"<p>Acme <b>briefing</b></p>");
+        // SAFETY: plain property-list values.
+        let archive = unsafe {
+            main.setObject_forKey(
+                &html,
+                ProtocolObject::from_ref(&*NSString::from_str("WebResourceData")),
+            );
+            let archive = NSMutableDictionary::<NSString, AnyObject>::new();
+            archive.setObject_forKey(
+                &main,
+                ProtocolObject::from_ref(&*NSString::from_str("WebMainResource")),
+            );
+            let data: Option<Retained<NSData>> = msg_send![
+                objc2::class!(NSPropertyListSerialization),
+                dataWithPropertyList: &*archive,
+                format: 200usize,
+                options: 0usize,
+                error: ptr::null_mut::<*mut AnyObject>()
+            ];
+            data.unwrap()
+        };
+        let pasteboard = private();
+        pasteboard.clearContents();
+        let item = NSPasteboardItem::new();
+        item.setData_forType(&archive, &NSString::from_str("com.apple.webarchive"));
+        pasteboard.writeObjects(&NSArray::from_retained_slice(&[
+            ProtocolObject::from_retained(item),
+        ]));
+        assert_eq!(
+            web_archive(&pasteboard).as_deref(),
+            Some("<p>Acme <b>briefing</b></p>")
+        );
+    }
+}

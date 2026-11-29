@@ -1008,6 +1008,19 @@ update = function(state, msg)
 end,
 ```
 
+- `app:selection`, `msg` `{ reply }`: what the app in front has selected
+  (macOS), for a capture from a hotkey or the menu bar: the app is sent
+  ⌘C, its rich copy is read (HTML, RTF, Safari's web archive, text) and
+  the pasteboard put back exactly as it was; when it copies nothing, its
+  selected text is read through Accessibility. The mod hears `reply` back
+  with `app = { name, bundle, pid }`, `title` (its window's), `url` (a
+  browser's page, a document's file), `text`, `html`, `rtf` (up to 4 MB
+  each) and `via` (`"copy"` or `"accessibility"`, none when nothing was
+  selected), or with `error` (no permission, this app in front).
+- `app:accessibility`, `msg` `{ prompt?, reply }`: whether this app may
+  read other apps (macOS's Accessibility permission, which
+  `app:selection` needs), heard back as `trusted`; with `prompt = true`
+  macOS asks the user (the app may need opening again once allowed).
 - `app:share`, `msg` `{ url?, text?, files?, reply? }`: the system's share
   menu (macOS's share picker: Mail, Messages, AirDrop, Notes, Copy...) at
   the pointer, so send it from the click that asks. `url` is a web address

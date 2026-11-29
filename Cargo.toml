@@ -134,25 +134,28 @@ moonframe-pi        = { path = "crates/moonframe-pi" }
 moonframe-planner   = { path = "crates/moonframe-planner" }
 moonframe-procs     = { path = "crates/moonframe-procs" }
 # The guest SDK, outside the workspace: provider crates build it alone.
-moonframe-projects       = { path = "crates/moonframe-projects" }
-moonframe-provider       = { path = "crates/moonframe-provider" }
-moonframe-providers      = { path = "crates/moonframe-providers" }
-moonframe-rune           = { path = "crates/moonframe-rune" }
-moonframe-shell          = { path = "crates/moonframe-shell" }
-moonframe-speech         = { path = "crates/moonframe-speech" }
-moonframe-store          = { path = "crates/moonframe-store" }
-moonframe-terminal       = { default-features = false, path = "crates/moonframe-terminal" }
-moonframe-terminals      = { path = "crates/moonframe-terminals" }
-moonframe-transcripts    = { path = "crates/moonframe-transcripts" }
-moonframe-usage          = { path = "crates/moonframe-usage" }
-notify                   = "8"
-objc2                    = "0.6"
-objc2-app-kit            = { default-features = false, features = ["NSApplication", "NSImage", "NSResponder", "std"], version = "0.3" }
-objc2-foundation         = { default-features = false, features = ["NSArray", "NSAttributedString", "NSBundle", "NSData", "NSDictionary", "NSProcessInfo", "NSString", "std"], version = "0.3" }
-objc2-user-notifications = { default-features = false, features = ["UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNUserNotificationCenter", "block2", "std"], version = "0.3" }
-objc2-web-kit            = { default-features = false, features = ["WKWebView", "objc2-app-kit", "std"], version = "0.3" }
-portable-pty             = "0.9"
-raw-window-handle        = "0.6"
+moonframe-projects         = { path = "crates/moonframe-projects" }
+moonframe-provider         = { path = "crates/moonframe-provider" }
+moonframe-providers        = { path = "crates/moonframe-providers" }
+moonframe-rune             = { path = "crates/moonframe-rune" }
+moonframe-shell            = { path = "crates/moonframe-shell" }
+moonframe-speech           = { path = "crates/moonframe-speech" }
+moonframe-store            = { path = "crates/moonframe-store" }
+moonframe-terminal         = { default-features = false, path = "crates/moonframe-terminal" }
+moonframe-terminals        = { path = "crates/moonframe-terminals" }
+moonframe-transcripts      = { path = "crates/moonframe-transcripts" }
+moonframe-usage            = { path = "crates/moonframe-usage" }
+notify                     = "8"
+objc2                      = "0.6"
+objc2-app-kit              = { default-features = false, features = ["NSApplication", "NSImage", "NSResponder", "std"], version = "0.3" }
+objc2-application-services = { default-features = false, features = ["AXError", "AXUIElement", "HIServices", "libc", "std"], version = "0.3" }
+objc2-core-foundation      = { default-features = false, features = ["CFArray", "CFBase", "CFData", "CFDictionary", "CFNumber", "CFString", "CFURL", "std"], version = "0.3" }
+objc2-core-graphics        = { default-features = false, features = ["CGEvent", "CGEventSource", "CGEventTypes", "CGRemoteOperation", "libc", "std"], version = "0.3" }
+objc2-foundation           = { default-features = false, features = ["NSArray", "NSAttributedString", "NSBundle", "NSData", "NSDictionary", "NSProcessInfo", "NSString", "std"], version = "0.3" }
+objc2-user-notifications   = { default-features = false, features = ["UNNotification", "UNNotificationContent", "UNNotificationRequest", "UNNotificationResponse", "UNNotificationSettings", "UNUserNotificationCenter", "block2", "std"], version = "0.3" }
+objc2-web-kit              = { default-features = false, features = ["WKWebView", "objc2-app-kit", "std"], version = "0.3" }
+portable-pty               = "0.9"
+raw-window-handle          = "0.6"
 # Pre-release: Rune asks apps to pin a revision of `dev`, which is never rewritten.
 rune     = { git = "https://github.com/anomalyco/rune", rev = "a8ca769b944598e179f33cc6843629b90e6ca831" }
 rune-kit = { features = ["markdown"], git = "https://github.com/anomalyco/rune", rev = "a8ca769b944598e179f33cc6843629b90e6ca831" }

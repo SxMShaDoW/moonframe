@@ -2412,6 +2412,26 @@ export type PickMsg = {
 	folder: string?,
 }
 
+-- What `{ to = "app:selection", msg = ... }` asks (macOS): what the app in
+-- front has selected, read as a person copies it (⌘C, the pasteboard put
+-- back as it was) or else through Accessibility. The mod hears `reply` back
+-- with `app` (`name`, `bundle`, `pid`), `title` (its window's), `url` (a
+-- browser's page or a document's file), `text`, `html`, `rtf` and `via`
+-- (`"copy"` or `"accessibility"`; none when nothing was selected), or with
+-- `error`. Needs the Accessibility permission (`app:accessibility`).
+export type SelectionMsg = {
+	reply: Data,
+}
+
+-- What `{ to = "app:accessibility", msg = ... }` asks: whether this app may
+-- read other apps (macOS's Accessibility permission), the system's prompt
+-- shown first with `prompt = true`. The mod hears `reply` back with
+-- `trusted`.
+export type AccessibilityMsg = {
+	prompt: boolean?,
+	reply: Data,
+}
+
 -- What `{ to = "app:share", msg = ... }` offers to the system's share menu
 -- (macOS), at the pointer. Files must be the app's (its folders, the image
 -- cache `~/.cache/<app>/images` or the share cache `~/.cache/<app>/share`)
@@ -2547,7 +2567,7 @@ export type DevtoolsMsg =
 -- in the Dock, changed at once until the app quits; macOS only),
 -- `"app:notify"` (`msg` a `NotifyMsg`), `"app:pick"` (`msg` a `PickMsg`),
 -- `"app:edit"` (`msg` an `EditMsg`), `"app:window"` (`msg` a `WindowMsg`),
--- `"app:devtools"` (`msg` a `DevtoolsMsg`), `"app:share"` (`msg` a `ShareMsg`), `"app:status-item"` (`msg` a
+-- `"app:devtools"` (`msg` a `DevtoolsMsg`), `"app:share"` (`msg` a `ShareMsg`), `"app:selection"` (`msg` a `SelectionMsg`), `"app:accessibility"` (`msg` an `AccessibilityMsg`), `"app:status-item"` (`msg` a
 -- `StatusItemMsg`), `"app:hotkey"` (`msg` a `HotkeyMsg`), `"app:pdf"` (`msg` a `PdfMsg`), `"app:text"` (`msg` a `TextMsg`) and `"app:open"` (`msg` a web address, opened in the system's browser, or one `mailto:` address without headers, opened in its mail app).
 export type Send = {
 	to: string,
