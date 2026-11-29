@@ -832,6 +832,7 @@ chat_composer {
 		local composer_class: any = if disabled then { "chat-composer", "chat-composer-disabled" } else "chat-composer"
 		local card = ui.column {
 			class = composer_class,
+			grow = true,
 			reply_banner,
 			edit_banner,
 			reason_banner,
