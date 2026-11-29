@@ -82,8 +82,8 @@ fn collect_images(node: &Node, out: &mut Vec<String>) {
 
 fn collect_scroll_to(node: &Node, out: &mut Vec<usize>) {
     if let Node::Stack(stack) = node {
-        if let Some(index) = stack.scroll_to {
-            out.push(index);
+        if let Some(crate::ScrollTo::Child(index)) = &stack.scroll_to {
+            out.push(*index);
         }
         for child in &stack.children {
             collect_scroll_to(child, out);
