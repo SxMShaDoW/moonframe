@@ -192,12 +192,14 @@ fn copy(
             .dataForType(rtf)
             .map(|rtf| String::from_utf8_lossy(&rtf.to_vec()).into_owned()),
     };
+    // Another write while its kinds were read: what was read may be a mix,
+    // and the newer write is someone else's to keep.
+    if pasteboard.changeCount() != before_count + 1 {
+        return Ok(None);
+    }
     let own_mark = source.is_some() && source.as_deref() == bundle;
     let ours = vouched(copied.text.as_deref(), own_mark, before.as_deref(), now);
-    // Unless another write came while it was read.
-    if pasteboard.changeCount() == before_count + 1 {
-        restore(&pasteboard, saved);
-    }
+    restore(&pasteboard, saved);
     Ok(ours.then_some(copied))
 }
 
