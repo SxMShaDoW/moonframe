@@ -18,6 +18,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "browser",
         "capture",
         "chat",
+        "chat-recording",
         "chat-ui",
         "chat-ui-people",
         "crash",

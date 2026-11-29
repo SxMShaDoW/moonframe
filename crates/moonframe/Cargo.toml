@@ -30,6 +30,8 @@ capture = ["dep:gpui-apple-capture", "dep:gpui-capture", "dep:gpui-platform-capt
 # The `chat` native provider (`app.chat`): agent chats run by Sheprd's
 # sheprd-acp, attached over its chat protocol.
 chat = ["dep:moonframe-chat"]
+# Test builds only: scripted ACP sessions for native recordings.
+chat-recording = ["chat", "moonframe-chat/chat-recording"]
 # Chat UI component sets: opt-in umbrella enabling every chat component group.
 chat-ui = [
   # keep-sorted start
