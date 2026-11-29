@@ -39,7 +39,7 @@ pub use {
         ActivityView, ChoiceView, CommandView, PermissionChoice, PermissionView, Picker, PlanItem,
         PlanView, QuestionAsked, QuestionChoice, QueuedView, UsageView,
     },
-    rows::{FileChange, QuestionView, Row, ToolGroup, ToolItem, ToolView},
+    rows::{DiagramRef, FileChange, QuestionView, Row, ToolGroup, ToolItem, ToolView},
     session::{AgentChoice, PullRequestView},
     text::{duration, tokens},
 };

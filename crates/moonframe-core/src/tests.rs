@@ -17,6 +17,7 @@ mod checks;
 mod components;
 mod composer_field;
 mod conformance;
+mod diagram_editor;
 mod dictation;
 mod document;
 mod drawn_text;
