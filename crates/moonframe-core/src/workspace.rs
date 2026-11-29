@@ -548,6 +548,13 @@ impl Workspace {
         }
     }
 
+    /// Whether mods sent providers, or asked the app, something not taken
+    /// yet: a redraw that ran mods (an instance told its new window) may
+    /// leave some for the app to pass on.
+    pub fn has_outgoing(&self) -> bool {
+        !self.outbox.is_empty() || !self.requests.is_empty()
+    }
+
     /// What modules asked of the app since the last call, as `(sending
     /// module, request)`, in the order they asked.
     pub fn take_requests(&mut self) -> Vec<(String, Request)> {
