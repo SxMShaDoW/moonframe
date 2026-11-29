@@ -78,8 +78,13 @@ impl Folder {
         })
     }
 
-    /// The names in the folder, at most `most`.
-    pub(super) fn names(&self, most: usize) -> Vec<OsString> {
+    /// The names in the folder that are `wanted`, at most `most` of them
+    /// (others, such as hidden files, never count against it).
+    pub(super) fn names(
+        &self,
+        wanted: impl Fn(&std::ffi::OsStr) -> bool,
+        most: usize,
+    ) -> Vec<OsString> {
         use std::os::unix::ffi::OsStrExt as _;
         let Ok(listing) = rustix::fs::Dir::read_from(&self.fd) else {
             return Vec::new();
@@ -88,6 +93,7 @@ impl Folder {
             .map_while(Result::ok)
             .filter(|e| !matches!(e.file_name().to_bytes(), b"." | b".."))
             .map(|e| std::ffi::OsStr::from_bytes(e.file_name().to_bytes()).to_owned())
+            .filter(|name| wanted(name))
             .take(most)
             .collect()
     }
@@ -125,14 +131,20 @@ impl Folder {
         }
     }
 
-    /// The names in the folder, at most `most`.
-    pub(super) fn names(&self, most: usize) -> Vec<OsString> {
+    /// The names in the folder that are `wanted`, at most `most` of them
+    /// (others, such as hidden files, never count against it).
+    pub(super) fn names(
+        &self,
+        wanted: impl Fn(&std::ffi::OsStr) -> bool,
+        most: usize,
+    ) -> Vec<OsString> {
         let Ok(listing) = std::fs::read_dir(&self.path) else {
             return Vec::new();
         };
         listing
             .flatten()
             .map(|e| e.file_name())
+            .filter(|name| wanted(name))
             .take(most)
             .collect()
     }
