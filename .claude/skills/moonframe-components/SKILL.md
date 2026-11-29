@@ -4377,11 +4377,13 @@ A whole mod using it, with state: `app/components/demos/choice-cards.luau`.
 | `id` | keeps the text across renders (default "composer") |
 | `placeholder` | grey text while empty |
 | `send` | message the round button sends; a click cannot read the field, so the mod keeps the text from `change` |
+| `stop` | when set, turns the round button into Stop (square icon) and sends this message instead of `send` |
 | `submit` | sent on Enter and by the send button, with `value` |
 | `to` | mod to send them to, if not the drawing one |
+| `trailing` | custom element replacing the trailing Send/Stop button (e.g. a split send menu) |
 | `value` | the text; "" after sending clears it |
 
-**Styles:** `.composer` `.composer-attach` `.composer-chip` `.composer-chip-icon` `.composer-field` `.composer-send`
+**Styles:** `.composer` `.composer-attach` `.composer-chip` `.composer-chip-icon` `.composer-field` `.composer-send` `.composer-stop`
 
 ```lua
 local composer = use "composer"
