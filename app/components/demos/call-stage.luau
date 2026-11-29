@@ -166,7 +166,6 @@ return mod<<State>> {
 			gap = "small",
 			call_stage {
 				title = "Design Review Huddle",
-				subtitle = "#design-systems",
 				duration = "24:18",
 				layout = state.layout,
 				pinned = state.pinned,

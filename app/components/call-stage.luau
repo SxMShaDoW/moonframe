@@ -175,7 +175,7 @@ local function build_tile(
 				class = if person.speaking
 					then { "call-stage-avatar-ring", "call-stage-avatar-ring-speaking" }
 					else "call-stage-avatar-ring",
-				hug = true,
+				self_align = "center",
 				shrink = false,
 				align = "center",
 				justify = "center",
@@ -296,7 +296,7 @@ return component {
 		["layout"] = "\"grid\" (default) or \"spotlight\"",
 		["pinned"] = "id or name of the participant pinned in spotlight mode",
 		["columns"] = "override automatic grid column count",
-		["tile_height"] = "height in pixels for grid tiles (default 176)",
+		["tile_height"] = "height in pixels for grid tiles (default 148)",
 		["muted"] = "local microphone is muted",
 		["camera_on"] = "local camera is enabled",
 		["sharing"] = "local screen share is active",
@@ -543,7 +543,7 @@ call_stage {
 		local participants = props.participants or {}
 		local count = #participants
 		local layout = if props.layout == "spotlight" then "spotlight" else "grid"
-		local tile_height = props.tile_height or 176
+		local tile_height = props.tile_height or 148
 
 		local layout_switch: Child = false
 		if props.layout_msg ~= nil then

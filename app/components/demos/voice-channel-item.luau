@@ -108,7 +108,7 @@ return mod<<State>> {
 		return ui.column {
 			gap = "normal",
 			ui.column {
-				width = 276,
+				width = 310,
 				padding = "small",
 				surface = "sidebar",
 				border = "all",

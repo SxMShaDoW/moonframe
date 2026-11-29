@@ -134,13 +134,15 @@ local function participant_strip(participants: { Participant }, most: number): C
 		})
 	end
 	local overflow = #participants - most
+	if overflow > 0 then
+		table.insert(shown, ui.text { `+{overflow}`, class = "huddle-bar-overflow" })
+	end
 	return ui.row {
 		class = "huddle-bar-avatars",
 		hug = true,
 		shrink = false,
 		align = "center",
 		table.unpack(shown),
-		overflow > 0 and ui.text { `+{overflow}`, class = "huddle-bar-overflow" },
 	}
 end
 

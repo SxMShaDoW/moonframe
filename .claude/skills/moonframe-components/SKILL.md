@@ -858,7 +858,7 @@ A whole mod using it, with state: `app/components/demos/browser.luau`.
 | `sharing` | local screen share is active |
 | `side_panel` | optional element rendered to the right of the stage (e.g. chat or participants drawer) |
 | `subtitle` | optional muted subtitle beside the title |
-| `tile_height` | height in pixels for grid tiles (default 176) |
+| `tile_height` | height in pixels for grid tiles (default 148) |
 | `title` | call or channel title shown in the top bar |
 | `to` | mod to send messages to, if not the drawing one |
 

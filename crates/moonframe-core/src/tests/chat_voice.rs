@@ -281,6 +281,8 @@ return mod {
 fn huddle_bar_demo_toggles_controls_and_disconnects() {
     let (_dir, mut workspace) = demo("huddle-bar");
     assert!(has_text(&workspace, "Voice Connected"));
+    assert_eq!(count_class(&workspace, "huddle-bar-avatar-ring"), 3);
+    assert!(has_text(&workspace, "+1"));
 
     for msg in [
         "mute",
