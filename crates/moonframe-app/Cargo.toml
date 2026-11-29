@@ -31,6 +31,7 @@ default = [
   "browser",
   "chat",
   "crash",
+  "diagram",
   "displays",
   "dock",
   "docs",
@@ -78,6 +79,7 @@ chat      = ["moonframe/chat"]
 chat-recording = ["moonframe/chat-recording"]
 
 crash     = ["moonframe/crash"]
+diagram   = ["moonframe/diagram"]
 displays  = ["moonframe/displays"]
 dock      = ["moonframe/dock"]
 docs      = ["moonframe/docs"]

@@ -135,6 +135,19 @@ providers"), which takes saves only from its `writers` (`editor` as
 shipped; add yours there as for git). In the starter, a markdown file
 picked in the explorer opens in a main tab of this kind.
 
+**A diagram.** To show one an agent or the data describes, give
+`ui.diagram` a `document` of nodes and edges with no places and it lays
+them out: `ui.diagram { id = "deps", document = { direction = "right",
+nodes = { { id = "api", label = "API" }, { id = "db", label = "Postgres",
+kind = "cylinder" } }, edges = { { from = "api", to = "db" } } } }` inside
+a container with `grow = true`. To let the user draw one, keep `shapes`
+and `links` in the mod's state and pass them with `selected` and `tool`;
+apply each message (`moved`, `resized`, `created`, `connected`,
+`deleted`, `edited`, `selected`) to the state and the view follows.
+`examples/diagram` is the whole editor (layers, inspector, undo), and
+falls back to the Luau `diagram` component where `app.capabilities.diagram`
+is false.
+
 **A web page.** With browser chrome (back, forward, reload, an address
 bar that navigates, the title): `local browser = use "browser"`, then
 `browser { id = "docs", url = state.url, page = state.page, navigate =
@@ -586,7 +599,7 @@ ui.document {
 	select = "select",                -- { msg = "select", text, x, y, width, height }
 	editable = state.editing,
 	change = "change",                -- { msg = "change", html }: keep it, give it back as html
-	done = "done",                    -- { msg = "done", html } as it loses the keyboard
+	done = "done",                    -- { msg = "done", html, edited } as it loses the keyboard
 }
 ```
 
@@ -597,9 +610,11 @@ ui.document {
   all. On macOS WebKit's content rules refuse every load but `about:` and
   `data:` as well. The host's own script, which reports links, scrolling,
   the selection and edits, is the only one that runs.
-- **Source:** `html`, up to 8 MB, or `src`, a file named and allowed as
-  `ui.image` names pictures (the mod's folder, the app's folders, a file
-  the user gave it). A changed file is read again. It is HTML: an SVG
+- **Source:** `html`, up to 8 MB, or `src`, a file of up to 8 MB named
+  and allowed as `ui.image` names pictures: the mod's folder, the app's
+  folders, the image cache (`~/.cache/moonframe/images`, where a provider
+  writes a page too large to publish, or a preview it converted), or a
+  file the user gave it. A changed file is read again. It is HTML: an SVG
   document shows inline; put other text in a `<pre>`.
 - **Links** are never followed: `link` tells the mod, which may open one
   with `app:open`. A fragment link (`#part-2`) scrolls to its element.
@@ -613,7 +628,11 @@ ui.document {
   as `html` half a second after an edit: save it, and pass it back as
   `html`; the same HTML loads nothing, so the caret stays. New HTML from
   the mod loads in its place, and the HTML from before an edit loads again
-  (a reset). `done` is sent as it loses the keyboard. An edit that grows
+  (a reset). `done` is sent as it loses the keyboard, with `edited`: whether
+  it was typed into since the last `done` (or since it loaded), so a mod
+  that saves on `done` skips a blur that changed nothing (the HTML it
+  reports is the page's own writing of it, which differs from the HTML
+  given even untouched). An edit that grows
   the document past the 8 MB `html` takes comes with `error` instead of
   `html`.
 - **Lifetime, size, input and what lies over it** are a browser's (see
@@ -1502,6 +1521,7 @@ Text-like elements take their main value positionally:
 | `ui.revision_timeline { entries = { { id = "r1", day = "Today", label = "10:30" } }, select = "pick" }` | `entries`, `selected`, `select`, `to`, `id`, `width`, `height`, `grow`, `disabled`, `class`, `style`, `state` | native right-aligned revision ruler, with Dock-like pointer magnification; clicks and keyboard navigation choose revisions or days; `select` adds `revision`, `index`, `day`, `label` |
 | `ui.badge "..."` | `text`, `tone`, extras | pill |
 | `ui.terminal { id = "main", cwd = "~/code", engine = "alacritty" }` | `id`, `cwd`, `engine` (`alacritty` or `ghostty`), `backend` (`auto`, `herdr-core`, `tmux`, `pty`), `class`, `style` | a live shell (the user's login shell) that fills the space it gets; see "Terminals" |
+| `ui.diagram { id = "flow", document = { nodes = ..., edges = ... } }` | `id`, `shapes`/`links` or `document`, `mode`, `tool`, `selected`, `highlight`, `camera`, `scroll`, `class`, `style` | a diagram drawn and laid out in Rust (the `diagram` feature, in the starter): flows laid out in layers or placed, sequence diagrams, pan and zoom; `mode = "edit"` selects, drags, resizes, connects and creates, sending `selected`, `moved`, `resized`, `created`, `connected`, `deleted`, `edited` to this mod, which keeps the document. See "A diagram" |
 | `ui.view { name = "editor", id = "main", props = {...} }` | `name`, `id`, `props`, `class`, `style` | a view the app writes in Rust (apps on the library only; the starter registers none), kept by mod and `id`, told when `props` change; its messages reach this mod's `update`. See "Extending the host" |
 | `ui.browser { id = "docs", url = "https://example.com" }` | `id`, `url`, `zoom`, `navigate`, `loading`, `class`, `style` | a web page in a native view that fills the space it gets; see "Browsers" |
 | `ui.document { html = state.html }` | `id`, `html` or `src`, `link`, `scroll`, `scroll_to`, `select`, `editable`, `change`, `done`, `class`, `style` | HTML shown sealed (no script, no network, light or dark as the app), or edited in place; see "Documents" |
@@ -1541,7 +1561,12 @@ Text-like elements take their main value positionally:
   overlay's content as it opens): `12` the twelfth direct child, `"row-7"`
   the first row or column with `key = "row-7"` however deep (a row in a
   card in the list, once it is drawn), and `{ key = "row-7", seq = n }` the
-  same, asked again with each new `seq` (a link opened twice).
+  same, asked again with each new `seq` (a link opened twice), and `{ y =
+  state.y, seq = n }` (and `x`) scrolls back to how far `measure` told it
+  was (keep `msg.y` in state as it comes: with a `seq`, only a new `seq`
+  asks again, and the stack's first `measure` already tells the `y` it was
+  put back to): a reader reopened where it was left, once the host forgot
+  the scroll of a stack it no longer drew.
 - `shrink = false` keeps the content's size when the parent is short of
   space (strips, toolbars), instead of being squeezed. The rows, columns
   and panels inside a row or column that scrolls along its axis keep it
