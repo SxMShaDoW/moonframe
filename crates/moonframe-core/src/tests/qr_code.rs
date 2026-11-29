@@ -1,5 +1,5 @@
 use {
-    super::*,
+    super::{messaging::messaging_on, *},
     crate::Stack,
     qrcode::{
         EcLevel, QrCode, Version,
@@ -31,7 +31,7 @@ fn drawn(calls: &[String]) -> Vec<Stack> {
     );
     let dir = app(&[("qr", &source)]);
     write(dir.path(), "components/qr-code.luau", COMPONENT);
-    let workspace = Workspace::open(dir.path(), false);
+    let workspace = messaging_on(dir.path());
     let slot = workspace.slot("qr").unwrap();
     assert_eq!(slot.error().map(ToString::to_string), None);
     let Some(Node::Stack(root)) = slot.view() else {
@@ -179,7 +179,7 @@ fn qr_code_keeps_a_quiet_zone_and_says_when_a_text_is_too_long() {
                   string.rep(\"x\", 521) } }\nend }\n";
     let dir = app(&[("qr", source)]);
     write(dir.path(), "components/qr-code.luau", COMPONENT);
-    let workspace = Workspace::open(dir.path(), false);
+    let workspace = messaging_on(dir.path());
     let slot = workspace.slot("qr").unwrap();
     let Some(Node::Stack(root)) = slot.view() else {
         panic!("expected a column");

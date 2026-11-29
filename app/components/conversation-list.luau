@@ -1,3 +1,4 @@
+-- feature: messaging
 -- The conversations of a messaging app, one row each: the contact's avatar
 -- with a dot for online or offline, the name and the time of the last
 -- message, a line of its preview, and how many are unread. The app feeds
@@ -116,7 +117,7 @@ return component {
 	category = "Messaging",
 	icon = "messages-square",
 	description = "Conversations with people, one row each: avatar with an online or offline dot, name, time of the last message, a preview line and the unread count; the open one is highlighted.",
-	when = "The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`.",
+	when = "The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["conversations"] = "the rows: { id, name, preview?, time? (already formatted, \"9:41\", \"Tue\"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: \"You: \" before it), draft? (the preview is an unsent draft), verified? (a shield after the name) }",
 		["selected"] = "the id of the open conversation",

@@ -2,6 +2,12 @@
 //! offline state, contact-header, safety-number and invite-card.
 use {super::*, crate::Stack};
 
+/// A workspace on `dir` in a build with the `messaging` feature.
+pub(super) fn messaging_on(dir: &Path) -> Workspace {
+    let capabilities = [("messaging".to_owned(), true)].into();
+    Workspace::open_with_capabilities(dir, false, None, capabilities)
+}
+
 /// The view of `call`, drawn with the app's real components.
 fn view(call: &str) -> Node {
     let components = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../app/components");
@@ -20,7 +26,7 @@ fn view(call: &str) -> Node {
             );
         }
     }
-    let workspace = Workspace::open(dir.path(), false);
+    let workspace = messaging_on(dir.path());
     let slot = workspace.slot("messages").unwrap();
     assert_eq!(slot.error().map(ToString::to_string), None);
     assert!(slot.broken().is_empty(), "{:?}", slot.broken());
@@ -319,4 +325,42 @@ fn any_app_id_draws_its_row_with_a_key_of_its_own() {
     ));
     let words = texts(&thread);
     assert!(words.contains(&"Hi".to_owned()) && words.contains(&"Hello".to_owned()));
+}
+
+#[test]
+fn a_component_behind_a_feature_is_there_only_when_the_build_has_it() {
+    let source = r#"local qr_code = use "qr-code"
+return mod { view = function() return qr_code { text = "hi" } end }
+"#;
+    let dir = app(&[("qr", source)]);
+    write(
+        dir.path(),
+        "components/qr-code.luau",
+        include_str!("../../../../app/components/qr-code.luau"),
+    );
+    // A build without the feature: no such component, for `use` or the list.
+    let off = Workspace::open(dir.path(), false);
+    let error = off.slot("qr").unwrap().error().map(ToString::to_string);
+    assert!(
+        error
+            .as_deref()
+            .is_some_and(|error| error.contains("no component named `qr-code`")),
+        "{error:?}"
+    );
+    assert!(
+        off.components()
+            .iter()
+            .all(|component| component.name != "qr-code")
+    );
+    // With it on, it draws and is listed.
+    let on = messaging_on(dir.path());
+    assert_eq!(
+        on.slot("qr").unwrap().error().map(ToString::to_string),
+        None
+    );
+    assert!(
+        on.components()
+            .iter()
+            .any(|component| component.name == "qr-code")
+    );
 }

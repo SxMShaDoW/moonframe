@@ -1,3 +1,4 @@
+-- feature: messaging
 -- The safety number two people compare to know nobody sits between them:
 -- 60 digits in 12 groups of 5, a QR code of it to scan from the other's
 -- screen, whether it has been verified, and a banner when it changed since.
@@ -35,7 +36,7 @@ return component {
 	category = "Messaging",
 	icon = "shield",
 	description = "A safety number to compare: 12 groups of 5 digits, a QR code of it, a verified or unverified badge, a banner when it changed, and buttons to mark it verified or scan the other's.",
-	when = "A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`.",
+	when = "A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["name"] = "the contact's name",
 		["number"] = "the 60 digits; spaces and other characters are left out",

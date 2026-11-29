@@ -1,3 +1,4 @@
+-- feature: messaging
 -- A QR code for a text (a link, an invite), encoded here in Luau: byte
 -- mode, the smallest version (1 to 15) that holds it at the error
 -- correction level asked for, and the mask with the lowest penalty. Dark
@@ -467,7 +468,7 @@ return component {
 	category = "Data",
 	icon = "scan",
 	description = "A QR code for a text or link, encoded in Luau: dark modules on white with a quiet zone, readable by a phone's camera in any theme.",
-	when = "Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan.",
+	when = "Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["text"] = "what the code holds (bytes: up to 520 at level L, 412 at M, 292 at Q, 220 at H)",
 		["level"] = "error correction: L, M (default), Q or H",

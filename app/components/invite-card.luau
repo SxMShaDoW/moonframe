@@ -1,3 +1,4 @@
+-- feature: messaging
 -- An invitation to add you as a contact: a QR code to scan and the same
 -- link to copy, with how long it still works. The view has no clock: the
 -- app passes the seconds left on each tick and makes a new link when asked.
@@ -35,7 +36,7 @@ return component {
 	category = "Messaging",
 	icon = "user-plus",
 	description = "An invitation to add a contact: a QR code and the link to copy, with a countdown to its expiry; once expired, the code gives way to a button for a new one.",
-	when = "Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`.",
+	when = "Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["link"] = "the invite link, shown and copied",
 		["qr"] = "what the QR code holds (default the link)",

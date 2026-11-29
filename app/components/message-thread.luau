@@ -1,3 +1,4 @@
+-- feature: messaging
 -- The messages between you and one person: a line for each day, bubbles
 -- grouped while one sender keeps writing (yours on the right in the accent
 -- colour, theirs on the left), the time under each group, and the state of
@@ -155,7 +156,7 @@ return component {
 	category = "Messaging",
 	icon = "message-square",
 	description = "Messages between two people: day separators, bubbles grouped by sender, times, a reply quote, and the state of each of yours: pending, sent, delivered, or failed with a retry.",
-	when = "The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`.",
+	when = "The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["messages"] = "oldest first: { id, text, mine? (true for yours), time? (already formatted, \"9:41\"), day? (\"Today\": a separator where it changes), state? (yours: pending | sent | delivered | failed), reply? { author?, text } (the message it answers) }",
 		["contact"] = "the other person's name, for the pending tooltip",

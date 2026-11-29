@@ -1,3 +1,4 @@
+-- feature: messaging
 -- The top of a conversation with a person: their avatar with an online or
 -- offline dot, the name with a verified or unverified badge, a line of
 -- presence ("Online", "Last seen 2h ago"), the app's actions, and, when
@@ -25,7 +26,7 @@ return component {
 	category = "Messaging",
 	icon = "user",
 	description = "A conversation's header: the contact's avatar with an online dot, name, a verified or unverified badge, presence, actions, and a banner when their safety number changed.",
-	when = "Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`.",
+	when = "Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`. Needs the `messaging` Cargo feature (on in the starter app).",
 	props = {
 		["name"] = "the contact's name; the avatar's initials and colour come from it",
 		["detail"] = "the line under the name (default \"Online\" or \"Offline\")",

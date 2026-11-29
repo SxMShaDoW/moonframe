@@ -407,7 +407,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`progress`](#progress) | Data | Progress of a task: a download, an index, a build step. Use `busy = true` when the size is unknown. For a reading such as memory use `meter`; for a quota with a reset use `usage-bar`; for a spinner alone use `ui.icon { name = "loader-circle", spin = true }`. |
 | [`progress-stack`](#progress-stack) | Data | How far a goal is (a raise, a budget, a quota) split by stage: closed, out, soft, still needed, with where the pace leads. For one fraction use `meter`; for a quota with a reset use `usage-bar`; for task progress use `progress`. |
 | [`project-card`](#project-card) | Data | The projects page of a task manager, two to four cards to a row, each opening its project. For one project's row in a list use `list` or `table`; for a card on a board use `board-card`; for reading material use `guide-card`. |
-| [`qr-code`](#qr-code) | Data | Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan. |
+| [`qr-code`](#qr-code) | Data | Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan. Needs the `messaging` Cargo feature (on in the starter app). |
 | [`record-card`](#record-card) | Data | A record an agent or a person points at inside a message or a note, which a click opens. For a full row in a list use `list` or `pr-row`; for a dated item use `date-tile` beside text. |
 | [`relative-time`](#relative-time) | Data | An age or last-updated time in rows, cards and headers. Pass elapsed `seconds`: the mod computes them from a provider's timestamp and the current time. Use `compact` in tight columns (PR lists, tables). For a dated list of events use `timeline`. |
 | [`rich-text`](#rich-text) | Data | A sentence that mixes emphasis and labels in one line: an audit log's activity, a notification, a table cell ("Order #1213 marked as [Fulfilled]"). For a paragraph use `ui.text`; for a lone label use `pill` or `ui.badge`; for several labels use `tags`. |
@@ -498,11 +498,11 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`t3-thread`](#t3-thread) | Lists | Use for one thread from app.t3 in a project sidebar or session overview. Set expanded to show its worktree, provider and update time. |
 | [`task-row`](#task-row) | Lists | Rows of tasks, to-dos, habits or events in a planner, an inbox or a day view; stack them in a column under `section` headings. For a plain selectable row use `list`; for pull requests use `pr-row`. |
 | [`tree`](#tree) | Lists | Nested rows: a file tree in a review, worktrees under a repository, agents and their sub-agents. For flat rows use `list`; for a heading over a group of rows use `group-header`; for one foldable block use `collapsible`. |
-| [`contact-header`](#contact-header) | Messaging | Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`. |
-| [`conversation-list`](#conversation-list) | Messaging | The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. |
-| [`invite-card`](#invite-card) | Messaging | Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`. |
-| [`message-thread`](#message-thread) | Messaging | The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`. |
-| [`safety-number`](#safety-number) | Messaging | A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`. |
+| [`contact-header`](#contact-header) | Messaging | Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`. Needs the `messaging` Cargo feature (on in the starter app). |
+| [`conversation-list`](#conversation-list) | Messaging | The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. Needs the `messaging` Cargo feature (on in the starter app). |
+| [`invite-card`](#invite-card) | Messaging | Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`. Needs the `messaging` Cargo feature (on in the starter app). |
+| [`message-thread`](#message-thread) | Messaging | The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`. Needs the `messaging` Cargo feature (on in the starter app). |
+| [`safety-number`](#safety-number) | Messaging | A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`. Needs the `messaging` Cargo feature (on in the starter app). |
 | [`activity-bar`](#activity-bar) | Navigation | Switching between the app's main views from a thin strip at the window's edge (terminals, pull requests, issues, agents, settings). For a collapsed list of workspaces use `rail`; for text tabs use `tabs`; for a full list of rows use `sidebar`. |
 | [`breadcrumbs`](#breadcrumbs) | Navigation | Where a detail view sits in a hierarchy (repository › Pull requests › !2), with a way back up and to step through siblings. For a window's top row use `title-bar`; for switching views use `tabs`; for a pane's own header use `pane-frame`. |
 | [`day-strip`](#day-strip) | Navigation | Picking a day in a planner, an agenda or a log, over the list for that day. For a whole month use a calendar grid; for steps of a flow use `pager`; for a few named views use `segmented`. |
@@ -2636,7 +2636,7 @@ A whole mod using it, with state: `app/components/demos/project-card.luau`.
 
 **QR Code.** A QR code for a text or link, encoded in Luau: dark modules on white with a quiet zone, readable by a phone's camera in any theme.
 
-**When:** Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan.
+**When:** Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
@@ -5427,7 +5427,7 @@ A whole mod using it, with state: `app/components/demos/tree.luau`.
 
 **Contact Header.** A conversation's header: the contact's avatar with an online dot, name, a verified or unverified badge, presence, actions, and a banner when their safety number changed.
 
-**When:** Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`.
+**When:** Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
@@ -5462,7 +5462,7 @@ A whole mod using it, with state: `app/components/demos/contact-header.luau`.
 
 **Conversation List.** Conversations with people, one row each: avatar with an online or offline dot, name, time of the last message, a preview line and the unread count; the open one is highlighted.
 
-**When:** The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`.
+**When:** The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
@@ -5492,7 +5492,7 @@ A whole mod using it, with state: `app/components/demos/conversation-list.luau`.
 
 **Invite Card.** An invitation to add a contact: a QR code and the link to copy, with a countdown to its expiry; once expired, the code gives way to a button for a new one.
 
-**When:** Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`.
+**When:** Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
@@ -5527,7 +5527,7 @@ A whole mod using it, with state: `app/components/demos/invite-card.luau`.
 
 **Message Thread.** Messages between two people: day separators, bubbles grouped by sender, times, a reply quote, and the state of each of yours: pending, sent, delivered, or failed with a retry.
 
-**When:** The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`.
+**When:** The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
@@ -5559,7 +5559,7 @@ A whole mod using it, with state: `app/components/demos/message-thread.luau`.
 
 **Safety Number.** A safety number to compare: 12 groups of 5 digits, a QR code of it, a verified or unverified badge, a banner when it changed, and buttons to mark it verified or scan the other's.
 
-**When:** A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`.
+**When:** A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`. Needs the `messaging` Cargo feature (on in the starter app).
 
 | Prop | Meaning |
 | --- | --- |
