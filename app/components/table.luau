@@ -44,6 +44,8 @@ type Props = {
 	add_label: string?,
 	reorder: string?,
 	marker: any,
+	measure: any,
+	scroll_to: any,
 }
 
 local JUSTIFY = { left = "start", start = "start", center = "center", right = "end", ["end"] = "end" }
@@ -61,7 +63,7 @@ return component {
 	when = "Tabular data with several aligned fields per row: devices, processes, files, runs; an admin list (audit log, orders) as `bordered` and `checkable`, with `filter-dropdown`s over it and `pagination` under it. For one field per row use `list`; for pull requests use `pr-row`; for label/value pairs use `key-values`.",
 	props = {
 		["columns"] = "list of { key, title, width (px; else it grows), align (left|center|right), mono, muted, sortable }",
-		["rows"] = "list of maps: `id` plus a value per column key; a value may be a string, a number or an element",
+		["rows"] = "list of maps: `id` plus a value per column key; a value may be a string, a number or an element. An `id` that can be a key (a plain string or a whole number) keeps its row in place, scrolled down, as rows arrive above it",
 		["selected"] = "id of the selected row",
 		["sort"] = "key of the sorted column (shows an arrow)",
 		["descending"] = "the sort arrow points down",
@@ -83,6 +85,8 @@ return component {
 		["add_label"] = "the text of a group's Add row (default \"Add\")",
 		["reorder"] = "rows drag to another place: a drop on a row sends { [reorder] = its id, group, phase, carry = { row, group }, y } (before it when `y < 0.5`), on a group's heading { [reorder] = true, group, ... } (its end); `over` and `leave` come the same way",
 		["marker"] = "draw a drop line by a row: { id, after? }, or { group } for a group's end",
+		["measure"] = "with `height` or `grow`, the scrolling body's `measure`, sent to `to`: its `first`, `last`, `y`, ... count rows, not the header (with `groups`, headings and Add rows too; empty, `first` and `last` are 0); a body past 200 rows is a `ui.list`, which takes `range` instead",
+		["scroll_to"] = "with `height` or `grow`, the scrolling body's `scroll_to`: reveals row n (one-based, counted as `measure` counts) when it changes, or `{ y = state.y, seq = n }` scrolls back to the `y` `measure` told (past 200 rows, the `y` its `ui.list`'s `range` told)",
 	},
 	styles = {
 		[".table"] = { gap = 0 },
@@ -293,6 +297,22 @@ table_view {
 			return ui.row { class = "table-marker", float = if after then "bottom" else "top", height = 2 }
 		end
 
+		-- A row's `key`, its id when it can be one (a plain string or a whole
+		-- number) and no row before had it: the body keeps the first row
+		-- showing in place by it as rows arrive or move above.
+		local keyed: { [string]: boolean } = {}
+		local function row_key(id: any): string?
+			local text = if type(id) == "string"
+				then id
+				elseif type(id) == "number" and id == math.floor(id) then tostring(id)
+				else nil
+			if text == nil or #text == 0 or #text > 64 or keyed[text] or not string.match(text, "^[%w_%-]+$") then
+				return nil
+			end
+			keyed[text] = true
+			return text
+		end
+
 		local function draw(index: number, given: any?, group: any?)
 			local row: any = given or plain[index]
 			local id = row.id or index
@@ -323,6 +343,7 @@ table_view {
 			end
 			return ui.row {
 				class = classes,
+				key = row_key(row.id),
 				shrink = false,
 				align = "center",
 				height = if listed then row_height else nil,
@@ -370,18 +391,37 @@ table_view {
 			}
 		end
 
+		-- What the page asks of the body that scrolls: the rows, not the header.
+		local measure = if scrolls then props.measure else nil
+		local scroll_to = if scrolls then props.scroll_to else nil
+		local measure_to = if measure ~= nil then props.to else nil
+
 		local body
 		if listed then
+			-- A list takes a row or a `y` (`{ row | y, seq }`), not a key.
+			local to: any = scroll_to
+			if type(to) == "table" then
+				to = if to.y ~= nil or to.row ~= nil then { row = to.row, y = to.y, seq = to.seq } else nil
+			end
 			body = ui.list {
 				id = props.id or "table", count = shown_count, row_height = row_height,
 				row = if props.groups then draw_grouped else draw, grow = true,
+				scroll_to = if type(to) == "number" or type(to) == "table" then to else nil,
 			}
 		elseif props.groups then
 			local grouped: { Element } = {}
 			for index = 1, #entries do
 				table.insert(grouped, draw_grouped(index))
 			end
-			body = ui.column { gap = "none", grow = scrolls, scroll = scrolls, table.unpack(grouped) }
+			body = ui.column {
+				gap = "none",
+				grow = scrolls,
+				scroll = scrolls,
+				measure = measure,
+				scroll_to = scroll_to,
+				to = measure_to,
+				table.unpack(grouped),
+			}
 		elseif count == 0 then
 			body = ui.column {
 				gap = "none",
@@ -391,13 +431,23 @@ table_view {
 					justify = "center",
 					ui.text { props.empty or "Nothing to show", class = "table-empty-text" },
 				},
+				-- Still measured, with no rows: `first` and `last` go to 0.
+				measure ~= nil and ui.column { grow = true, scroll = true, measure = measure, to = measure_to },
 			}
 		else
 			local rows = table.create<<Element>>(count)
 			for index = 1, count do
 				rows[index] = draw(index)
 			end
-			body = ui.column { gap = "none", grow = scrolls, scroll = scrolls, table.unpack(rows) }
+			body = ui.column {
+				gap = "none",
+				grow = scrolls,
+				scroll = scrolls,
+				measure = measure,
+				scroll_to = scroll_to,
+				to = measure_to,
+				table.unpack(rows),
+			}
 		end
 
 		if props.checkable then
