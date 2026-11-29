@@ -5,12 +5,19 @@
 use {
     gpui_kit::SvgRenderer,
     moonframe_core::Data,
-    std::path::{Path, PathBuf},
+    std::{
+        path::{Path, PathBuf},
+        sync::atomic::{AtomicU64, Ordering},
+        time::{SystemTime, UNIX_EPOCH},
+    },
 };
 
 /// `svg` as a file in `format` (`svg` or `png`), written to the share
-/// folder as `diagram-<name>.<format>`. Off the UI thread: a PNG is drawn,
-/// encoded and written here.
+/// folder as `diagram-<name>-<stamp>.<format>`: the stamp is this export's
+/// alone (the process, the time and a count across every view), so no
+/// other export, in this app or another instance of it, writes over a
+/// file a share sheet may still be sending. Off the UI thread: a PNG is
+/// drawn, encoded and written here.
 pub(super) fn write(
     svg: &str,
     format: &str,
@@ -32,13 +39,24 @@ pub(super) fn write(
             }
         })
         .collect();
-    let path = dir.join(format!("diagram-{name}.{format}"));
+    let path = dir.join(format!("diagram-{name}-{}.{format}", stamp()));
     if format == "svg" {
         std::fs::write(&path, svg).map_err(|e| e.to_string())?;
     } else {
         png(svg, &path, renderer)?;
     }
     Ok(path)
+}
+
+/// What tells one export's file from every other's: this process, the
+/// time, and a count of the exports it made.
+fn stamp() -> String {
+    static EXPORTS: AtomicU64 = AtomicU64::new(0);
+    let count = EXPORTS.fetch_add(1, Ordering::Relaxed);
+    let millis = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map_or(0, |time| time.as_millis());
+    format!("{}-{millis}-{count}", std::process::id())
 }
 
 /// `svg` rasterized at twice its size by GPUI's SVG renderer, as a PNG.

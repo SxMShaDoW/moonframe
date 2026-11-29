@@ -37,6 +37,10 @@ fn a_diagram_exports_as_svg_and_png() {
     let svg = super::export::write(&text, "svg", &name, &renderer).expect("svg written");
     let png = super::export::write(&text, "png", &name, &renderer).expect("png written");
     assert!(super::export::write(&text, "gif", &name, &renderer).is_err());
+    // Another export of the same view writes a file of its own.
+    let again = super::export::write(&text, "svg", &name, &renderer).expect("svg written");
+    assert_ne!(again, svg);
+    assert!(svg.exists());
     let written = std::fs::read_to_string(&svg).expect("svg read");
     assert!(written.contains(">Works?<"), "{written}");
     let picture = image::open(&png).expect("png decodes");

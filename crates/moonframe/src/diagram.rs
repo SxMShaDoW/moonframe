@@ -55,8 +55,6 @@ pub(crate) struct DiagramHost {
     /// Exports asked for, done once the view has laid the document out;
     /// a new document turns them down, as theirs is gone.
     asked: Vec<read::Hand>,
-    /// Exports made, so each writes a file of its own.
-    exports: u64,
     messenger: Messenger,
     /// The view's `id`, naming its exported files.
     name: String,
@@ -90,7 +88,6 @@ impl DiagramHost {
             camera_seq: None,
             export_seq: None,
             asked: Vec::new(),
-            exports: 0,
             messenger,
             name: format!("{}-{}", init.owner(), init.id()),
             fit_waiting: false,
@@ -188,8 +185,7 @@ impl Render for DiagramHost {
                     window,
                     cx,
                 );
-                self.exports += 1;
-                let name = format!("{}-{}", self.name, self.exports);
+                let name = self.name.clone();
                 let (messenger, renderer) = (self.messenger.clone(), cx.svg_renderer());
                 cx.background_spawn(async move {
                     let done = export::write(&svg, &format, &name, &renderer);
