@@ -27,6 +27,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "chat-ui-nav",
         "chat-ui-people",
         "chat-ui-primitives",
+        "chat-ui-voice",
         "crash",
         "diagram",
         "displays",
@@ -99,6 +100,8 @@ mod tests {
                 .collect::<std::collections::BTreeSet<_>>(),
             expected
         );
+        #[cfg(feature = "chat-ui")]
+        assert!(super::compiled()["chat-ui-voice"]);
     }
 
     #[test]

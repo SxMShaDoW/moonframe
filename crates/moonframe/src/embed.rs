@@ -149,6 +149,13 @@ define_toolbox! {
         "components/**/status-editor.luau",
         // keep-sorted end
     ],
+    "chat-ui-voice" => CHAT_UI_VOICE_EXCLUDES: [
+        // keep-sorted start
+        "components/**/call-stage.luau",
+        "components/**/huddle-bar.luau",
+        "components/**/voice-channel-item.luau",
+        // keep-sorted end
+    ],
 }
 
 /// The toolbox's folder in this checkout, when the binary runs where it
@@ -322,6 +329,32 @@ mod tests {
             folder
         );
         assert!(marker.is_file());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn voice_chat_components_follow_chat_ui_voice_feature() {
+        let expected = cfg!(feature = "chat-ui-voice");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-voice");
+        }
+        for pattern in CHAT_UI_VOICE_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component}: expected embedded={expected}"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo}: expected embedded={expected}"
+            );
+        }
     }
 
     #[cfg(not(feature = "sealed"))]

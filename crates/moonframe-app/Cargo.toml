@@ -86,6 +86,7 @@ chat-ui-messages   = ["moonframe-rune?/chat-ui-messages", "moonframe/chat-ui-mes
 chat-ui-nav        = ["moonframe-rune?/chat-ui-nav", "moonframe/chat-ui-nav"]
 chat-ui-people     = ["moonframe-rune?/chat-ui-people", "moonframe/chat-ui-people"]
 chat-ui-primitives = ["moonframe/chat-ui-primitives"]
+chat-ui-voice      = ["moonframe-rune?/chat-ui-voice", "moonframe/chat-ui-voice"]
 crash              = ["moonframe/crash"]
 diagram            = ["moonframe/diagram"]
 displays           = ["moonframe/displays"]

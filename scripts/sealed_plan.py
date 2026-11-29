@@ -23,6 +23,7 @@ FEATURES = set(NATIVES.values()) | {
     "chat-ui-nav",
     "chat-ui-people",
     "chat-ui-primitives",
+    "chat-ui-voice",
     "crash",
     "displays",
     "dock",

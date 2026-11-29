@@ -21,6 +21,7 @@ chat-ui = [
   "chat-ui-messages",
   "chat-ui-nav",
   "chat-ui-people",
+  "chat-ui-voice",
   # keep-sorted end
 ]
 chat-ui-activity = []
@@ -29,6 +30,7 @@ chat-ui-embeds = []
 chat-ui-messages = []
 chat-ui-nav = []
 chat-ui-people = []
+chat-ui-voice = []
 # As `moonframe/sealed`, for the code the two crates share.
 sealed = ["moonframe-packages/sealed"]
 # Ghostty's emulator for `engine = "ghostty"`, which needs Zig to build (see

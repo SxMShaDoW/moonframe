@@ -43,6 +43,7 @@ chat-ui = [
   "chat-ui-nav",
   "chat-ui-people",
   "chat-ui-primitives",
+  "chat-ui-voice",
   # keep-sorted end
 ]
 # Chat activity, search & channel details components (`activity-feed`,
@@ -67,6 +68,9 @@ chat-ui-people = []
 # Chat & call Lucide icons bundled for chat UI primitives. Off by default;
 # enabled by `chat-ui`.
 chat-ui-primitives = []
+# Voice channels, huddles and call stage components (`voice-channel-item`,
+# `huddle-bar`, `call-stage`). Off by default; enabled by `chat-ui`.
+chat-ui-voice = []
 default = [
   # keep-sorted start
   "acp",

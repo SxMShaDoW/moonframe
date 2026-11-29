@@ -347,6 +347,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`section`](#section) | Containers | A small muted heading over a group of content inside a panel or settings page. |
 | [`swap-view`](#swap-view) | Containers | The body under a view switcher (`pill-tabs`, `segmented`, `tabs`) whose content is replaced, such as a list's header and rows per filter. Give `width` so the pages can be measured while they move. For panels that open and close use `side-panels`; for items joining a list give the rows a `key` and a transition instead. |
 | [`browser`](#browser) | Content | A web page in a pane, with browser chrome. Keep the page's `navigate` messages in state and pass the latest as `page`; the address bar navigates on its own. For a bare page without a bar use `ui.browser`. |
+| [`call-stage`](#call-stage) | Content | Main stage for a live voice/video call, team meeting or Slack huddle. Supports Grid and Spotlight layouts, video or screen-share slots, pinning participants, and a floating control dock. Pair with `voice-channel-item` and `huddle-bar`. |
 | [`chat-markdown`](#chat-markdown) | Content | A chat answer in markdown, including one still streaming in (pass `cursor` while it grows) or citing its sources with `[label](cite:source)` chips. For a whole document, a note or a README use `markdown` (drawn by the host, with links the mod handles); for a file to edit use `markdown-editor`; for plain text use `ui.text`; for a file's source use `code-view`; for ordered steps alone use `numbered-list`. |
 | [`image-viewer`](#image-viewer) | Content | Looking at a picture closely: a scan, a photo, a screenshot, a render, with tools drawn over it (a crop frame, picked spots). The mod keeps `zoom` and `center`. For a picture at a fixed size use `ui.image`; for an avatar use `avatar`. |
 | [`markdown`](#markdown) | Content | Show markdown read-only: a README, notes, an agent's answer, release notes written in markdown. For editing a file use `markdown-editor`; for a chat answer streaming in, or one with source chips, use `chat-markdown`; for code alone use `code-view`; for one line of text use `ui.text`. |
@@ -359,6 +360,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`copy-field`](#copy-field) | Controls | Text the user will paste elsewhere: an install command, a token, a URL, a path. For read-only label/value pairs use `key-values`; for an editable field wait for `ui.input`. |
 | [`dropdown`](#dropdown) | Controls | Pick one of many options that do not fit a `segmented` control (more than 3 or 4, or long labels), or a button that opens a menu of actions. For 2 to 4 short choices use `segmented`; for a menu on right-click use `context-menu`; for the menu rows alone use `menu`. |
 | [`filter-dropdown`](#filter-dropdown) | Controls | Filters in a row over a table or list (activity type, author, date range), each narrowing it to one or a few values. For toggles that are each on or off use `chips`; for a setting rather than a filter use `dropdown`; for a free-text filter use `search-field`. |
+| [`huddle-bar`](#huddle-bar) | Controls | Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`. |
 | [`icon-button`](#icon-button) | Controls | An action or toggle shown only as an icon: in a title bar, a panel header, a toolbar. Always give a `tooltip`. For buttons with words use `ui.button` or `toolbar`; for back/forward use `nav-buttons`; for joined icon choices use `button-group`. |
 | [`picker`](#picker) | Controls | A property of a record set from many options: assignee, labels, project, status, priority, "blocked by", in a task's detail panel or a row. For a setting in a form use `dropdown`; for a filter over a list use `filter-dropdown`; for 2 to 4 short choices use `segmented`; for addresses use `recipient-field`. |
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
@@ -544,6 +546,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`tabbed`](#tabbed) | Navigation | Several terminals, browsers or tools in one place, opened and closed by the user, remembered across launches. For a strip whose tabs the mod keeps itself use `tabs`. |
 | [`tabs`](#tabs) | Navigation | Switch between open documents, terminals or agent sessions, or between views of one panel. For 2 to 4 settings choices use `segmented`; for joined action buttons use `button-group`; for onboarding steps use `pager`. |
 | [`title-bar`](#title-bar) | Navigation | The top row of a window whose shell sets `titlebar = "hidden"`: pass `window = app.window` and it leaves room for macOS's traffic lights or draws its own window buttons elsewhere. Put `tabs` in its content. For a bar along the bottom use `status-bar`; for a path inside a pane use `breadcrumbs`; for a plain row of buttons use `toolbar`. |
+| [`voice-channel-item`](#voice-channel-item) | Navigation | Voice channels and huddles in a chat sidebar, showing who is connected right now, who is speaking, and who is muted, deafened, streaming or on camera. Pair with `huddle-bar` pinned at the bottom of the sidebar and `call-stage` for the main pane. |
 | [`about`](#about) | Overlays | Help > About, or the top of a settings General page (`inline`). For the changes in a version use `release-notes`; for other properties use `key-values`; for a first-run welcome use `onboarding`. |
 | [`action-tiles`](#action-tiles) | Overlays | The menu a workspace, worktree or agent opens on click, when its few main actions deserve big targets (new worktree, fan out, rename, close). Wrap it in `ui.popover`. For a plain list of commands use `menu` or `context-menu`; for a yes/no question use `confirm`; for picking one of several options use `choice-cards`. |
 | [`command-palette`](#command-palette) | Overlays | Run any of the app's or a mod's commands from the keyboard (⌘K, ⌘⇧P), or jump to a file, branch or workspace by name. For a menu under a button use `dropdown`; for right-click actions use `context-menu`; for a list of shortcuts to read use `shortcuts`; for a search box over a list in a pane use `search-field`. |
@@ -929,6 +932,74 @@ browser { id = "docs", url = state.url, page = state.page, navigate = { navigate
 ```
 
 A whole mod using it, with state: `app/components/demos/browser.luau`.
+
+#### `call-stage`
+
+**Call Stage.** A full call, huddle or meeting stage with top header, auto-arranged participant grid or spotlight + filmstrip view, speaker rings, status badges, and floating bottom call controls.
+
+**When:** Main stage for a live voice/video call, team meeting or Slack huddle. Supports Grid and Spotlight layouts, video or screen-share slots, pinning participants, and a floating control dock. Pair with `voice-channel-item` and `huddle-bar`.
+
+| Prop | Meaning |
+| --- | --- |
+| `camera_msg` | message sent by the bottom Camera toggle |
+| `camera_on` | local camera is enabled |
+| `chat_badge` | optional unread count badge on the chat button |
+| `chat_msg` | message sent by the Chat panel toggle |
+| `chat_open` | chat side panel toggle is active |
+| `columns` | override automatic grid column count |
+| `duration` | live elapsed timer text (e.g. "24:18") |
+| `hand_msg` | message sent by the Raise Hand toggle |
+| `hand_raised` | local user has raised their hand |
+| `header_actions` | extra elements placed on the right of the top bar |
+| `invite_msg` | message sent by the top-bar Invite button |
+| `layout` | "grid" (default) or "spotlight" |
+| `layout_msg` | message sent by Grid/Spotlight toggle, with `layout` added |
+| `leave_label` | text on the Leave button (default "Leave") |
+| `leave_msg` | message sent by the red Leave Call button |
+| `mute_msg` | message sent by the bottom Mic toggle |
+| `muted` | local microphone is muted |
+| `participants` | list of { id?, name, src?, color?, speaking?, muted?, hand_raised?, presenting?, is_self?, subtitle?, video_src?, content?, msg? } |
+| `participants_msg` | message sent by the Participants panel toggle |
+| `participants_open` | participants side panel toggle is active |
+| `pin_msg` | message sent when pinning/clicking a tile, with `participant` and `pinned` added |
+| `pinned` | id or name of the participant pinned in spotlight mode |
+| `popout_msg` | message sent by the top-bar Pop-out button |
+| `reaction_msg` | message sent by the Reaction button |
+| `settings_msg` | message sent by the Settings button |
+| `share_msg` | message sent by the bottom Screen Share toggle |
+| `sharing` | local screen share is active |
+| `side_panel` | optional element rendered to the right of the stage (e.g. chat or participants drawer) |
+| `subtitle` | optional muted subtitle beside the title |
+| `tile_height` | height in pixels for grid tiles (default 148) |
+| `title` | call or channel title shown in the top bar |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.call-stage` `.call-stage-avatar-ring` `.call-stage-avatar-ring-speaking` `.call-stage-avatar-wrap` `.call-stage-count` `.call-stage-ctrl` `.call-stage-ctrl:hover` `.call-stage-ctrl-active` `.call-stage-ctrl-badge` `.call-stage-ctrl-danger` `.call-stage-ctrl-live` `.call-stage-ctrl-warn` `.call-stage-dock` `.call-stage-dock-wrap` `.call-stage-empty` `.call-stage-filmstrip` `.call-stage-grid` `.call-stage-grid-row` `.call-stage-header` `.call-stage-header-actions` `.call-stage-layout-btn` `.call-stage-layout-btn:hover` `.call-stage-layout-btn:selected` `.call-stage-layout-switch` `.call-stage-leave` `.call-stage-leave:hover` `.call-stage-leave-label` `.call-stage-live-dot` `.call-stage-main` `.call-stage-media` `.call-stage-meta` `.call-stage-muted-icon` `.call-stage-name-pill` `.call-stage-name-text` `.call-stage-pill` `.call-stage-pill-hand` `.call-stage-pill-presenting` `.call-stage-pin` `.call-stage-pin:hover` `.call-stage-pin-active` `.call-stage-sep` `.call-stage-side` `.call-stage-speak-dot` `.call-stage-spotlight` `.call-stage-subtitle` `.call-stage-tile` `.call-stage-tile-compact` `.call-stage-tile-presenting` `.call-stage-tile-speaking` `.call-stage-tile-spotlight` `.call-stage-tile-sub` `.call-stage-timer` `.call-stage-title` `.call-stage-title-group` `.call-stage-top-badges` `.call-stage-workspace`
+
+```lua
+local call_stage = use "call-stage"
+
+call_stage {
+	title = "Design Review Huddle",
+	duration = "24:18",
+	layout = state.layout,
+	pinned = state.pinned,
+	participants = state.participants,
+	muted = state.muted,
+	camera_on = state.camera_on,
+	sharing = state.sharing,
+	hand_raised = state.hand_raised,
+	layout_msg = "layout",
+	pin_msg = "pin",
+	mute_msg = "mute",
+	camera_msg = "camera",
+	share_msg = "share",
+	hand_msg = "hand",
+	leave_msg = "leave",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/call-stage.luau`.
 
 #### `chat-markdown`
 
@@ -1323,6 +1394,64 @@ filter_dropdown {
 ```
 
 A whole mod using it, with state: `app/components/demos/filter-dropdown.luau`.
+
+#### `huddle-bar`
+
+**Huddle Bar.** A compact persistent voice/huddle dock for a sidebar footer: signal quality with latency tooltip, channel name and elapsed timer, connected avatars, and mute/deafen/share/expand/leave controls.
+
+**When:** Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra action elements added to the controls row |
+| `channel` | name of the active voice channel or huddle |
+| `channel_msg` | message sent when clicking the channel name |
+| `deafen_msg` | message sent by the Deafen/Undeafen button |
+| `deafened` | audio output is deafened |
+| `duration` | elapsed call duration text (e.g. "14:32") |
+| `expand_msg` | message sent by the Expand to Stage button |
+| `latency` | latency shown in the signal tooltip (number in ms or text such as "24 ms") |
+| `latency_tooltip` | full custom tooltip for the connection status indicator |
+| `leave_msg` | message sent by the red Leave/Disconnect button |
+| `max_avatars` | maximum avatars displayed (default 3) |
+| `mute_msg` | message sent by the Mute/Unmute button |
+| `muted` | microphone is muted |
+| `participants` | list of { id?, name, src?, color?, speaking? } shown as mini speaking avatars or an `avatar-stack` |
+| `quality` | signal quality: "good" (default), "fair" or "poor" |
+| `share_msg` | message sent by the Screen Share button |
+| `sharing` | screen share is active |
+| `status` | "connected" (default), "reconnecting" or "connecting" |
+| `status_label` | custom connection status text instead of "Voice Connected" / "Reconnecting…" |
+| `to` | mod to send messages to, if not the drawing one |
+| `video` | camera is enabled |
+| `video_msg` | message sent by the Video/Camera button |
+
+**Styles:** `.huddle-bar` `.huddle-bar-avatar-ring` `.huddle-bar-avatar-speaking` `.huddle-bar-avatars` `.huddle-bar-channel-icon` `.huddle-bar-channel-link` `.huddle-bar-channel-link:hover` `.huddle-bar-channel-name` `.huddle-bar-channel-row` `.huddle-bar-connected` `.huddle-bar-controls` `.huddle-bar-ctrl` `.huddle-bar-ctrl:hover` `.huddle-bar-ctrl-active` `.huddle-bar-ctrl-danger` `.huddle-bar-ctrl-live` `.huddle-bar-duration` `.huddle-bar-leave` `.huddle-bar-leave:hover` `.huddle-bar-overflow` `.huddle-bar-reconnecting` `.huddle-bar-sig` `.huddle-bar-sig-fair` `.huddle-bar-sig-good` `.huddle-bar-sig-poor` `.huddle-bar-signal` `.huddle-bar-status` `.huddle-bar-status-connected` `.huddle-bar-status-warn` `.huddle-bar-status-warn-icon` `.huddle-bar-top` `.huddle-bar-top-actions`
+
+```lua
+local huddle_bar = use "huddle-bar"
+
+huddle_bar {
+	channel = "Design Critique",
+	status = state.status,
+	quality = state.quality,
+	latency = 24,
+	duration = "14:32",
+	participants = state.participants,
+	muted = state.muted,
+	deafened = state.deafened,
+	sharing = state.sharing,
+	video = state.video,
+	mute_msg = "mute",
+	deafen_msg = "deafen",
+	share_msg = "share",
+	video_msg = "video",
+	expand_msg = "expand",
+	leave_msg = "leave",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/huddle-bar.luau`.
 
 #### `icon-button`
 
@@ -7416,6 +7545,52 @@ title_bar {
 ```
 
 A whole mod using it, with state: `app/components/demos/title-bar.luau`.
+
+#### `voice-channel-item`
+
+**Voice Channel Item.** A sidebar voice channel row with connected highlight, capacity counter, quick actions, and a nested list of connected participants with speaking rings and state badges.
+
+**When:** Voice channels and huddles in a chat sidebar, showing who is connected right now, who is speaking, and who is muted, deafened, streaming or on camera. Pair with `huddle-bar` pinned at the bottom of the sidebar and `call-stage` for the main pane.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra action elements placed on the right of the channel row |
+| `capacity` | optional max user capacity, rendered as "3 / 10" |
+| `collapsed` | hide the nested participant rows |
+| `connected` | highlight the channel as the one the user is currently connected to |
+| `icon` | icon before the name (default "headphones") |
+| `invite_msg` | message sent by the quick invite icon button (omitted when unset) |
+| `locked` | show a small lock icon beside the channel name |
+| `msg` | message sent when clicking the channel row (e.g. join or select) |
+| `name` | channel name |
+| `participant_msg` | message sent when a participant row without its own `msg` is clicked, with `participant` added |
+| `participants` | list of { id?, name, src?, color?, speaking?, muted?, deafened?, streaming?, video?, msg?, tooltip? } |
+| `selected` | highlight the channel as selected |
+| `settings_msg` | message sent by the quick settings icon button (omitted when unset) |
+| `to` | mod to send messages to, if not the drawing one |
+| `tooltip` | tooltip for the channel row |
+
+**Styles:** `.vci` `.vci-actions` `.vci-badge` `.vci-badge-danger` `.vci-badge-video` `.vci-badges` `.vci-capacity` `.vci-capacity-full` `.vci-icon` `.vci-icon-connected` `.vci-icon-selected` `.vci-live` `.vci-live-text` `.vci-lock` `.vci-main` `.vci-member-muted` `.vci-member-name` `.vci-member-speaking` `.vci-name` `.vci-name-active` `.vci-participant` `.vci-participant:hover` `.vci-participants` `.vci-ring` `.vci-ring-speaking` `.vci-row` `.vci-row:hover` `.vci-row-connected` `.vci-row-connected:hover` `.vci-row-selected` `.vci-row-selected:hover`
+
+```lua
+local voice_channel = use "voice-channel-item"
+
+voice_channel {
+	name = "Design Critique",
+	connected = state.channel == "design",
+	capacity = 10,
+	msg = { join = "design" },
+	invite_msg = { invite = "design" },
+	settings_msg = { settings = "design" },
+	participants = {
+		{ name = "Maya Lin", speaking = true, streaming = true },
+		{ name = "Noah Brooks", video = true },
+		{ name = "Priya Patel", muted = true },
+	},
+}
+```
+
+A whole mod using it, with state: `app/components/demos/voice-channel-item.luau`.
 
 ### Overlays
 

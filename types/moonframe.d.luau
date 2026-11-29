@@ -3140,6 +3140,41 @@ type UseCaffeineProps = {
 	read size: string?,
 	read disabled: boolean?,
 }
+type UseCallStageParticipant = any
+type UseCallStageProps = {
+	read title: string,
+	read subtitle: string?,
+	read duration: string?,
+	read participants: { UseCallStageParticipant },
+	read layout: ("grid" | "spotlight")?,
+	read pinned: string?,
+	read columns: number?,
+	read tile_height: number?,
+	read muted: boolean?,
+	read camera_on: boolean?,
+	read sharing: boolean?,
+	read hand_raised: boolean?,
+	read chat_open: boolean?,
+	read chat_badge: any,
+	read participants_open: boolean?,
+	read layout_msg: any,
+	read pin_msg: any,
+	read invite_msg: any,
+	read popout_msg: any,
+	read mute_msg: any,
+	read camera_msg: any,
+	read share_msg: any,
+	read hand_msg: any,
+	read reaction_msg: any,
+	read chat_msg: any,
+	read participants_msg: any,
+	read settings_msg: any,
+	read leave_msg: any,
+	read leave_label: string?,
+	read side_panel: Element?,
+	read header_actions: { any }?,
+	read to: string?,
+}
 type UseCardProps = {
 	read title: string?,
 	read subtitle: string?,
@@ -4122,6 +4157,31 @@ type UseHistogramProps = {
 	read markers: { UseHistogramMarker }?,
 	read drag: any,
 	read shade: boolean?,
+	read to: string?,
+}
+type UseHuddleBarParticipant = any
+type UseHuddleBarProps = {
+	read channel: string,
+	read status: ("connected" | "reconnecting" | "connecting")?,
+	read status_label: string?,
+	read quality: ("good" | "fair" | "poor")?,
+	read latency: (number | string)?,
+	read latency_tooltip: string?,
+	read duration: string?,
+	read participants: { UseHuddleBarParticipant }?,
+	read max_avatars: number?,
+	read muted: boolean?,
+	read deafened: boolean?,
+	read sharing: boolean?,
+	read video: boolean?,
+	read mute_msg: any,
+	read deafen_msg: any,
+	read share_msg: any,
+	read video_msg: any,
+	read expand_msg: any,
+	read leave_msg: any,
+	read channel_msg: any,
+	read actions: { any }?,
 	read to: string?,
 }
 type UseIconButtonProps = {
@@ -5879,6 +5939,24 @@ type UseVideoViewerProps = {
 	read id: string?,
 }
 type UseVideoViewerState = any
+type UseVoiceChannelItemParticipant = any
+type UseVoiceChannelItemProps = {
+	read name: string,
+	read icon: string?,
+	read connected: boolean?,
+	read selected: boolean?,
+	read locked: boolean?,
+	read capacity: number?,
+	read participants: { UseVoiceChannelItemParticipant }?,
+	read collapsed: boolean?,
+	read msg: any,
+	read invite_msg: any,
+	read settings_msg: any,
+	read participant_msg: any,
+	read actions: { any }?,
+	read to: string?,
+	read tooltip: string?,
+}
 type UseWaveformBand = any
 type UseWaveformChannel = any
 type UseWaveformProps = {
@@ -5966,6 +6044,7 @@ type UseProps = {
 	["browser"]: UseBrowserProps,
 	["button-group"]: UseButtonGroupProps,
 	["caffeine"]: UseCaffeineProps,
+	["call-stage"]: UseCallStageProps,
 	["card"]: UseCardProps,
 	["change-tree"]: UseChangeTreeProps,
 	["channel-browser"]: UseChannelBrowserProps,
@@ -6035,6 +6114,7 @@ type UseProps = {
 	["guide-card"]: UseGuideCardProps,
 	["heat-grid"]: UseHeatGridProps,
 	["histogram"]: UseHistogramProps,
+	["huddle-bar"]: UseHuddleBarProps,
 	["icon-button"]: UseIconButtonProps,
 	["image-viewer"]: UseImageViewerProps,
 	["insight-note"]: UseInsightNoteProps,
@@ -6171,6 +6251,7 @@ type UseProps = {
 	["vectorscope"]: UseVectorscopeProps,
 	["vertical-bar"]: UseVerticalBarProps,
 	["video-viewer"]: UseVideoViewerProps,
+	["voice-channel-item"]: UseVoiceChannelItemProps,
 	["waveform"]: UseWaveformProps,
 	["week-calendar"]: UseWeekCalendarProps,
 	["workspace-rail"]: UseWorkspaceRailProps,
