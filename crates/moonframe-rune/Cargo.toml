@@ -12,7 +12,8 @@ version.workspace      = true
 workspace = true
 
 [features]
-# As `moonframe/chat-ui-embeds`, for the shared `embed.rs`.
+# As `moonframe/chat-ui` and `moonframe/chat-ui-embeds`, for shared `embed.rs`.
+chat-ui        = ["chat-ui-embeds"]
 chat-ui-embeds = []
 # As `moonframe/sealed`, for the code the two crates share.
 sealed = ["moonframe-packages/sealed"]

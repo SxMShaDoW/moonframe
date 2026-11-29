@@ -2686,7 +2686,7 @@ pixel_icon { colors = { "#6fd3e6", "#f4f4f7", "#c9a7e8" }, pattern = { "0011", "
 | `options` | list of { id?, label, votes?, voted?, voters? ({ name, src? }), msg? } |
 | `question` | the poll question heading |
 | `remaining` | time remaining label in the footer, e.g. "2h left" |
-| `show_results` | show proportional bars and percentages even before the user has voted |
+| `show_results` | explicitly show (`true`) or hide (`false`) proportional bars and percentages while open; nil shows them automatically once the user has voted |
 | `subtitle` | muted line under the question (defaults to "Select one" / "Select multiple", plus "· Anonymous" when `anonymous` is true) |
 | `to` | mod to send messages to, if not the drawing one |
 | `toggle_results` | message sent by the optional "Show results" / "Hide results" button |

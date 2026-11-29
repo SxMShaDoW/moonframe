@@ -331,6 +331,37 @@ end }
     let texts = collect_texts(&view);
     assert!(texts.iter().any(|t| t == "1:42"), "{texts:?}");
     assert!(texts.iter().any(|t| t == "SPOILER"), "{texts:?}");
+
+    // Demo lightbox must exclude unrevealed spoilers until revealed.
+    let mut workspace = Workspace::open(app_root(), false);
+    let open_first = Action::Send {
+        to: None,
+        msg: Data::map([
+            ("msg", Data::from("open-media")),
+            ("index", Data::Integer(1)),
+        ]),
+    };
+    assert_eq!(workspace.dispatch("demo:media-grid", &open_first), None);
+    let (_, slot) = workspace.demo("media-grid").unwrap();
+    let texts = collect_texts(slot.view().unwrap());
+    assert!(
+        texts.iter().any(|t| t == "1 of 2"),
+        "unrevealed spoiler should be excluded from lightbox: {texts:?}"
+    );
+    let reveal_third = Action::Send {
+        to: None,
+        msg: Data::map([
+            ("msg", Data::from("toggle-spoiler")),
+            ("index", Data::Integer(3)),
+        ]),
+    };
+    assert_eq!(workspace.dispatch("demo:media-grid", &reveal_third), None);
+    let (_, slot) = workspace.demo("media-grid").unwrap();
+    let texts = collect_texts(slot.view().unwrap());
+    assert!(
+        texts.iter().any(|t| t == "1 of 3"),
+        "revealed spoiler should appear in lightbox: {texts:?}"
+    );
 }
 
 #[test]
@@ -430,6 +461,53 @@ end }
     assert_eq!(count_class(&open_view, "avatar-stack"), 2);
     assert_eq!(count_class(&open_view, "poll-card-fill-voted"), 1);
     assert_eq!(count_class(&open_view, "poll-card-fill"), 1);
+    let mut saw_hide_button = false;
+    walk(&open_view, &mut |n| {
+        if let Node::Button(b) = n
+            && b.label == "Hide results"
+        {
+            saw_hide_button = true;
+        }
+    });
+    assert!(
+        saw_hide_button,
+        "expected Hide results button while results are visible"
+    );
+
+    // Explicit `show_results = false` hides results even when the user has voted.
+    let hidden_view = render_with_components(
+        r#"
+local poll_card = use "poll-card"
+return mod { view = function()
+  return poll_card {
+    question = "Pick a day",
+    show_results = false,
+    options = {
+      { id = "thu", label = "Thursday", votes = 3, voted = true, voters = { { name = "Ada" } } },
+      { id = "fri", label = "Friday", votes = 1, voted = false },
+    },
+    toggle_results = "toggle-results",
+  }
+end }
+"#,
+    );
+    assert_eq!(count_class(&hidden_view, "poll-card-fill-voted"), 0);
+    assert_eq!(count_class(&hidden_view, "poll-card-fill"), 0);
+    assert_eq!(count_class(&hidden_view, "avatar-stack"), 0);
+    let hidden_texts = collect_texts(&hidden_view);
+    assert!(!hidden_texts.iter().any(|t| t == "75%"), "{hidden_texts:?}");
+    let mut saw_show_button = false;
+    walk(&hidden_view, &mut |n| {
+        if let Node::Button(b) = n
+            && b.label == "Show results"
+        {
+            saw_show_button = true;
+        }
+    });
+    assert!(
+        saw_show_button,
+        "expected Show results button while results are explicitly hidden"
+    );
 
     // Anonymous + closed poll hides avatar stacks, shows Closed badge, disables option actions.
     let closed_view = render_with_components(

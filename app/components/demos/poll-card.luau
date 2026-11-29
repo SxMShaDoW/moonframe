@@ -17,7 +17,7 @@ type State = {
 	multiple: boolean,
 	anonymous: boolean,
 	closed: boolean,
-	show_results: boolean,
+	show_results: boolean?,
 	options: { Option },
 }
 
@@ -53,14 +53,22 @@ return mod<<State>> {
 			multiple = false,
 			anonymous = false,
 			closed = false,
-			show_results = false,
+			show_results = nil,
 			options = initial_options(),
 		}
 	end,
 
 	update = function(state, msg)
 		if msg == "toggle-results" then
-			state.show_results = not state.show_results
+			local has_voted = false
+			for _, option in state.options do
+				if option.voted then
+					has_voted = true
+					break
+				end
+			end
+			local revealed = if state.show_results ~= nil then state.show_results else has_voted
+			state.show_results = not revealed
 		elseif msg == "end-poll" then
 			state.closed = true
 		elseif msg == "reopen" then

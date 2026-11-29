@@ -20,12 +20,27 @@ type State = {
 	viewing: number?,
 }
 
+local function is_visible(item: any, index: number, revealed: { [number]: boolean }): boolean
+	return item.spoiler ~= true or revealed[index] == true
+end
+
+local function visible_gallery_indices(n: number, revealed: { [number]: boolean }): { number }
+	local visible: { number } = {}
+	for index = 1, n do
+		if is_visible(ALL_ITEMS[index], index, revealed) then
+			table.insert(visible, index)
+		end
+	end
+	return visible
+end
+
 return mod<<State>> {
 	init = function(previous)
 		return previous or { count = "3", revealed = {}, viewing = nil }
 	end,
 
 	update = function(state, msg)
+		local n = tonumber(state.count) or 3
 		if msg == "close-lightbox" then
 			state.viewing = nil
 		elseif type(msg) == "table" and msg.select then
@@ -33,10 +48,17 @@ return mod<<State>> {
 			state.viewing = nil
 		elseif type(msg) == "table" and msg.msg == "toggle-spoiler" and type(msg.index) == "number" then
 			state.revealed[msg.index] = not state.revealed[msg.index]
+			if state.viewing == msg.index and not state.revealed[msg.index] then
+				state.viewing = nil
+			end
 		elseif type(msg) == "table" and msg.msg == "open-media" and type(msg.index) == "number" then
-			state.viewing = msg.index
+			local item = ALL_ITEMS[msg.index]
+			if item and is_visible(item, msg.index, state.revealed) then
+				state.viewing = msg.index
+			end
 		elseif type(msg) == "table" and type(msg.picture) == "number" then
-			state.viewing = msg.picture
+			local visible = visible_gallery_indices(n, state.revealed)
+			state.viewing = visible[msg.picture]
 		end
 	end,
 
@@ -44,10 +66,18 @@ return mod<<State>> {
 		local n = tonumber(state.count) or 3
 		local slice: { any } = {}
 		local pictures: { any } = {}
+		local viewer_index = 1
+		local viewing_visible = false
 		for index = 1, n do
 			local item = ALL_ITEMS[index]
 			slice[index] = item
-			pictures[index] = { src = item.src, title = item.alt }
+			if is_visible(item, index, state.revealed) then
+				table.insert(pictures, { src = item.src, title = item.alt })
+				if state.viewing == index then
+					viewer_index = #pictures
+					viewing_visible = true
+				end
+			end
 		end
 		return ui.column {
 			gap = "normal",
@@ -70,10 +100,10 @@ return mod<<State>> {
 				reveal = "toggle-spoiler",
 			},
 			lightbox {
-				open = state.viewing ~= nil,
+				open = viewing_visible,
 				dismiss = "close-lightbox",
 				pictures = pictures,
-				index = state.viewing or 1,
+				index = viewer_index,
 			},
 		}
 	end,

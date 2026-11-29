@@ -83,7 +83,7 @@ return component {
 		["multiple"] = "true allows multiple selections (checkbox indicator); false uses radio buttons",
 		["anonymous"] = "hides voter avatar stacks and marks the default subtitle anonymous",
 		["closed"] = "true ends voting, shows a \"Closed\" badge, and highlights the leading option(s)",
-		["show_results"] = "show proportional bars and percentages even before the user has voted",
+		["show_results"] = "explicitly show (`true`) or hide (`false`) proportional bars and percentages while open; nil shows them automatically once the user has voted",
 		["total_votes"] = "override the displayed total vote count (defaults to the sum of option votes)",
 		["remaining"] = "time remaining label in the footer, e.g. \"2h left\"",
 		["event"] = "message key sent when an option is clicked (default \"vote\": { vote = id })",
@@ -209,7 +209,7 @@ poll_card {
 			end
 		end
 
-		local reveal = closed or props.show_results == true or has_voted
+		local reveal = closed or (if props.show_results ~= nil then props.show_results else has_voted)
 		local total = if props.total_votes ~= nil then props.total_votes else sum_votes
 		local vote_word = if total == 1 then "vote" else "votes"
 
@@ -298,7 +298,7 @@ poll_card {
 				ui.text { footer_meta, class = "poll-card-meta" },
 				ui.spacer(),
 				(not closed and props.toggle_results ~= nil) and ui.button {
-					if props.show_results then "Hide results" else "Show results",
+					if reveal then "Hide results" else "Show results",
 					small = true,
 					variant = "ghost",
 					msg = props.toggle_results,
