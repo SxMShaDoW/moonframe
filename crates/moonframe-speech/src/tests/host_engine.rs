@@ -90,3 +90,21 @@ fn a_settings_engine_cannot_take_an_app_engines_name() {
     assert_eq!(engines.all[0].publish(None)["kind"], "host");
     assert_eq!(engines.problems.len(), 1);
 }
+
+#[test]
+fn a_second_app_engine_of_one_name_stands_in_for_the_first() {
+    let mut rig = Rig::build(
+        speech_sound(),
+        None,
+        json!({ "recorders": ["editor"] }),
+        vec![acme(false), acme(true)],
+    );
+    let engines = rig.state()["engines"]
+        .as_array()
+        .cloned()
+        .unwrap_or_default();
+    assert_eq!(engines.len(), 1);
+    assert_eq!(engines[0]["ready"], true);
+    rig.tell("editor", json!({ "start": true }));
+    assert_eq!(rig.answer("editor", "start")["ok"], true);
+}

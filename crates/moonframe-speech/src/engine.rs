@@ -195,12 +195,25 @@ impl Engines {
         Self::read_with(settings, &[])
     }
 
-    /// The settings' engines and the app's own `hosts`; a settings entry
-    /// with the name of one of the app's is left out.
+    /// The settings' engines and the app's own `hosts` (the last of two
+    /// with one name standing); a settings entry with the name of one of
+    /// the app's is left out.
     pub(crate) fn read_with(settings: &Data, hosts: &[HostEngine]) -> Self {
         let settings = to_json(settings);
         let mut engines = Self::default();
-        engines.all.extend(hosts.iter().map(Engine::host));
+        let hosts: Vec<&HostEngine> = hosts
+            .iter()
+            .enumerate()
+            .filter(|(index, host)| {
+                !hosts[index + 1..]
+                    .iter()
+                    .any(|later| later.name == host.name)
+            })
+            .map(|(_, host)| host)
+            .collect();
+        engines
+            .all
+            .extend(hosts.iter().map(|host| Engine::host(host)));
         if let Some(table) = settings.get("engines").and_then(Value::as_object) {
             for (name, value) in table {
                 if hosts.iter().any(|host| host.name == *name) {

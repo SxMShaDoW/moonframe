@@ -283,7 +283,8 @@ impl Moonframe {
     /// kind `host` beside the engines its settings name. Unless `prefer` in
     /// the settings orders it, a ready one is chosen first, and one not
     /// ready (its [`crate::SpeechEngine::status`] says why) falls back to the
-    /// others. Calls add to each other.
+    /// others. Calls add to each other; one with a name already given
+    /// replaces that engine.
     #[cfg(feature = "speech")]
     pub fn speech_engine(
         mut self,
@@ -291,6 +292,8 @@ impl Moonframe {
         title: &str,
         engine: impl crate::SpeechEngine,
     ) -> Self {
+        // A second engine of one name stands in for the first.
+        self.speech_engines.retain(|engine| engine.name() != name);
         self.speech_engines
             .push(moonframe_speech::HostEngine::new(name, title, engine));
         let hosts = self.speech_engines.clone();
@@ -431,13 +434,15 @@ mod tests {
         let built_in = Moonframe::new("acme").natives;
         let app = Moonframe::new("acme")
             .speech_engine("one", "One", Silent)
-            .speech_engine("two", "Two", Silent);
+            .speech_engine("two", "Two", Silent)
+            .speech_engine("one", "One again", Silent);
         let names: Vec<&str> = app
             .speech_engines
             .iter()
             .map(|engine| engine.name())
             .collect();
-        assert_eq!(names, ["one", "two"]);
+        // The second "one" stands in for the first.
+        assert_eq!(names, ["two", "one"]);
         let (ours, theirs) = (&app.natives["speech"], &built_in["speech"]);
         assert!(!std::sync::Arc::ptr_eq(ours, theirs));
     }
