@@ -84,6 +84,7 @@ mod project;
 mod render;
 #[cfg(feature = "capture")]
 mod render_entry;
+mod screen_capture;
 mod settings;
 mod share;
 mod status_item;

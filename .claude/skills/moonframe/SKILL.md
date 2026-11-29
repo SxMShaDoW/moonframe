@@ -1008,6 +1008,15 @@ update = function(state, msg)
 end,
 ```
 
+- `app:capture`, `msg` `{ text?, reply }`: the system's crosshair (macOS),
+  for the user to pick an area of the screen (a capture tool, a note
+  that quotes what was on screen). The picture is kept as a PNG in the
+  image cache (`~/.cache/moonframe/images/captures`, where `ui.image`
+  shows it), and with `text = true` the words in it are read on this
+  machine (Apple's Vision), a line each. The mod hears `reply` back with
+  `path`, `width` and `height` (and `text`), with `cancelled = true` when
+  the user pressed Escape, or with `error`. One capture at a time; macOS
+  asks for the Screen Recording permission the first time.
 - `app:share`, `msg` `{ url?, text?, files?, reply? }`: the system's share
   menu (macOS's share picker: Mail, Messages, AirDrop, Notes, Copy...) at
   the pointer, so send it from the click that asks. `url` is a web address
