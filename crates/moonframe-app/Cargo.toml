@@ -30,6 +30,7 @@ default = [
   "awake",
   "browser",
   "chat",
+  "chat-ui",
   "crash",
   "diagram",
   "displays",
@@ -76,15 +77,20 @@ awake     = ["moonframe/awake"]
 browser   = ["moonframe/browser"]
 capture   = ["moonframe/capture"]
 chat      = ["moonframe/chat"]
-crash     = ["moonframe/crash"]
-diagram   = ["moonframe/diagram"]
-displays  = ["moonframe/displays"]
-dock      = ["moonframe/dock"]
-docs      = ["moonframe/docs"]
-documents = ["moonframe/documents"]
-forge     = ["moonframe/forge"]
-ghostty   = ["moonframe/ghostty"]
-git       = ["moonframe/git"]
+# Test builds can play a disk fixture through the native chat.
+chat-recording     = ["moonframe/chat-recording"]
+chat-ui            = ["moonframe/chat-ui"]
+chat-ui-people     = ["moonframe/chat-ui-people"]
+chat-ui-primitives = ["moonframe/chat-ui-primitives"]
+crash              = ["moonframe/crash"]
+diagram            = ["moonframe/diagram"]
+displays           = ["moonframe/displays"]
+dock               = ["moonframe/dock"]
+docs               = ["moonframe/docs"]
+documents          = ["moonframe/documents"]
+forge              = ["moonframe/forge"]
+ghostty            = ["moonframe/ghostty"]
+git                = ["moonframe/git"]
 # What draws the window: the same Luau on either, and a build names one. `gpui`
 # is the whole app, which any capability above brings in by itself. `rune` is
 # moonframe-rune, a smaller renderer (see the README), and wins if both are on:

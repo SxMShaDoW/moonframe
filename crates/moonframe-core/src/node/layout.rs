@@ -287,6 +287,9 @@ pub struct List {
     pub range: Option<Action>,
     /// A row to reveal, or a `y` to go back to, when it changes.
     pub scroll_to: Option<ListScrollTo>,
+    /// Told of its end, and scrolled to it; boxed, as most lists have
+    /// neither.
+    pub ends: Option<Box<Ends>>,
 }
 
 /// The rows of a list a view builds: from `start`, `len` of them.
