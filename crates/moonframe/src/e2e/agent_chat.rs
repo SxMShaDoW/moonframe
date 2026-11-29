@@ -116,6 +116,4 @@ fn scripted_chat_records_stops_and_replays(cx: &mut TestAppContext) {
     until(&mut window, "follow-up with inline code", |v| {
         v.contains("**orchard**") && v.contains("`fix/login`") && !v.contains("\"Stop\"")
     });
-    // Run the app's quit observers, including the native provider shutdown.
-    cx.quit();
 }

@@ -74,7 +74,18 @@ end
 struct Window<'a> {
     cx: &'a mut VisualTestContext,
     app: Entity<MoonframeApp>,
+    _shutdown: TestAppShutdown,
     _folder: TempDir,
+}
+
+/// GPUI releases the context allocated by `add_window_view` in a test-app
+/// quit callback. Its test macro calls the headless platform's no-op quit.
+struct TestAppShutdown(TestAppContext);
+
+impl Drop for TestAppShutdown {
+    fn drop(&mut self) {
+        self.0.quit();
+    }
 }
 
 /// An app folder holding `main`, with the real components and stylesheet.
@@ -137,6 +148,7 @@ fn open_with_natives(
             cx,
         );
     });
+    let shutdown = TestAppShutdown(cx.clone());
     let mut app = None;
     let (_, cx) = cx.add_window_view(|window, cx| {
         let view =
@@ -148,10 +160,23 @@ fn open_with_natives(
     let mut window = Window {
         cx,
         app: app.unwrap(),
+        _shutdown: shutdown,
         _folder: dir,
     };
     window.settle();
     window
+}
+
+#[gpui_kit::test]
+fn dropping_the_test_window_runs_its_cleanup(cx: &mut TestAppContext) {
+    let stopped = std::rc::Rc::new(std::cell::Cell::new(false));
+    let seen = stopped.clone();
+    cx.on_quit(move || seen.set(true));
+    drop(open(
+        cx,
+        "return mod { view = function() return ui.text { 'test' } end }",
+    ));
+    assert!(stopped.get());
 }
 
 impl Window<'_> {
