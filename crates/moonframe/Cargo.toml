@@ -32,14 +32,37 @@ capture = ["dep:gpui-apple-capture", "dep:gpui-capture", "dep:gpui-platform-capt
 chat = ["dep:moonframe-chat"]
 # Test builds only: scripted ACP sessions for native recordings.
 chat-recording = ["chat", "moonframe-chat/chat-recording"]
-# Chat UI component sets: off in the library by default, on in the starter.
+# Umbrella opt-in for chat UI components and icons (Slack/Discord/Teams style).
+# Off by default; the starter turns it on.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-composer",
   "chat-ui-embeds",
+  "chat-ui-messages",
+  "chat-ui-nav",
+  "chat-ui-people",
+  "chat-ui-primitives",
   # keep-sorted end
 ]
+# The `chat-composer` component and its demo. Off by default; enabled by
+# `chat-ui` and the starter.
+chat-ui-composer = []
 # Chat rich media, embed, audio clip, poll, and mention chip components.
 chat-ui-embeds = []
+# Message feed and thread UI components (`message-row`, `message-actions`,
+# `reaction-bar`, `date-divider`, `thread-summary`, `thread-panel`,
+# `system-message`, `typing-indicator`, `jump-to-present`). Off by default;
+# enabled by `chat-ui`.
+chat-ui-messages = []
+# Team-chat navigation components (`workspace-rail`, `channel-row`, `dm-row`,
+# `channel-header`, `channel-browser`).
+chat-ui-nav = []
+# People, presence and profile chat components (`presence-dot`, `member-row`,
+# `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`).
+chat-ui-people = []
+# Chat & call Lucide icons bundled for chat UI primitives. Off by default;
+# enabled by `chat-ui`.
+chat-ui-primitives = []
 default = [
   # keep-sorted start
   "acp",
