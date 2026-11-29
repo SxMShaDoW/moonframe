@@ -77,12 +77,37 @@ impl<'w> Painter<'w> {
         frame: &Frame,
         place: &Place<'w>,
     ) -> El {
+        let across = across(direction, frame.scroll);
+        match self.ends_handler(ends, across, place) {
+            Some(report) => element.on_scroll_offset(move |position| {
+                report(position.offset, position.max);
+            }),
+            None => element,
+        }
+    }
+
+    /// Records `ends` for a vertically scrolling `ui.list` at `place`,
+    /// returning a callback to invoke with `(offset, max)` from its
+    /// `on_scroll_offset` handler.
+    pub(super) fn list_ends(
+        &self,
+        ends: Option<&Ends>,
+        place: &Place<'w>,
+    ) -> Option<impl Fn([f32; 2], [f32; 2]) + 'static> {
+        self.ends_handler(ends, false, place)
+    }
+
+    fn ends_handler(
+        &self,
+        ends: Option<&Ends>,
+        across: bool,
+        place: &Place<'w>,
+    ) -> Option<impl Fn([f32; 2], [f32; 2]) + 'static> {
         let state = &self.ui.stack_ends;
         let key = place.path.clone();
         if ends.is_some() {
             state.drawn.borrow_mut().insert(key.clone());
         }
-        let across = across(direction, frame.scroll);
         match ends.and_then(|ends| ends.scroll_end.as_ref()) {
             Some(asked) => {
                 let mut seen = state.asked.borrow_mut();
@@ -98,14 +123,12 @@ impl<'w> Painter<'w> {
                 }
             },
         }
-        let Some(msg) = ends.and_then(|ends| ends.at_end.clone()) else {
-            return element;
-        };
+        let msg = ends.and_then(|ends| ends.at_end.clone())?;
         let (told, notes) = (Rc::clone(&state.told), Rc::clone(&state.notes));
         let owner = place.owner.to_owned();
-        element.on_scroll_offset(move |position| {
+        Some(move |offset: [f32; 2], max: [f32; 2]| {
             let axis = usize::from(!across);
-            let end = position.offset[axis] >= position.max[axis] - SLACK;
+            let end = offset[axis] >= max[axis] - SLACK;
             if told.borrow_mut().insert(key.clone(), end) == Some(end) {
                 return;
             }
