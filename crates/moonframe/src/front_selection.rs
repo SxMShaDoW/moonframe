@@ -55,6 +55,7 @@ pub(crate) fn read() -> Result<FrontSelection, String> {
 }
 
 /// What a copy put on the pasteboard.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 #[derive(Debug, Default, PartialEq)]
 struct Copied {
     text: Option<String>,
@@ -62,6 +63,7 @@ struct Copied {
     rtf: Option<String>,
 }
 
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 impl Copied {
     /// Nothing worth having: the app copied nothing (no selection), or only
     /// blank text.
@@ -75,6 +77,7 @@ impl Copied {
 /// Whether a copy's `text` holds what Accessibility said was `selected`
 /// (its start, spaces aside): an app copies its selection, so a copy
 /// without it is another app's write.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn holds(text: Option<&str>, selected: &str) -> bool {
     let plain = |text: &str| text.split_whitespace().collect::<Vec<_>>().join(" ");
     let selected: String = plain(selected).chars().take(200).collect();
@@ -88,6 +91,7 @@ fn holds(text: Option<&str>, selected: &str) -> bool {
 /// selection, `before` the copy or else `now` (it may have changed). With
 /// neither, another app's write in that moment cannot be ruled out, and
 /// the copy is not taken.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn vouched(
     text: Option<&str>,
     own_mark: bool,
@@ -101,6 +105,7 @@ fn vouched(
 
 /// Whether `url`, an app's window or page address, is one to tell: a web
 /// address or a file, not an app's own scheme or `about:`.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 fn telling(url: &str) -> bool {
     moonframe_core::is_remote_url(url) || moonframe_core::is_file_url(url)
 }
