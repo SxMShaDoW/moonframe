@@ -349,6 +349,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
 | [`t3-composer`](#t3-composer) | Controls | Draw inside the mod enabled as the T3 writer. Handle project, draft, picker and cancel messages locally and observe app.t3.results[id] for delivery. |
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
+| [`audio-clip`](#audio-clip) | Data | Voice notes, recorded clips, or inline audio attachments inside a chat stream. For live recording input levels use `audio-meter`; for image channel scopes use `waveform`. |
 | [`audio-meter`](#audio-meter) | Data | Sound levels while recording or playing, from values an engine published. For a fraction that isn't sound use `vertical-bar` or `meter`. |
 | [`avatar`](#avatar) | Data | Stand for a person, space, project or agent by its name: comment authors, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone. |
 | [`avatar-stack`](#avatar-stack) | Data | Who is in a group, in a card or a row (38 investors, 3 reviewers), when their names matter less than how many. For one person use `avatar`; for a list of people use `list` or `table`. |
@@ -363,6 +364,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`date-tile`](#date-tile) | Data | Beside dated items in a list (deadlines, calls, distributions, events) where the date leads. For a date inside a line of text use plain text; for picking a day use `day-strip` or `month-grid`. |
 | [`document-card`](#document-card) | Data | A home screen or a folder of notes shown as a grid. For a list beside an editor use `document-row`; for attached files use `file-card`; for reading material with progress use `guide-card`. |
 | [`dot-chart`](#dot-chart) | Data | A daily or weekly count compared with the period before (signups, orders), where the squares' rhythm reads better than smooth bars. For stacked counts by kind use `bar-chart`; for a balance against a floor use `forecast-chart`; for a trend line use `ui.line`. |
+| [`embed-card`](#embed-card) | Data | Unfurled links, bot notifications, or structured attachment summaries inside a chat message. For a compact single-line linked record use `record-card`; for an attached file use `file-card`; for a gallery of photos or videos use `media-grid`. |
 | [`file-card`](#file-card) | Data | Attachments on a task, a comment or a message, in a grid of tiles or a list of rows, while they upload and after. For the area files are dropped on use `dropzone`; for a file in a tree use `tree` with `file-icon`; for a picture to look at closely use `image-viewer`. |
 | [`file-icon`](#file-icon) | Data | Beside a file name in a tree, a tab or a list of changes. For a generic icon use `ui.icon`. |
 | [`flow-diagram`](#flow-diagram) | Data | Explain how the parts of a system talk to each other, and what moves between them now: a request path, a cache miss, a retry, a pipeline. The caller places each node in a grid cell, so the same diagram fits a side panel and a full pane. Pass a growing `time` to move the tokens; leave it out for a still diagram. For a line of commits use `commit-graph`; for a tree use `tree`; for places on a map use `route-map`. |
@@ -376,6 +378,8 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`kpi-cell`](#kpi-cell) | Data | A row of three to five headline figures across the top of a dashboard (readers, signups, churn), set side by side in a bordered strip. For a figure inside a card's text use `metric`; for a standalone tile with a sparkline use `stat-tile`. |
 | [`kpi-meter`](#kpi-meter) | Data | A strip of headline figures where each one is a part of a whole (on time / late, fixed / open, one segment per notice). For a figure with a change pill use `kpi-cell`; for one fraction use `meter`; for a whole split into labelled parts in a card use `share-bar`. |
 | [`line-chart`](#line-chart) | Data | A measure over days or weeks compared with a forecast or a target (actual against predicted, this year against last), where the user picks a day to read its figures. For several readings on one scale with a legend and a crosshair use `series-chart`; for bars against a floor use `forecast-chart`; for stacked counts use `bar-chart`; for a bare trend use `ui.line` or `sparkline`. |
+| [`media-grid`](#media-grid) | Data | Inline photo or video attachments inside a chat message, opening a `lightbox` on click. For a single zoomed image with pan controls use `image-viewer`; for generic file downloads use `file-card`. |
+| [`mention-chip`](#mention-chip) | Data | Inline references to people, channels, broadcasts, or message links inside a message, thread header, or activity row. For general status or category tags use `pill`; for editable filter chips use `chips`. |
 | [`message-header`](#message-header) | Data | Above the body of an email or a thread's message in a reading pane. For a row in the message list use `mail-row`; for a comment in a review use `comment-card`; for a chat turn use `chat-message`. |
 | [`meter`](#meter) | Data | A fraction (0 to 1) as a bar with its percentage: memory, quota, progress of a known size. For work with no known size use `progress` with `busy`; for a narrow upright bar in a tight row use `vertical-bar`. |
 | [`metric`](#metric) | Data | Headline figures across the top of a dashboard card: cash today, the lowest week, a total. For a figure in its own tile with a trend use `stat-tile`; for a status bar reading use `stat`; for a fraction use `meter`. |
@@ -384,6 +388,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`numbered-list`](#numbered-list) | Data | Ordered steps or suggestions in a message, a note or a help page. For a checklist use `task-row`; for events in time use `timeline`. |
 | [`pill`](#pill) | Data | A tag on a row ("Work", "Health") or a count inside a sentence ("2 events"), where colour carries meaning. For several read-only labels use `tags`; for filters the user toggles use `chips`; for a plain status word use `ui.badge`. |
 | [`pixel-icon`](#pixel-icon) | Data | A playful, recognisable mark for an agent, a bot, a project or a workspace, at any size from a list row (18 px) to a header (64 px). For a person's initial use `avatar`; for a generic glyph use `ui.icon`. |
+| [`poll-card`](#poll-card) | Data | In-channel voting or quick team decisions inside a chat message. For a form setting with one choice use `radio-group`; for independent form toggles use `checkbox`. |
 | [`priority-icon`](#priority-icon) | Data | Beside a task's title in a list, a board card or a detail panel, and in the menu that changes it. For a task's status use `status-icon`; for a coloured label use `pill`. |
 | [`progress`](#progress) | Data | Progress of a task: a download, an index, a build step. Use `busy = true` when the size is unknown. For a reading such as memory use `meter`; for a quota with a reset use `usage-bar`; for a spinner alone use `ui.icon { name = "loader-circle", spin = true }`. |
 | [`progress-stack`](#progress-stack) | Data | How far a goal is (a raise, a budget, a quota) split by stage: closed, out, soft, still needed, with where the pace leads. For one fraction use `meter`; for a quota with a reset use `usage-bar`; for task progress use `progress`. |
@@ -1320,6 +1325,53 @@ A whole mod using it, with state: `app/components/demos/toolbar.luau`.
 
 ### Data
 
+#### `audio-clip`
+
+**Audio Clip.** Inline voice message and audio clip player with a scrubbable bar waveform, play/pause, elapsed/total duration, speed cycle, and optional transcript.
+
+**When:** Voice notes, recorded clips, or inline audio attachments inside a chat stream. For live recording input levels use `audio-meter`; for image channel scopes use `waveform`.
+
+| Prop | Meaning |
+| --- | --- |
+| `duration` | total clip length in seconds (default 0) |
+| `elapsed` | explicit elapsed seconds (derived from `progress * duration` when omitted) |
+| `label` | optional short title or voice-note label above the waveform |
+| `peaks` | list of 0..1 amplitude floats rendered as vertical waveform bars |
+| `playing` | true shows the pause icon; false shows play |
+| `progress` | playback position from 0 to 1 (default 0) |
+| `seek` | pointer message sent when clicking or scrubbing the waveform (receives `value` 0..1 and `phase` via `range`) |
+| `speed` | current playback speed multiplier (default 1) |
+| `speed_msg` | message sent when the speed chip is clicked (tables receive the next `speed` value) |
+| `speeds` | list of speeds to cycle through (default { 1, 1.5, 2 }) |
+| `to` | mod to send messages to, if not the drawing one |
+| `toggle` | message sent when play/pause is clicked |
+| `transcript` | optional transcript text; shows a transcript toggle chip when set |
+| `transcript_msg` | message sent when the transcript toggle is clicked |
+| `transcript_open` | show the transcript preview box under the player |
+| `width` | card width in pixels (default 340) |
+
+**Styles:** `.audio-clip` `.audio-clip-bar` `.audio-clip-bar-played` `.audio-clip-label` `.audio-clip-play` `.audio-clip-play:hover` `.audio-clip-speed` `.audio-clip-speed:hover` `.audio-clip-speed-text` `.audio-clip-time` `.audio-clip-transcript` `.audio-clip-transcript-btn` `.audio-clip-transcript-btn:hover` `.audio-clip-transcript-btn:selected` `.audio-clip-transcript-label` `.audio-clip-transcript-text` `.audio-clip-wave`
+
+```lua
+local audio_clip = use "audio-clip"
+
+audio_clip {
+	peaks = clip.peaks,
+	progress = state.progress,
+	duration = clip.duration,
+	playing = state.playing,
+	speed = state.speed,
+	transcript = clip.transcript,
+	transcript_open = state.show_transcript,
+	toggle = "toggle-play",
+	seek = "seek-audio",
+	speed_msg = { action = "set-speed" },
+	transcript_msg = "toggle-transcript",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/audio-clip.luau`.
+
 #### `audio-meter`
 
 **Audio Meter.** A vertical bar per channel in dBFS, with a held peak and colours near full scale.
@@ -1735,6 +1787,56 @@ local dot_chart = use "dot-chart"
 dot_chart { columns = { { current = 48, previous = 60 }, { current = 70, previous = 61 }, { current = 55, previous = 66 }, { current = 90, previous = 85 }, { current = 82, previous = 74 }, { current = 104, previous = 118 } }, labels = { "Oct 2", "Oct 5", "Oct 8" }, max = 120, rows = 8, ticks = { "120", "60", "0" } }
 ```
 
+#### `embed-card`
+
+**Embed Card.** A left-accent-bordered rich embed card for link unfurls, Discord embeds, and bot attachment cards.
+
+**When:** Unfurled links, bot notifications, or structured attachment summaries inside a chat message. For a compact single-line linked record use `record-card`; for an attached file use `file-card`; for a gallery of photos or videos use `media-grid`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | action buttons rendered in a bottom row |
+| `author` | { name, icon?, src? } shown above the title |
+| `color` | left accent bar colour (theme token or #rrggbb, default "accent") |
+| `description` | body text; blank lines split paragraphs |
+| `dismiss` | message the × button sends to hide the unfurl; no × without it |
+| `fields` | list of { name, value, inline? }; consecutive inline fields lay out up to 3 across |
+| `footer` | muted footer text |
+| `image` | image file for the full-width hero preview below the body |
+| `image_height` | hero image height in pixels (default 180) |
+| `msg` | message sent when the title is clicked (overrides default `url` message) |
+| `site` | site or app name, or { name, icon?, src? } |
+| `thumbnail` | image file for the right-aligned 68x68 preview |
+| `timestamp` | muted timestamp beside the footer |
+| `title` | heading text; clickable when `msg` or `url` is given |
+| `to` | mod to send messages to, if not the drawing one |
+| `url` | link address shown as tooltip with an external-link icon; sends { url = url } on click when `msg` is unset |
+| `width` | card width in pixels (default 440) |
+
+**Styles:** `.embed-card` `.embed-card-actions` `.embed-card-author` `.embed-card-author-row` `.embed-card-content` `.embed-card-description` `.embed-card-dismiss` `.embed-card-dismiss:hover` `.embed-card-field` `.embed-card-field-name` `.embed-card-field-row` `.embed-card-field-value` `.embed-card-fields` `.embed-card-footer` `.embed-card-image` `.embed-card-site` `.embed-card-site-avatar` `.embed-card-thumb` `.embed-card-title` `.embed-card-title-link` `.embed-card-title-link:hover`
+
+```lua
+local embed_card = use "embed-card"
+
+embed_card {
+	color = "#22c55e",
+	site = { name = "GitHub", icon = "github" },
+	title = "Release v1.8.0",
+	url = "https://github.com/moonframehq/moonframe/releases/tag/v1.8.0",
+	description = "Faster incremental redraws and five new chat media components.",
+	fields = {
+		{ name = "Target", value = "main", inline = true },
+		{ name = "Artifacts", value = "macOS · Linux", inline = true },
+	},
+	footer = "CI · Release pipeline",
+	timestamp = "2m ago",
+	dismiss = "hide-embed",
+	ui.button { "Open release", small = true, variant = "outline", msg = "open-release" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/embed-card.luau`.
+
 #### `file-card`
 
 **File Card.** An attached file: a thumbnail or its type's icon, the name, a muted line, a remove button, and a bar while it uploads; as a tile or a row.
@@ -2130,6 +2232,73 @@ line_chart { bars = { 6, 5, 6, 7, 6, 6, 6, 5 }, height = 160, labels = { "21 Oct
 
 A whole mod using it, with state: `app/components/demos/line-chart.luau`.
 
+#### `media-grid`
+
+**Media Grid.** Adaptive inline attachment gallery for 1, 2, 3, or 4+ images and video posters, with +N overflow and spoiler veil toggles.
+
+**When:** Inline photo or video attachments inside a chat message, opening a `lightbox` on click. For a single zoomed image with pan controls use `image-viewer`; for generic file downloads use `file-card`.
+
+| Prop | Meaning |
+| --- | --- |
+| `gap` | pixel gap between tiles (default 4) |
+| `height` | target height in pixels (default 240 for multi-tile, max height 260 for single) |
+| `items` | list of { src?, alt?, kind? ("image" \| "video"), duration?, spoiler?, revealed?, aspect?, msg? } |
+| `msg` | message sent when an un-veiled tile is clicked; receives 1-based `index` |
+| `reveal` | message sent when a spoiler veil (or re-hide badge) is clicked; receives 1-based `index` (default { reveal = index }) |
+| `revealed` | map of { [index] = true } for currently revealed spoilers (in addition to item.revealed) |
+| `to` | mod to send messages to, if not the drawing one |
+| `width` | gallery width in pixels (default 360) |
+
+**Styles:** `.media-grid` `.media-grid-alt` `.media-grid-duration` `.media-grid-duration-text` `.media-grid-img` `.media-grid-img-veiled` `.media-grid-overflow` `.media-grid-overflow-text` `.media-grid-placeholder` `.media-grid-play` `.media-grid-play:hover` `.media-grid-rehide` `.media-grid-rehide:hover` `.media-grid-spoiler-pill` `.media-grid-spoiler-text` `.media-grid-tile` `.media-grid-veil` `.media-grid-veil-hatch`
+
+```lua
+local media_grid = use "media-grid"
+
+media_grid {
+	width = 360,
+	items = state.attachments,
+	revealed = state.revealed,
+	msg = "open-lightbox",
+	reveal = "toggle-spoiler",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/media-grid.luau`.
+
+#### `mention-chip`
+
+**Mention Chip.** Compact inline styled pill for @user, @here/@channel broadcasts, #channel links, or message permalinks, with optional self-mention highlight.
+
+**When:** Inline references to people, channels, broadcasts, or message links inside a message, thread header, or activity row. For general status or category tags use `pill`; for editable filter chips use `chips`.
+
+| Prop | Meaning |
+| --- | --- |
+| `avatar` | optional image path shown as a 14x14 round avatar before the label |
+| `highlight` | true applies a warm self-mention tint |
+| `icon` | optional icon before the label (defaults to "link" for kind = "link") |
+| `kind` | "user" (default) \| "channel" \| "broadcast" \| "link" |
+| `label` | display text (leading @ or # is added automatically unless already present or `prefix = false`) |
+| `msg` | message sent when clicked |
+| `prefix` | false omits the automatic @ / # prefix (default true) |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `tooltip` | text shown under the pointer |
+
+**Styles:** `.mention-chip` `.mention-chip:hover` `.mention-chip-avatar` `.mention-chip-broadcast` `.mention-chip-broadcast:hover` `.mention-chip-channel` `.mention-chip-channel:hover` `.mention-chip-highlight` `.mention-chip-highlight:hover` `.mention-chip-label` `.mention-chip-label-strong` `.mention-chip-link` `.mention-chip-link:hover`
+
+```lua
+local mention_chip = use "mention-chip"
+
+ui.row { gap = "small", align = "center", wrap = true,
+	mention_chip { kind = "user", label = "maya", msg = { profile = "maya" } },
+	mention_chip { kind = "user", label = "you", highlight = true, msg = { profile = "me" } },
+	mention_chip { kind = "broadcast", label = "here", msg = { info = "here" } },
+	mention_chip { kind = "channel", label = "design-systems", msg = { channel = "design-systems" } },
+	mention_chip { kind = "link", label = "#releases · Yesterday", msg = { jump = "msg-42" } },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/mention-chip.luau`.
+
 #### `message-header`
 
 **Message Header.** An open message's header: the subject large, the sender's avatar, name and a copyable address chip, To and Cc lines, and the date with actions.
@@ -2325,6 +2494,49 @@ local pixel_icon = use "pixel-icon"
 
 pixel_icon { colors = { "#6fd3e6", "#f4f4f7", "#c9a7e8" }, pattern = { "0011", "0122", "0011", "0002", "0011", "0002", "0022", "0111" }, size = 48 }
 ```
+
+#### `poll-card`
+
+**Poll Card.** Interactive in-channel poll card with proportional vote bars, single or multiple choice indicators, voter avatar stacks, and results/end controls.
+
+**When:** In-channel voting or quick team decisions inside a chat message. For a form setting with one choice use `radio-group`; for independent form toggles use `checkbox`.
+
+| Prop | Meaning |
+| --- | --- |
+| `anonymous` | hides voter avatar stacks and marks the default subtitle anonymous |
+| `closed` | true ends voting, shows a "Closed" badge, and highlights the leading option(s) |
+| `end_poll` | message sent by the optional "End poll" button |
+| `event` | message key sent when an option is clicked (default "vote": { vote = id }) |
+| `multiple` | true allows multiple selections (checkbox indicator); false uses radio buttons |
+| `options` | list of { id?, label, votes?, voted?, voters? ({ name, src? }), msg? } |
+| `question` | the poll question heading |
+| `remaining` | time remaining label in the footer, e.g. "2h left" |
+| `show_results` | show proportional bars and percentages even before the user has voted |
+| `subtitle` | muted line under the question (defaults to "Select one" / "Select multiple", plus "· Anonymous" when `anonymous` is true) |
+| `to` | mod to send messages to, if not the drawing one |
+| `toggle_results` | message sent by the optional "Show results" / "Hide results" button |
+| `total_votes` | override the displayed total vote count (defaults to the sum of option votes) |
+| `width` | card width in pixels (default 380) |
+
+**Styles:** `.poll-card` `.poll-card-check` `.poll-card-check:selected` `.poll-card-count` `.poll-card-fill` `.poll-card-fill-voted` `.poll-card-footer` `.poll-card-label` `.poll-card-label-voted` `.poll-card-meta` `.poll-card-option` `.poll-card-option:hover` `.poll-card-option:selected` `.poll-card-option-closed` `.poll-card-option-inner` `.poll-card-options` `.poll-card-pct` `.poll-card-question` `.poll-card-radio` `.poll-card-radio:selected` `.poll-card-radio-dot` `.poll-card-subtitle`
+
+```lua
+local poll_card = use "poll-card"
+
+poll_card {
+	question = "Ship v1.8 on Thursday?",
+	multiple = false,
+	closed = state.closed,
+	show_results = state.show_results,
+	remaining = "2h left",
+	options = state.options,
+	event = "vote",
+	toggle_results = "toggle-results",
+	end_poll = "end-poll",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/poll-card.luau`.
 
 #### `priority-icon`
 

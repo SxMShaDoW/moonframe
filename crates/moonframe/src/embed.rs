@@ -67,6 +67,43 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/audio-clip.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/demos/audio-clip.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/demos/embed-card.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/demos/media-grid.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/demos/mention-chip.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/demos/poll-card.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/embed-card.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/media-grid.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-embeds"),
+    exclude = "components/mention-chip.luau"
+)]
+#[cfg_attr(not(feature = "chat-ui-embeds"), exclude = "components/poll-card.luau")]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -251,5 +288,30 @@ mod tests {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_embed_components_follow_chat_ui_embeds_feature() {
+        const FILES: &[&str] = &[
+            "components/audio-clip.luau",
+            "components/demos/audio-clip.luau",
+            "components/demos/embed-card.luau",
+            "components/demos/media-grid.luau",
+            "components/demos/mention-chip.luau",
+            "components/demos/poll-card.luau",
+            "components/embed-card.luau",
+            "components/media-grid.luau",
+            "components/mention-chip.luau",
+            "components/poll-card.luau",
+        ];
+        let expected = cfg!(feature = "chat-ui-embeds");
+        for path in FILES {
+            assert_eq!(
+                Toolbox::get(path).is_some(),
+                expected,
+                "{path}: expected embedded={expected}"
+            );
+        }
     }
 }
