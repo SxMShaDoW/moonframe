@@ -102,6 +102,7 @@ pub(crate) fn agents(program: &Path, path: &OsStr) -> Vec<String> {
 /// What starts one chat.
 pub(crate) struct Spawn<'a> {
     pub program: &'a Path,
+    pub fixture: Option<&'a Path>,
     pub agent: &'a str,
     pub cwd: &'a Path,
     /// The agent's session to continue; a new conversation instead lets
@@ -116,19 +117,29 @@ pub(crate) struct Spawn<'a> {
 /// Starts the chat program with no view, in a process group of its own so
 /// it outlives the app (the next launch attaches again) and ends whole.
 /// Answers its process id and the endpoint it listens on.
-pub(crate) fn spawn(spawn: &Spawn<'_>) -> Result<(u32, EndpointId), String> {
+pub(crate) fn spawn(
+    spawn: &Spawn<'_>,
+    cancelled: impl Fn() -> bool,
+) -> Result<(u32, EndpointId), String> {
     let folder = herdr_chat_protocol::endpoint_dir()
         .ok_or_else(|| "herdr's endpoint folder is unknown here".to_owned())?;
     let mut command = Command::new(spawn.program);
-    command.arg("--headless").arg("--cwd").arg(spawn.cwd);
-    match spawn.load {
-        Some(session) => command.arg("--load").arg(session),
-        None => command.arg("--choose"),
-    };
+    if let Some(path) = spawn.fixture {
+        command.args(["mockup", "--headless"]).arg(path);
+    } else {
+        command.arg("--headless").arg("--cwd").arg(spawn.cwd);
+        match spawn.load {
+            Some(session) => command.arg("--load").arg(session),
+            None => command.arg("--choose"),
+        };
+        command.arg(spawn.agent);
+    }
     command
-        .arg(spawn.agent)
         .current_dir(spawn.cwd)
         .env("PATH", spawn.path)
+        // A new chat needs its own listening socket, including when Moonframe
+        // was launched from inside another Sheprd chat.
+        .env_remove(herdr_chat_protocol::ENDPOINT_ENV)
         // Not a Herdr pane, even when the app runs in one.
         .env_remove("HERDR_PANE_ID")
         .env_remove("HERDR_SOCKET_PATH")
@@ -149,6 +160,11 @@ pub(crate) fn spawn(spawn: &Spawn<'_>) -> Result<(u32, EndpointId), String> {
     let pid = child.id();
     let started = Instant::now();
     loop {
+        if cancelled() {
+            end(pid);
+            let _ = child.wait();
+            return Err("the recording ended".into());
+        }
         if let Some(endpoint) = endpoint::listening(pid, &folder) {
             // Reap it whenever it ends; it is not waited on otherwise.
             let _ = thread::Builder::new()

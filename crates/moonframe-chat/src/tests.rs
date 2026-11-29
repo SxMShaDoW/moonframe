@@ -623,6 +623,133 @@ fn tool_output_caches_pages_and_refreshes_on_replace() {
     assert!(chats.output_cache.is_none());
 }
 
+#[cfg(all(unix, feature = "chat-recording"))]
+#[test]
+#[ignore = "needs sheprd-acp built with integration-test on PATH"]
+fn recording_honors_fixture_name_and_leaves_saved_chats_alone() {
+    let dir = tempfile::tempdir().unwrap();
+    let store = dir.path().join("chats.json");
+    let saved = r#"{"chats":[{"id":"old","owner":"chat","agent":"codex","cwd":"/"}]}"#;
+    std::fs::write(&store, saved).unwrap();
+    let file = dir.path().join("sample.json");
+    let mut fixture =
+        json!({"name":"Studio 🌙", "tokens_per_second":0, "replies":{"Hello":"Hello!"}});
+    std::fs::write(&file, fixture.to_string()).unwrap();
+    let settings = json!({"starters":["chat"], "fixture":"sample.json", "store":store});
+    let (host, seen) = host(&settings.to_string(), dir.path());
+    let mut chats = Chats::default();
+    chats.start(&host).unwrap();
+    assert!(
+        published(&seen)["warning"]
+            .as_str()
+            .unwrap()
+            .contains("tokens_per_second")
+    );
+    chats.receive(&host, "chat", message(r#"{ "start": "Mockup" }"#));
+    assert_eq!(replies(&seen)[0]["ok"], false);
+    drop(chats);
+    let (host, seen) = self::host(&settings.to_string(), dir.path());
+    let mut chats = Chats::default();
+    fixture["tokens_per_second"] = json!(240);
+    std::fs::write(file, fixture.to_string()).unwrap();
+    chats.start(&host).unwrap();
+    assert_eq!(published(&seen)["default"], "claude");
+    assert_eq!(published(&seen)["chats"][0]["id"], "old");
+    chats.receive(&host, "chat", message(r#"{ "start": "Mockup" }"#));
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(25);
+    loop {
+        chats.tick(&host);
+        let chat = &published(&seen)["chats"][0];
+        if chat["view"]["status"] == "idle" {
+            assert_eq!(chat["view"]["agent"], "Studio 🌙");
+            break;
+        }
+        assert!(
+            chat["status"] != "failed" && std::time::Instant::now() < deadline,
+            "{chat}"
+        );
+        thread::sleep(std::time::Duration::from_millis(20));
+    }
+    let id = replies(&seen)[0]["chat"].clone();
+    let prompt = json!({"chat":id,"prompt":"Hello","context":"The app adds this frame."});
+    chats.receive(
+        &host,
+        "chat",
+        moonframe_providers::from_json(&prompt).unwrap(),
+    );
+    loop {
+        chats.tick(&host);
+        let view = &published(&seen)["chats"][0]["view"];
+        if view["status"] == "idle"
+            && view["rows"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|row| row["text"] == "Hello!")
+        {
+            break;
+        }
+        assert!(std::time::Instant::now() < deadline, "{view}");
+        thread::sleep(std::time::Duration::from_millis(20));
+    }
+    // Exercise quitting both an attached recording and one still launching.
+    chats.receive(&host, "chat", message(r#"{ "start": "Mockup" }"#));
+    drop(chats);
+    assert_eq!(std::fs::read_to_string(store).unwrap(), saved);
+}
+
+#[cfg(all(unix, feature = "chat-recording"))]
+#[test]
+fn fixture_and_real_agents_share_the_picker_and_real_launch_uses_its_own_arguments() {
+    use std::os::unix::fs::PermissionsExt as _;
+
+    let dir = tempfile::tempdir().unwrap();
+    let program = dir.path().join("chat-peer");
+    std::fs::write(
+        &program,
+        r#"#!/bin/sh
+case "$1" in
+    agents) echo codex ;;
+    mockup-serve) exit 0 ;;
+    *) printf '%s\n' "$@" >launch-arguments; exit 1 ;;
+esac
+"#,
+    )
+    .unwrap();
+    std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+    std::fs::write(dir.path().join("fixture.json"), "{}").unwrap();
+    let settings = json!({"starters":["chat"], "fixture":"fixture.json", "program":program,
+        "cwd":dir.path(), "store":dir.path().join("store.json"), "agent":"codex"});
+    let (host, seen) = host(&settings.to_string(), dir.path());
+    let mut chats = Chats::default();
+    chats.start(&host).unwrap();
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(8);
+    while published(&seen)["agents"] != json!(["codex", "Mockup"]) {
+        assert!(std::time::Instant::now() < deadline, "agent picker");
+        thread::sleep(std::time::Duration::from_millis(10));
+        chats.tick(&host);
+    }
+    chats.receive(&host, "chat", message(r#"{"start":"codex"}"#));
+    while published(&seen)["chats"][0]["status"] != "failed" {
+        assert!(
+            std::time::Instant::now() < deadline,
+            "test peer should exit"
+        );
+        thread::sleep(std::time::Duration::from_millis(10));
+        chats.tick(&host);
+    }
+    assert_eq!(
+        std::fs::read_to_string(dir.path().join("launch-arguments")).unwrap(),
+        format!(
+            "--headless\n--cwd\n{}\n--choose\ncodex\n",
+            dir.path().display()
+        )
+    );
+    let saved: Value =
+        serde_json::from_slice(&std::fs::read(dir.path().join("store.json")).unwrap()).unwrap();
+    assert_eq!(saved["chats"][0]["agent"], "codex");
+}
+
 #[cfg(unix)]
 #[test]
 fn only_a_live_chat_working_keeps_its_clock_ticking() {

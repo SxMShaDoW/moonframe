@@ -2741,6 +2741,8 @@ crates/moonframe-chat-view: `rows` (`user`, `answer`, `thought`, `tools`,
 `[settings] raw = true` adds the protocol's own `transcript` beside it
 (see crates/moonframe-chat/src/project.rs). The `agent-chat` component
 draws a view whole; `examples/switchyard` is the whole example.
+For native captures, the `chat-recording` test build accepts a Sheprd chat
+fixture in the provider settings and lists Mockup alongside installed agents. See `scripts/screencast/chat/README.md`.
 
 `app.speech` (speech, native, the `speech` feature, crates/moonframe-speech):
 dictation. Only `[settings] recorders` may listen, and a take obeys only the
