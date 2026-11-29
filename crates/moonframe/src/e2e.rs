@@ -7,7 +7,10 @@
 #![allow(clippy::expect_used, clippy::unwrap_used)]
 
 // keep-sorted start
+mod agent_chat;
 mod both_backends;
+mod chat_toolbar;
+mod composer_field;
 mod divider_keys;
 mod focus_keys;
 mod host_views;
@@ -15,19 +18,26 @@ mod input_caret;
 mod inspect_context;
 mod list_range;
 mod list_rows;
+mod list_scroll;
 mod markdown_scroll;
 mod markdown_tooltips;
+mod menu_checks;
 mod outside;
 mod overlay_letter_keys;
+mod overlay_scroll_to;
 mod page_text;
 mod paste;
 mod regressions;
 mod revision_timeline;
 mod scroll_end;
 mod scroll_sync;
+mod scroll_to_at;
+mod scroll_to_key;
+mod scrolled_children;
 mod secret_input;
 mod spinner;
 mod split_resize;
+mod stack_anchor;
 mod stack_measure;
 mod view_access;
 mod window_size;
@@ -66,7 +76,20 @@ end
 struct Window<'a> {
     cx: &'a mut VisualTestContext,
     app: Entity<MoonframeApp>,
+    _shutdown: TestAppShutdown,
     _folder: TempDir,
+}
+
+/// GPUI releases the context allocated by `add_window_view` in a test-app
+/// quit callback. Its test macro calls the headless platform's no-op quit.
+struct TestAppShutdown(TestAppContext);
+
+impl Drop for TestAppShutdown {
+    fn drop(&mut self) {
+        // Native workers can wake the executor as they close their channels.
+        self.0.executor().allow_parking();
+        self.0.quit();
+    }
 }
 
 /// An app folder holding `main`, with the real components and stylesheet.
@@ -89,6 +112,15 @@ fn open_in(cx: &mut TestAppContext, dir: TempDir) -> Window<'_> {
 
 /// A window on the app in `dir`, whose host app registers `views`.
 fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'_> {
+    open_with_natives(cx, dir, views, Natives::default())
+}
+
+fn open_with_natives(
+    cx: &mut TestAppContext,
+    dir: TempDir,
+    views: Registry,
+    natives: Natives,
+) -> Window<'_> {
     cx.update(|cx| {
         gpui_kit::init(cx);
         crate::actions::bind_keys(cx);
@@ -106,7 +138,7 @@ fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'
     cx.update(|cx| {
         Hub::install(
             &workspace,
-            Natives::default(),
+            natives,
             Launch {
                 view_diagnostics: None,
                 entries: Default::default(),
@@ -120,6 +152,7 @@ fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'
             cx,
         );
     });
+    let shutdown = TestAppShutdown(cx.clone());
     let mut app = None;
     let (_, cx) = cx.add_window_view(|window, cx| {
         let view =
@@ -131,10 +164,23 @@ fn open_with(cx: &mut TestAppContext, dir: TempDir, views: Registry) -> Window<'
     let mut window = Window {
         cx,
         app: app.unwrap(),
+        _shutdown: shutdown,
         _folder: dir,
     };
     window.settle();
     window
+}
+
+#[gpui_kit::test]
+fn dropping_the_test_window_runs_its_cleanup(cx: &mut TestAppContext) {
+    let stopped = std::rc::Rc::new(std::cell::Cell::new(false));
+    let seen = stopped.clone();
+    cx.on_quit(move || seen.set(true));
+    drop(open(
+        cx,
+        "return mod { view = function() return ui.text { 'test' } end }",
+    ));
+    assert!(stopped.get());
 }
 
 impl Window<'_> {

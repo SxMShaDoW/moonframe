@@ -1,0 +1,7 @@
+interval = 0.1
+kind     = "native"
+
+[settings]
+agent    = "Mockup"
+fixture  = "chat.json"
+starters = ["shell"]

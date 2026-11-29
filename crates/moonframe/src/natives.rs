@@ -22,12 +22,14 @@ pub(crate) fn natives() -> Natives {
         // The demo gallery's (examples/demo): it opens apps on this binary.
         #[cfg(feature = "studio")]
         ("demos", crate::demos::native),
+        ("diagrams", diagrams),
         ("docs", docs),
         ("git", git),
         ("github", github),
         ("gitlab", gitlab),
         ("history", history),
         ("library", library),
+        ("notes", notes),
         ("pi", pi),
         ("planner", planner),
         ("procs", procs),
@@ -35,6 +37,7 @@ pub(crate) fn natives() -> Natives {
         ("repo", repo),
         ("shell", shell),
         ("speech", speech),
+        ("terminals", terminals),
         ("usage", usage),
         // keep-sorted end
     ];
@@ -87,6 +90,11 @@ fn library() -> Box<dyn Native> {
     moonframe_documents::native()
 }
 
+#[cfg(feature = "notes")]
+fn notes() -> Box<dyn Native> {
+    moonframe_notes::native()
+}
+
 #[cfg(feature = "pi")]
 fn pi() -> Box<dyn Native> {
     moonframe_pi::pi()
@@ -122,6 +130,11 @@ fn speech() -> Box<dyn Native> {
     moonframe_speech::native()
 }
 
+#[cfg(feature = "terminals")]
+fn terminals() -> Box<dyn Native> {
+    moonframe_terminals::native()
+}
+
 #[cfg(feature = "usage")]
 fn usage() -> Box<dyn Native> {
     moonframe_usage::native()
@@ -139,6 +152,16 @@ fn chat() -> Box<dyn Native> {
 
 #[cfg(not(feature = "shell"))]
 fn shell() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
+#[cfg(feature = "diagram")]
+fn diagrams() -> Box<dyn Native> {
+    moonframe_diagrams::native()
+}
+
+#[cfg(not(feature = "diagram"))]
+fn diagrams() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 
@@ -172,6 +195,11 @@ fn library() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 
+#[cfg(not(feature = "notes"))]
+fn notes() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
 #[cfg(not(feature = "pi"))]
 fn pi() -> Box<dyn Native> {
     Box::new(LeftOut)
@@ -202,6 +230,11 @@ fn speech() -> Box<dyn Native> {
     Box::new(LeftOut)
 }
 
+#[cfg(not(feature = "terminals"))]
+fn terminals() -> Box<dyn Native> {
+    Box::new(LeftOut)
+}
+
 #[cfg(not(feature = "usage"))]
 fn usage() -> Box<dyn Native> {
     Box::new(LeftOut)
@@ -213,10 +246,12 @@ fn usage() -> Box<dyn Native> {
     all(
         feature = "acp",
         feature = "chat",
+        feature = "diagram",
         feature = "docs",
         feature = "documents",
         feature = "forge",
         feature = "git",
+        feature = "notes",
         feature = "pi",
         feature = "planner",
         feature = "procs",
@@ -224,6 +259,7 @@ fn usage() -> Box<dyn Native> {
         feature = "transcripts",
         feature = "shell",
         feature = "speech",
+        feature = "terminals",
         feature = "usage"
     ),
     allow(dead_code)
@@ -275,8 +311,22 @@ mod tests {
     fn every_built_in_native_is_registered() {
         let natives = natives();
         for name in [
-            "acp", "chat", "docs", "git", "github", "gitlab", "library", "pi", "procs", "projects",
-            "repo", "shell", "usage",
+            "acp",
+            "chat",
+            "diagrams",
+            "docs",
+            "git",
+            "github",
+            "gitlab",
+            "library",
+            "notes",
+            "pi",
+            "procs",
+            "projects",
+            "repo",
+            "shell",
+            "terminals",
+            "usage",
         ] {
             assert!(natives.contains_key(name), "{name}");
         }

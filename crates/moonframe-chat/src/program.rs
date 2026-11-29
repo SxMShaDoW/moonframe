@@ -1,4 +1,4 @@
-//! The `herdr-acp` program: finding it, starting a chat in it with no view
+//! Sheprd's chat program (`sheprd-acp`, once `herdr-acp`): finding it, starting a chat in it with no view
 //! of its own, finding where that chat listens, and ending it.
 //!
 //! Herdr learns a chat's endpoint from the pane it runs in; a chat started
@@ -19,31 +19,68 @@ use {
     },
 };
 
-/// The program's file name.
-const PROGRAM: &str = "herdr-acp";
+/// The program's file names, newest first: Sheprd still bundles it under
+/// its old name too, and older installs have only that.
+const PROGRAMS: &[&str] = &["sheprd-acp", "herdr-acp"];
 /// How long a new chat may take to start listening.
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(20);
 
-/// Where `herdr-acp` is: the setting, then the search path, then inside an
-/// installed Herdr.
-pub(crate) fn find(setting: Option<&Path>, path: &OsStr, home: Option<&Path>) -> Option<PathBuf> {
-    if let Some(setting) = setting {
-        return setting.is_file().then(|| setting.to_path_buf());
-    }
-    if let Some(found) = moonframe_providers::program::find(PROGRAM, path) {
-        return Some(found);
-    }
-    let bundled = Path::new("Applications/Herdr.app/Contents/MacOS").join(PROGRAM);
-    [
-        Some(Path::new("/").join(&bundled)),
-        home.map(|home| home.join(&bundled)),
-    ]
-    .into_iter()
-    .flatten()
-    .find(|candidate| candidate.is_file())
+/// The apps that bundle the program, in the order they are tried.
+const BUNDLES: &[&str] = &[
+    "Applications/Sheprd.app/Contents/MacOS",
+    "Applications/Herdr.app/Contents/MacOS",
+];
+
+/// Where an installed app keeps the program: in `/Applications`, then in
+/// the user's own `~/Applications`, each app's newest name first.
+pub(crate) fn bundled(home: Option<&Path>) -> Vec<PathBuf> {
+    let roots = [Some(Path::new("/")), home];
+    roots
+        .into_iter()
+        .flatten()
+        .flat_map(|root| {
+            BUNDLES.iter().flat_map(move |bundle| {
+                PROGRAMS
+                    .iter()
+                    .map(move |program| root.join(bundle).join(program))
+            })
+        })
+        .collect()
 }
 
-/// The agents installed here, as `herdr-acp agents` names them.
+/// Where the program was found, and a `program` setting that named no file
+/// and so was passed over for the search.
+#[derive(Debug, Default, PartialEq, Eq)]
+pub(crate) struct Found {
+    pub(crate) program: Option<PathBuf>,
+    pub(crate) missing: Option<PathBuf>,
+}
+
+/// Where the program is: the setting when it names a file, else the search
+/// path, then inside an installed app (`bundled`).
+pub(crate) fn find(setting: Option<&Path>, path: &OsStr, bundled: &[PathBuf]) -> Found {
+    if let Some(setting) = setting.filter(|setting| setting.is_file()) {
+        return Found {
+            program: Some(setting.to_path_buf()),
+            missing: None,
+        };
+    }
+    let on_path = PROGRAMS
+        .iter()
+        .find_map(|program| moonframe_providers::program::find(program, path));
+    let program = on_path.or_else(|| {
+        bundled
+            .iter()
+            .find(|candidate| candidate.is_file())
+            .cloned()
+    });
+    Found {
+        program,
+        missing: setting.map(Path::to_path_buf),
+    }
+}
+
+/// The agents installed here, as the program's `agents` names them.
 pub(crate) fn agents(program: &Path, path: &OsStr) -> Vec<String> {
     let output = Command::new(program)
         .arg("agents")
@@ -65,9 +102,12 @@ pub(crate) fn agents(program: &Path, path: &OsStr) -> Vec<String> {
 /// What starts one chat.
 pub(crate) struct Spawn<'a> {
     pub program: &'a Path,
+    pub fixture: Option<&'a Path>,
     pub agent: &'a str,
     pub cwd: &'a Path,
-    /// The agent's session to continue.
+    /// The agent's session to continue; a new conversation instead lets
+    /// the user switch to another installed agent (`--choose`), which the
+    /// program refuses for a continued one.
     pub load: Option<&'a str>,
     pub path: &'a OsStr,
     /// Where the program's errors go.
@@ -77,18 +117,29 @@ pub(crate) struct Spawn<'a> {
 /// Starts the chat program with no view, in a process group of its own so
 /// it outlives the app (the next launch attaches again) and ends whole.
 /// Answers its process id and the endpoint it listens on.
-pub(crate) fn spawn(spawn: &Spawn<'_>) -> Result<(u32, EndpointId), String> {
+pub(crate) fn spawn(
+    spawn: &Spawn<'_>,
+    cancelled: impl Fn() -> bool,
+) -> Result<(u32, EndpointId), String> {
     let folder = herdr_chat_protocol::endpoint_dir()
         .ok_or_else(|| "herdr's endpoint folder is unknown here".to_owned())?;
     let mut command = Command::new(spawn.program);
-    command.arg("--headless").arg("--cwd").arg(spawn.cwd);
-    if let Some(session) = spawn.load {
-        command.arg("--load").arg(session);
+    if let Some(path) = spawn.fixture {
+        command.args(["mockup", "--headless"]).arg(path);
+    } else {
+        command.arg("--headless").arg("--cwd").arg(spawn.cwd);
+        match spawn.load {
+            Some(session) => command.arg("--load").arg(session),
+            None => command.arg("--choose"),
+        };
+        command.arg(spawn.agent);
     }
     command
-        .arg(spawn.agent)
         .current_dir(spawn.cwd)
         .env("PATH", spawn.path)
+        // A new chat needs its own listening socket, including when Moonframe
+        // was launched from inside another Sheprd chat.
+        .env_remove(herdr_chat_protocol::ENDPOINT_ENV)
         // Not a Herdr pane, even when the app runs in one.
         .env_remove("HERDR_PANE_ID")
         .env_remove("HERDR_SOCKET_PATH")
@@ -109,6 +160,11 @@ pub(crate) fn spawn(spawn: &Spawn<'_>) -> Result<(u32, EndpointId), String> {
     let pid = child.id();
     let started = Instant::now();
     loop {
+        if cancelled() {
+            end(pid);
+            let _ = child.wait();
+            return Err("the recording ended".into());
+        }
         if let Some(endpoint) = endpoint::listening(pid, &folder) {
             // Reap it whenever it ends; it is not waited on otherwise.
             let _ = thread::Builder::new()
@@ -117,13 +173,15 @@ pub(crate) fn spawn(spawn: &Spawn<'_>) -> Result<(u32, EndpointId), String> {
             return Ok((pid, endpoint));
         }
         if let Ok(Some(status)) = child.try_wait() {
-            return Err(format!("herdr-acp ended before it listened ({status})"));
+            return Err(format!(
+                "the chat program ended before it listened ({status})"
+            ));
         }
         if started.elapsed() > LISTEN_TIMEOUT {
             end(pid);
             let _ = child.wait();
             return Err(
-                "could not find herdr-acp's listening socket (needs /proc on Linux or lsof)"
+                "could not find the chat program's listening socket (needs /proc on Linux or lsof)"
                     .to_owned(),
             );
         }
