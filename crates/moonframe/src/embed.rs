@@ -71,7 +71,7 @@ macro_rules! define_toolbox {
             $feature:tt => $list:ident: [$($pattern:tt),* $(,)?]
         ),* $(,)?
     ) => {
-        #[cfg(test)]
+        #[cfg(all(test, not(feature = "sealed")))]
         $(
             const $list: &[&str] = &[$($pattern),*];
         )*
