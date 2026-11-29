@@ -61,6 +61,7 @@ impl Frame {
 /// Where a window of `size` goes in `corner` of a screen's `visible`
 /// frame: [`MARGIN`] in from its edges, and no bigger than fits there, so
 /// one moved from a larger screen keeps its controls on this one.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
 pub(crate) fn placed(visible: Frame, (width, height): (f64, f64), corner: ScreenCorner) -> Frame {
     let margin = f64::from(MARGIN);
     let width = width.min(visible.width - 2. * margin).max(1.);
@@ -109,12 +110,14 @@ impl Sample {
 /// count moves from what it was while the button was up.
 #[derive(Default)]
 pub(crate) struct Pointer {
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     idle: Option<isize>,
 }
 
 impl Pointer {
     /// Whether, with the button `pressed` and the drag pasteboard at
     /// `count`, something is being dragged.
+    #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
     pub(crate) fn dragging(&mut self, pressed: bool, count: isize) -> bool {
         if !pressed {
             self.idle = Some(count);
