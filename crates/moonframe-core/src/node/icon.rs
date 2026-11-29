@@ -72,6 +72,7 @@ fn app_icon(rest: &str) -> bool {
 /// The icons the app bundles, sorted: gpui-kit's Lucide set, and the app's
 /// own in `assets/icons` (more of Lucide, and `agent-*` and `brand-*` logos).
 pub const ICONS: &[&str] = &[
+    // keep-sorted start
     "a-large-small",
     "activity",
     "agent-amp",
@@ -180,6 +181,7 @@ pub const ICONS: &[&str] = &[
     "folder-closed",
     "folder-git-2",
     "folder-open",
+    "forward",
     "frame",
     "funnel",
     "gallery-vertical-end",
@@ -198,6 +200,7 @@ pub const ICONS: &[&str] = &[
     "hard-drive",
     "hash",
     "heading",
+    "headphone-off",
     "headphones",
     "heart",
     "heart-off",
@@ -235,6 +238,7 @@ pub const ICONS: &[&str] = &[
     "message-square",
     "messages-square",
     "mic",
+    "mic-off",
     "minimize",
     "minimize-2",
     "minus",
@@ -255,6 +259,8 @@ pub const ICONS: &[&str] = &[
     "paperclip",
     "pause",
     "pencil",
+    "phone",
+    "phone-off",
     "pin",
     "pin-off",
     "pipette",
@@ -276,6 +282,7 @@ pub const ICONS: &[&str] = &[
     "rotate-cw",
     "rows-2",
     "scan",
+    "screen-share",
     "search",
     "send",
     "server",
@@ -284,6 +291,7 @@ pub const ICONS: &[&str] = &[
     "share",
     "shield",
     "sliders-horizontal",
+    "smile",
     "smile-plus",
     "sort-ascending",
     "sort-descending",
@@ -321,6 +329,10 @@ pub const ICONS: &[&str] = &[
     "user",
     "user-plus",
     "users",
+    "video",
+    "video-off",
+    "volume-2",
+    "volume-x",
     "wand-sparkles",
     "wifi",
     "wifi-off",
@@ -332,4 +344,5 @@ pub const ICONS: &[&str] = &[
     "zap",
     "zoom-in",
     "zoom-out",
+    // keep-sorted end
 ];
