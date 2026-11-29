@@ -128,7 +128,10 @@ impl Diagrams {
         before: &mut HashMap<PathBuf, (SystemTime, u64, Value)>,
     ) -> Vec<Value> {
         let mut out = Vec::new();
-        for name in folder.names(MOST_FILES) {
+        // Only diagrams count against the limit: not locks, writes under
+        // way or anything else beside them.
+        let diagram = |name: &std::ffi::OsStr| language(Path::new(name)).is_some();
+        for name in folder.names(diagram, MOST_FILES) {
             let file = folder.path().join(&name);
             let Some(language) = language(&file) else {
                 continue;
@@ -416,6 +419,28 @@ mod tests {
             Data::map([("close", Data::String("agent/flow.json".into()))]),
         );
         assert!(!store::path(dir.path(), "flow").exists());
+    }
+
+    #[test]
+    fn only_diagrams_count_against_the_files_read() {
+        let dir = tempfile::tempdir().unwrap();
+        for i in 0..MOST_FILES + 10 {
+            std::fs::write(dir.path().join(format!(".old{i}.json.1.partial")), "").unwrap();
+            std::fs::write(dir.path().join(format!("notes{i}.txt")), "").unwrap();
+        }
+        std::fs::write(dir.path().join("live.mmd"), "graph TD; a-->b").unwrap();
+        let mut provider = Diagrams::default();
+        let folder = Folder::open(dir.path()).unwrap();
+        let found = provider.scan(&folder, From::Agent, &mut HashMap::new());
+        assert_eq!(found.len(), 1, "{found:?}");
+        assert_eq!(found[0]["id"], "live");
+        // However the folder lists them, the others are passed over.
+        let names = folder.names(|n| language(Path::new(n)).is_some(), 1);
+        assert_eq!(names, ["live.mmd"]);
+        // Locks are kept in one folder of their own, not beside diagrams.
+        store::locked(dir.path(), "live", || ()).unwrap();
+        assert!(dir.path().join(".locks").join("live.lock").exists());
+        assert!(!dir.path().join(".live.lock").exists());
     }
 
     #[test]
