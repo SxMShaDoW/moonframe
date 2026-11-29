@@ -9,6 +9,7 @@ use crate::{Command, Data, Error};
 
 // keep-sorted start
 mod awake;
+mod corner;
 mod devtools;
 mod dock;
 mod edit;
@@ -26,6 +27,7 @@ mod window;
 
 pub use {
     awake::Awake,
+    corner::{CornerAt, CornerRequest},
     devtools::{Devtools, DevtoolsPlace, MAX_SOURCE},
     dock::Dock,
     edit::{Edit, EditChange, Splice},
@@ -107,6 +109,9 @@ pub enum Request {
     /// `app:hotkey`: a system-wide shortcut for the mod, or giving one
     /// back; `app.hotkeys` says which are claimed.
     Hotkey(Hotkey),
+    /// `app:corner`: a screen corner that opens one of the app's mod
+    /// windows when the pointer rests there or a drag reaches it.
+    Corner(CornerRequest),
     /// `app:pdf`: a page rendered to a PDF file under the app's cache or
     /// state; the file's path (or why not) goes back to the mod.
     Pdf(Pdf),
@@ -197,6 +202,7 @@ impl Request {
             "share" => share::share(msg).map(Self::Share),
             "status-item" => status_item::status_item(msg).map(Self::StatusItem),
             "hotkey" => hotkey::hotkey(msg).map(Self::Hotkey),
+            "corner" => corner::corner(msg).map(Self::Corner),
             "pdf" => pdf::pdf(msg).map(Self::Pdf),
             "text" => text::text(msg).map(Self::Text),
             _ => Err(Error::new(format!(
@@ -231,6 +237,7 @@ pub const NAMES: &[&str] = &[
     "share",
     "status-item",
     "hotkey",
+    "corner",
     "pdf",
     "text",
 ];

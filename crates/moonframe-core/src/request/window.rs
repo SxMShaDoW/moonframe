@@ -94,6 +94,7 @@ pub(super) fn window(msg: &Data) -> Result<WindowRequest, Error> {
     let place = (display.is_some() || fullscreen.is_some()).then_some(WindowPlace {
         display,
         fullscreen: fullscreen.unwrap_or(false),
+        corner: None,
     });
     match (fields.get("open"), fields.get("close")) {
         (Some(open), None) => Ok(WindowRequest::Open {

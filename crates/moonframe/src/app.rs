@@ -48,6 +48,7 @@ use {crate::terminal::Terminals, listeners::wake_on_output};
 // keep-sorted start
 mod acting;
 mod appearance;
+mod corners;
 mod devtools;
 mod dialogs;
 mod entries;
@@ -887,6 +888,7 @@ impl MoonframeApp {
             Request::Share(request) => self.share_request(from, request, window, cx),
             Request::StatusItem(request) => self.status_item_request(from, request, cx),
             Request::Hotkey(request) => self.hotkey_request(from, request, cx),
+            Request::Corner(request) => self.corner_request(from, request, cx),
             Request::Pdf(request) => self.pdf_request(from, request, cx),
             Request::Text(request) => self.text_request(from, request, cx),
             Request::Open(url) => {
