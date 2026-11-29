@@ -22,11 +22,73 @@ fn the_program_s_own_help_says_whether_it_takes_mcp_servers() {
         std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         path
     };
+    let path = OsStr::new("/usr/bin:/bin");
     let newer = script("newer", "printf 'Options:\\n  --mcp-server JSON\\n'");
     let older = script("older", "printf 'Options:\\n  --name NAME\\n'");
     let failing = script("failing", "printf '  --mcp-server JSON\\n'; exit 2");
-    assert!(takes_mcp_servers(&newer));
-    assert!(!takes_mcp_servers(&older));
-    assert!(!takes_mcp_servers(&failing));
-    assert!(!takes_mcp_servers(&dir.path().join("missing")));
+    assert!(takes_mcp_servers(&newer, path));
+    assert!(!takes_mcp_servers(&older, path));
+    assert!(!takes_mcp_servers(&failing, path));
+    assert!(!takes_mcp_servers(&dir.path().join("missing"), path));
+}
+
+#[cfg(unix)]
+#[test]
+fn help_check_uses_the_provided_path() {
+    use std::{ffi::OsString, os::unix::fs::PermissionsExt};
+    let dir = tempfile::tempdir().unwrap();
+    let bin = dir.path().join("bin");
+    std::fs::create_dir(&bin).unwrap();
+    let write_exec = |path: &Path, body: &str| {
+        std::fs::write(path, format!("#!/bin/sh\n{body}\n")).unwrap();
+        std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o755)).unwrap();
+    };
+    write_exec(
+        &bin.join("custom-help-helper"),
+        "printf 'Options:\\n  --mcp-server JSON\\n'",
+    );
+    let wrapper = dir.path().join("wrapper");
+    write_exec(&wrapper, "custom-help-helper");
+
+    let base_path = OsStr::new("/usr/bin:/bin");
+    assert!(!takes_mcp_servers(&wrapper, base_path));
+
+    let mut expanded = OsString::from(bin.as_os_str());
+    expanded.push(":/usr/bin:/bin");
+    assert!(takes_mcp_servers(&wrapper, &expanded));
+}
+
+#[cfg(unix)]
+#[test]
+fn help_check_bounds_a_stalling_program_and_reaps_it() {
+    use {
+        rustix::process::{Pid, test_kill_process},
+        std::os::unix::fs::PermissionsExt,
+    };
+    let dir = tempfile::tempdir().unwrap();
+    let stalling = dir.path().join("stalling");
+    let pid_file = dir.path().join("stalling.pid");
+    std::fs::write(
+        &stalling,
+        "#!/bin/sh\nprintf '%d\\n' \"$$\" > \"$0.pid\"\nsleep 60\n",
+    )
+    .unwrap();
+    std::fs::set_permissions(&stalling, std::fs::Permissions::from_mode(0o755)).unwrap();
+
+    let started = Instant::now();
+    let result = takes_mcp_servers_within(
+        &stalling,
+        OsStr::new("/usr/bin:/bin"),
+        Duration::from_millis(250),
+    );
+    assert!(!result);
+    assert!(started.elapsed() < Duration::from_secs(5));
+
+    let raw: i32 = std::fs::read_to_string(&pid_file)
+        .unwrap()
+        .trim()
+        .parse()
+        .unwrap();
+    let pid = Pid::from_raw(raw).unwrap();
+    assert!(test_kill_process(pid).is_err());
 }
