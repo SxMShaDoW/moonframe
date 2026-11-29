@@ -13,6 +13,8 @@ use {
 mod agent_chat;
 mod app_icons;
 mod chat_nav;
+mod chat_people;
+mod chat_primitives;
 mod check_data;
 mod checks;
 mod components;
