@@ -870,8 +870,9 @@ call_stage {
 				shrink = false,
 				ui.row {
 					class = "call-stage-dock",
-					hug = true,
 					align = "center",
+					justify = "center",
+					wrap = true,
 					table.unpack(dock_items),
 				},
 			}

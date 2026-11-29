@@ -369,6 +369,19 @@ return mod {
     assert_eq!(count_class(&workspace, "call-stage-tile"), 4);
     assert_eq!(count_class(&workspace, "call-stage-tile-speaking"), 1);
     assert!(has_class(&workspace, "call-stage-leave"));
+    let mut dock_wraps = false;
+    walk(tree(&workspace), &mut |node| {
+        if let Node::Stack(stack) = node
+            && stack
+                .look
+                .class
+                .iter()
+                .any(|class| class == "call-stage-dock")
+        {
+            dock_wraps = stack.wrap;
+        }
+    });
+    assert!(dock_wraps, "call-stage-dock should wrap in narrow panes");
 
     workspace.send("voice", "voice", Data::from("spotlight"));
     assert_eq!(count_class(&workspace, "call-stage-tile-spotlight"), 1);
