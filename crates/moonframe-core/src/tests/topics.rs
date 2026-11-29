@@ -352,3 +352,27 @@ fn an_instance_drawn_by_a_module_in_another_window_hears_that_one() {
     workspace.set_mod_window("away", Some(inactive));
     assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
 }
+
+#[test]
+fn an_instance_moved_by_a_redraw_alone_hears_its_new_window() {
+    // Dark moves the instance from `away`'s own window to `home`'s, the
+    // main one: no message runs, the views are only drawn again.
+    let away = r#"return mod { view = function(_, app)
+  if app.dark then return ui.text("") end
+  return ui.mount { "looks", id = "one" }
+end }"#;
+    let home = r#"return mod { view = function(_, app)
+  if app.dark then return ui.mount { "looks", id = "one" } end
+  return ui.text("")
+end }"#;
+    let dir = app(&[("away", away), ("home", home), ("looks", LOOKS)]);
+    let mut workspace = Workspace::open(dir.path(), false);
+    workspace.set_dark(false);
+    let inactive = crate::WindowState {
+        active: false,
+        ..crate::WindowState::default()
+    };
+    workspace.set_mod_window("away", Some(inactive));
+    workspace.set_dark(true);
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
+}

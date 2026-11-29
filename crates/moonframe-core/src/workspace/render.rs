@@ -19,6 +19,18 @@ impl Workspace {
     /// Draws everything, hands each module loaded since the last time the
     /// current value of the topics it hears (so one that joins late starts
     /// in step), draws again if that changed anything, and saves state.
+    /// Draws the views again, as [`Workspace::settle`] does without running
+    /// what modules sent: only telling an instance now drawn in another
+    /// window (`app/window`), and settling after that.
+    pub(super) fn redraw(&mut self) {
+        self.render();
+        let moved: VecDeque<_> = self.rehomed().into();
+        if !moved.is_empty() {
+            self.process(moved);
+            self.settle();
+        }
+    }
+
     pub(super) fn settle(&mut self) {
         // Each round can mount instances, which then hear their topics.
         for _ in 0..4 {

@@ -483,7 +483,7 @@ impl Workspace {
             Some(problem) => self.host_problems.insert(key.to_owned(), problem),
             None => self.host_problems.remove(key),
         };
-        self.render();
+        self.redraw();
     }
 
     /// The providers something here wants running: those whose
@@ -561,13 +561,13 @@ impl Workspace {
         let appearance = (mode, fields);
         if self.appearance != appearance {
             self.appearance = appearance;
-            self.render();
+            self.redraw();
         }
     }
 
     pub fn set_dark(&mut self, dark: bool) {
         self.dark = dark;
-        self.render();
+        self.redraw();
     }
 
     /// The menus the shell adds to the menu bar.
