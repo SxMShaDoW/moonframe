@@ -12,11 +12,17 @@ use {
 const COMPONENT: &str = include_str!("../../../../app/components/qr-code.luau");
 
 /// The codes `calls` draw (each a `qr_code { ... }` argument list), one
-/// module per pixel.
+/// module per pixel unless a call gives its own `size`.
 fn drawn(calls: &[String]) -> Vec<Stack> {
     let codes: Vec<String> = calls
         .iter()
-        .map(|call| format!("qr_code {{ size = 1, {call} }}"))
+        .map(|call| {
+            if call.contains("size =") {
+                format!("qr_code {{ {call} }}")
+            } else {
+                format!("qr_code {{ size = 1, {call} }}")
+            }
+        })
         .collect();
     let source = format!(
         "local qr_code = use \"qr-code\"\nreturn mod {{ view = function()\n  return ui.column {{ \
@@ -198,4 +204,27 @@ fn texts(node: &Node) -> Vec<String> {
         Node::Stack(stack) => stack.children.iter().flat_map(texts).collect(),
         _ => Vec::new(),
     }
+}
+
+#[test]
+fn qr_code_drawn_again_from_its_cache_is_the_same_code() {
+    let link = "https://moonframe.dev";
+    // The same code twice in one view, the second from the cache, and once
+    // more at another size, which is drawn anew.
+    let codes = drawn(&[
+        format!("text = \"{link}\""),
+        format!("text = \"{link}\""),
+        format!("text = \"{link}\", size = 250"),
+    ]);
+    let first = modules(&codes[0]);
+    assert_eq!(first, expected(link, 2, EcLevel::M, None));
+    assert_eq!(modules(&codes[1]), first);
+    // `drawn` asks for one pixel a module; 250 pixels make it 7.
+    let Node::Stack(row) = &codes[2].children[0] else {
+        panic!("a row")
+    };
+    let Node::Stack(run) = &row.children[0] else {
+        panic!("a run")
+    };
+    assert_eq!(run.frame.height, Some(7.0));
 }

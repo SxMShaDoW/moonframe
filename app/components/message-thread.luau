@@ -26,6 +26,28 @@ type Props = {
 	to: string?,
 }
 
+-- A key for the element of `id` among its siblings: the id itself when it
+-- is plain and short enough for one (letters, digits, - and _, up to 64
+-- with the prefix), else a hash of it. `seen` drops a second element with
+-- the same key, which would make the two swap their state.
+local function key_for(prefix: string, id: string, seen: { [string]: boolean }): string?
+	local key: string
+	if #id <= 62 - #prefix and string.match(id, "^[%w_-]+$") then
+		key = `{prefix}-{id}`
+	else
+		local value = 5381
+		for index = 1, #id do
+			value = (value * 33 + string.byte(id, index)) % 4294967296
+		end
+		key = string.format("%s_%08x", prefix, value)
+	end
+	if seen[key] then
+		return nil
+	end
+	seen[key] = true
+	return key
+end
+
 local STATES: { [string]: { icon: string, label: string } } = {
 	pending = { icon = "clock", label = "Pending" },
 	sent = { icon = "check", label = "Sent" },
@@ -88,7 +110,7 @@ local function meta(props: Props, message: Message, mine: boolean): Element?
 	}
 end
 
-local function bubble(props: Props, message: Message, first: boolean, last: boolean): Element
+local function bubble(props: Props, message: Message, first: boolean, last: boolean, key: string?): Element
 	local mine = message.mine == true
 	local side = if mine then "message-thread-mine" else "message-thread-theirs"
 	-- Where it sits in its group: corners that meet a neighbour are tighter.
@@ -108,7 +130,7 @@ local function bubble(props: Props, message: Message, first: boolean, last: bool
 	-- others share the one under their group.
 	local own = message.state == "pending" or message.state == "failed"
 	return ui.column {
-		key = message.id,
+		key = key,
 		class = "message-thread-message",
 		shrink = false,
 		ui.row {
@@ -200,12 +222,13 @@ ui.column { scroll = true, follow = true, grow = true,
 			}
 		end
 		local children: { Element } = {}
+		local seen: { [string]: boolean } = {}
 		for index, message in messages do
 			local before, after = messages[index - 1], messages[index + 1]
 			local new_day = message.day ~= nil and (before == nil or before.day ~= message.day)
 			if new_day then
 				table.insert(children, ui.row {
-					key = "day-" .. message.id,
+					key = key_for("day", message.id, seen),
 					class = "message-thread-day",
 					shrink = false,
 					align = "center",
@@ -218,9 +241,9 @@ ui.column { scroll = true, follow = true, grow = true,
 			local first = new_day or before == nil or (before.mine == true) ~= mine
 			local last = after == nil or (after.mine == true) ~= mine or (after.day ~= nil and after.day ~= message.day)
 			if first and not new_day and before ~= nil then
-				table.insert(children, ui.row { key = "gap-" .. message.id, height = 8, shrink = false })
+				table.insert(children, ui.row { key = key_for("gap", message.id, seen), height = 8, shrink = false })
 			end
-			table.insert(children, bubble(props, message, first, last))
+			table.insert(children, bubble(props, message, first, last, key_for("m", message.id, seen)))
 		end
 		return ui.column { class = "message-thread", shrink = false, table.unpack(children) }
 	end,

@@ -28,7 +28,29 @@ type Props = {
 	to: string?,
 }
 
-local function row(props: Props, item: Conversation): Element
+-- A key for the element of `id` among its siblings: the id itself when it
+-- is plain and short enough for one (letters, digits, - and _, up to 64
+-- with the prefix), else a hash of it. `seen` drops a second element with
+-- the same key, which would make the two swap their state.
+local function key_for(prefix: string, id: string, seen: { [string]: boolean }): string?
+	local key: string
+	if #id <= 62 - #prefix and string.match(id, "^[%w_-]+$") then
+		key = `{prefix}-{id}`
+	else
+		local value = 5381
+		for index = 1, #id do
+			value = (value * 33 + string.byte(id, index)) % 4294967296
+		end
+		key = string.format("%s_%08x", prefix, value)
+	end
+	if seen[key] then
+		return nil
+	end
+	seen[key] = true
+	return key
+end
+
+local function row(props: Props, item: Conversation, key: string?): Element
 	local unread = (item.unread or 0) > 0
 	local selected = props.selected == item.id
 	local preview = item.preview
@@ -38,7 +60,7 @@ local function row(props: Props, item: Conversation): Element
 		preview = "You: " .. preview
 	end
 	return ui.row {
-		key = item.id,
+		key = key,
 		class = "conversation-list-row",
 		align = "center",
 		selected = selected,
@@ -147,8 +169,9 @@ ui.column { scroll = true, grow = true,
 			}
 		end
 		local rows: { Element } = {}
+		local seen: { [string]: boolean } = {}
 		for _, item in conversations do
-			table.insert(rows, row(props, item))
+			table.insert(rows, row(props, item, key_for("c", item.id, seen)))
 		end
 		return ui.column { class = "conversation-list", table.unpack(rows) }
 	end,

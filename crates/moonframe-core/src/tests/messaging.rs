@@ -96,7 +96,7 @@ fn conversation_list_rows_show_presence_unread_and_open_on_a_click() {
     let drawn = view(CONVERSATIONS);
     let rows = find(&drawn, "conversation-list-row");
     let keys: Vec<_> = rows.iter().map(|row| row.key.as_deref()).collect();
-    assert_eq!(keys, [Some("ana"), Some("kenji")]);
+    assert_eq!(keys, [Some("c-ana"), Some("c-kenji")]);
     assert_eq!(rows.iter().map(|row| row.selected).collect::<Vec<_>>(), [
         false, true
     ]);
@@ -286,4 +286,37 @@ fn invite_card_counts_down_and_offers_a_new_link_once_expired() {
         "no link to copy once expired"
     );
     assert!(find(&expired, "qr-code").is_empty());
+}
+
+#[test]
+fn any_app_id_draws_its_row_with_a_key_of_its_own() {
+    let long = "x".repeat(64);
+    let list = view(&format!(
+        r#"(use "conversation-list") {{ conversations = {{
+        {{ id = "ana@example.com", name = "Ana" }},
+        {{ id = "{long}", name = "Kenji" }},
+        {{ id = "ana@example.com", name = "Ana again" }},
+        {{ id = "lea", name = "Léa" }},
+    }} }}"#
+    ));
+    let keys: Vec<_> = find(&list, "conversation-list-row")
+        .iter()
+        .map(|row| row.key.clone())
+        .collect();
+    assert_eq!(keys.len(), 4, "every id draws a row");
+    assert_eq!(keys[3].as_deref(), Some("c-lea"));
+    // An address and a long id get a hash; a repeated id draws unkeyed.
+    assert!(keys[0].as_deref().is_some_and(|key| key.starts_with("c_")));
+    assert!(keys[1].as_deref().is_some_and(|key| key.starts_with("c_")));
+    assert_ne!(keys[0], keys[1]);
+    assert_eq!(keys[2], None);
+
+    let thread = view(&format!(
+        r#"(use "message-thread") {{ messages = {{
+        {{ id = "{long}", day = "Today", text = "Hi" }},
+        {{ id = "<a@b>", day = "Today", text = "Hello", mine = true }},
+    }} }}"#
+    ));
+    let words = texts(&thread);
+    assert!(words.contains(&"Hi".to_owned()) && words.contains(&"Hello".to_owned()));
 }

@@ -409,6 +409,59 @@ local function encode(text: string, level: string, mask: number?): (Grid?, numbe
 	return best, size
 end
 
+-- The rows of runs for a code, and the pixels of a module; nil when the
+-- text does not fit.
+type Drawn = { rows: { any }, cell: number }
+
+local function draw(text: string, level: string, mask: number?, side: number): Drawn?
+	local modules, size = encode(text, level, mask)
+	if not modules then
+		return nil
+	end
+	local cell = math.max(1, side // (size + 8))
+	local rows: { any } = {}
+	for y = 0, size - 1 do
+		local row = modules[y]
+		local runs: { any } = {}
+		local start = 0
+		for x = 1, size do
+			if x == size or row[x] ~= row[start] then
+				table.insert(runs, ui.row {
+					width = (x - start) * cell,
+					height = cell,
+					shrink = false,
+					class = if row[start] then "qr-code-dark" else nil,
+				})
+				start = x
+			end
+		end
+		table.insert(rows, ui.row { gap = "none", shrink = false, table.unpack(runs) })
+	end
+	return { rows = rows, cell = cell }
+end
+
+-- Codes drawn lately, by text, level, mask and size: a view that redraws
+-- each second (an invite's countdown) encodes its code once. A few codes
+-- show at a time, so the cache starts over once it holds 16.
+local CACHE_SIZE = 16
+local cache: { [string]: Drawn | false } = {}
+local cached_count = 0
+
+local function cached(key: string, make: () -> Drawn?): Drawn?
+	local hit = cache[key]
+	if hit ~= nil then
+		return hit or nil
+	end
+	if cached_count >= CACHE_SIZE then
+		table.clear(cache)
+		cached_count = 0
+	end
+	local drawn = make()
+	cache[key] = drawn or false
+	cached_count += 1
+	return drawn
+end
+
 return component {
 	title = "QR Code",
 	category = "Data",
@@ -435,29 +488,15 @@ qr_code { text = "https://moonframe.dev/invite/7Q2K", size = 180 }]],
 	build = function(props: Props)
 		local level = if props.level and ECC_PER_BLOCK[props.level] then props.level else "M"
 		local mask = if props.mask and props.mask >= 0 and props.mask <= 7 then props.mask // 1 else nil
-		local modules, size = encode(props.text or "", level, mask)
-		if not modules then
+		local text = props.text or ""
+		local key = `{level}{mask or "-"}{props.size or 160}\0{text}`
+		local drawn = cached(key, function()
+			return draw(text, level, mask, props.size or 160)
+		end)
+		if not drawn then
 			return ui.text { "Too long for a QR code", class = "qr-code-too-long" }
 		end
-		local cell = math.max(1, (props.size or 160) // (size + 8))
-		local rows: { any } = {}
-		for y = 0, size - 1 do
-			local row = modules[y]
-			local runs: { any } = {}
-			local start = 0
-			for x = 1, size do
-				if x == size or row[x] ~= row[start] then
-					table.insert(runs, ui.row {
-						width = (x - start) * cell,
-						height = cell,
-						shrink = false,
-						class = if row[start] then "qr-code-dark" else nil,
-					})
-					start = x
-				end
-			end
-			table.insert(rows, ui.row { gap = "none", shrink = false, table.unpack(runs) })
-		end
+		local rows, cell = drawn.rows, drawn.cell
 		return ui.column {
 			class = "qr-code",
 			gap = "none",
