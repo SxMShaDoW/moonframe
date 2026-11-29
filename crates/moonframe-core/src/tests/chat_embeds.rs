@@ -307,6 +307,21 @@ end }}
         }
     }
 
+    // Compact single-item preview (`height < 140`) must clamp safely without error.
+    let compact = render_with_components(
+        r#"
+local media_grid = use "media-grid"
+return mod { view = function()
+  return media_grid {
+    width = 240,
+    height = 100,
+    items = { { src = "demos/scan.jpg", alt = "Compact" } },
+  }
+end }
+"#,
+    );
+    assert_eq!(count_class(&compact, "media-grid-tile"), 1);
+
     // Video badge + duration chip + spoiler veil vs revealed spoiler.
     let view = render_with_components(
         r#"

@@ -264,15 +264,16 @@ media_grid {
 			return ui.row { hug = true }
 		end
 
-		local width = props.width or 360
-		local gap = props.gap or 4
+		local width = math.max(82, props.width or 360)
+		local gap = math.max(0, props.gap or 4)
 		local inner_w = math.max(80, width - 2)
 
 		if count == 1 then
 			local item = items[1]
 			local aspect = math.clamp(item.aspect or 1.6, 0.65, 2.2)
-			local max_h = props.height or 260
-			local tile_h = math.clamp(math.floor(inner_w / aspect + 0.5), 140, max_h)
+			local max_h = math.max(1, props.height or 260)
+			local min_h = if props.height ~= nil then 1 else math.min(140, max_h)
+			local tile_h = math.clamp(math.floor(inner_w / aspect + 0.5), min_h, max_h)
 			return ui.row {
 				class = "media-grid",
 				width = width,
@@ -283,9 +284,9 @@ media_grid {
 		end
 
 		if count == 2 then
-			local tile_h = props.height or 190
-			local w1 = math.floor((inner_w - gap) / 2)
-			local w2 = inner_w - gap - w1
+			local tile_h = math.max(1, props.height or 190)
+			local w1 = math.max(1, math.floor((inner_w - gap) / 2))
+			local w2 = math.max(1, inner_w - gap - w1)
 			return ui.row {
 				class = "media-grid",
 				width = width,
@@ -298,11 +299,11 @@ media_grid {
 		end
 
 		if count == 3 then
-			local total_h = props.height or 240
-			local left_w = math.floor((inner_w - gap) * 0.58)
-			local right_w = inner_w - gap - left_w
-			local top_h = math.floor((total_h - gap) / 2)
-			local bottom_h = total_h - gap - top_h
+			local total_h = math.max(2, props.height or 240)
+			local left_w = math.max(1, math.floor((inner_w - gap) * 0.58))
+			local right_w = math.max(1, inner_w - gap - left_w)
+			local top_h = math.max(1, math.floor((total_h - gap) / 2))
+			local bottom_h = math.max(1, total_h - gap - top_h)
 			return ui.row {
 				class = "media-grid",
 				width = width,
@@ -319,11 +320,11 @@ media_grid {
 		end
 
 		-- 4 or more: 2x2 grid with +N overflow overlay on the 4th tile.
-		local total_h = props.height or 240
-		local w1 = math.floor((inner_w - gap) / 2)
-		local w2 = inner_w - gap - w1
-		local h1 = math.floor((total_h - gap) / 2)
-		local h2 = total_h - gap - h1
+		local total_h = math.max(2, props.height or 240)
+		local w1 = math.max(1, math.floor((inner_w - gap) / 2))
+		local w2 = math.max(1, inner_w - gap - w1)
+		local h1 = math.max(1, math.floor((total_h - gap) / 2))
+		local h2 = math.max(1, total_h - gap - h1)
 		local overflow = if count > 4 then count - 4 else nil
 
 		return ui.column {
