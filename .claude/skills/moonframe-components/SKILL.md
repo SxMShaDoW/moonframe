@@ -6295,7 +6295,7 @@ A whole mod using it, with state: `app/components/demos/dialog.luau`.
 | `query` | the search text (the mod keeps it from `search`); shows only emoji whose names or shortcodes match |
 | `recent` | emoji used most, shown first under Frequently used |
 | `search` | message each edit of the search field sends, with `value`; no field without it |
-| `set_category` | message sent when a category tab is clicked (string key, table with `category` added, or `true`) |
+| `set_category` | message sent when a category tab is clicked (string key, table with `category` added, or `true`); shows the category jump strip when set |
 | `set_skin_tone` | message sent when a skin-tone swatch is clicked; shows the skin-tone selector in the footer |
 | `skin_tone` | Fitzpatrick skin tone (`default`, `light`, `medium-light`, `medium`, `medium-dark`, `dark`) applied to compatible hand/gesture emoji |
 | `to` | mod to send the messages to, if not the drawing one |

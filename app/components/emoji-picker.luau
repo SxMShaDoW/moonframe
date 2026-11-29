@@ -373,7 +373,7 @@ return component {
 		["height"] = "the most pixels it takes before it scrolls (default 260)",
 		["to"] = "mod to send the messages to, if not the drawing one",
 		["category"] = "active category id (`frequent`, `smileys`, `gestures`, `objects`, `custom`); highlights its tab and scrolls to it",
-		["set_category"] = "message sent when a category tab is clicked (string key, table with `category` added, or `true`)",
+		["set_category"] = "message sent when a category tab is clicked (string key, table with `category` added, or `true`); shows the category jump strip when set",
 		["custom"] = "list of `{ code, src, label? }` image-based workspace/server emoji rendered with `ui.image`",
 		["skin_tone"] = "Fitzpatrick skin tone (`default`, `light`, `medium-light`, `medium`, `medium-dark`, `dark`) applied to compatible hand/gesture emoji",
 		["set_skin_tone"] = "message sent when a skin-tone swatch is clicked; shows the skin-tone selector in the footer",
@@ -402,7 +402,7 @@ return component {
 		[".emoji-picker-tone:hover"] = { border_color = "foreground/50" },
 		[".emoji-picker-tone:selected"] = { border_color = "accent" },
 	},
-	example = { recent = { "👍", "🎉", "❤️", "🚀", "👀" }, search = "search", skin_tone = "default", set_skin_tone = "tone", hovered = "👍" },
+	example = { recent = { "👍", "🎉", "❤️", "🚀", "👀" }, search = "search", set_category = "category", skin_tone = "default", set_skin_tone = "tone", hovered = "👍" },
 	usage = [[local emoji_picker = use "emoji-picker"
 
 ui.popover {
@@ -613,7 +613,7 @@ ui.popover {
 				to = props.to,
 				icon = true,
 			},
-			query == "" and #tab_buttons > 0 and ui.row {
+			props.set_category ~= nil and query == "" and #tab_buttons > 0 and ui.row {
 				class = "emoji-picker-tabs",
 				align = "center",
 				shrink = false,

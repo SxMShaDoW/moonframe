@@ -13,7 +13,6 @@ use {
 #[folder = "../../assets"]
 #[include = "icons/*.svg"]
 #[cfg_attr(not(feature = "chat-ui-primitives"), exclude = "icons/forward.svg")]
-#[cfg_attr(not(feature = "chat-ui-primitives"), exclude = "icons/hand.svg")]
 #[cfg_attr(
     not(feature = "chat-ui-primitives"),
     exclude = "icons/headphone-off.svg"
@@ -158,7 +157,6 @@ mod tests {
     const CHAT_UI_ICONS: &[&str] = &[
         // keep-sorted start
         "forward",
-        "hand",
         "headphone-off",
         "mic-off",
         "phone",
@@ -189,6 +187,12 @@ mod tests {
     #[test]
     fn chat_ui_icons_follow_the_chat_ui_primitives_feature() {
         let listed = Assets::default().list("icons/").unwrap();
+        // `hand` shipped before `chat-ui-primitives` (e.g., diagram Pan tool)
+        // and stays available regardless of the feature.
+        assert!(
+            matches!(Assets::default().load("icons/hand.svg"), Ok(Some(_))),
+            "icons/hand.svg must remain available without chat-ui-primitives"
+        );
         for name in CHAT_UI_ICONS {
             let path = IconName::new(name).unwrap().path();
             if cfg!(feature = "chat-ui-primitives") {

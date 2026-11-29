@@ -8,10 +8,7 @@ use {
         Cx, Draw, Painter, Place,
         styling::{FrameExt as _, LookExt as _},
     },
-    gpui_kit::{
-        component::{ActiveTheme, scroll::ScrollbarAxis},
-        *,
-    },
+    gpui_kit::{component::ActiveTheme, *},
     moonframe_core::{Direction, List, ListWindow, Part, Space},
 };
 
@@ -45,11 +42,17 @@ impl<'w> Draw<'w> for List {
                 .or(look.base.padding.bottom)
                 .unwrap_or(0.0),
         };
-        let (mut scrolled, again) = scroll::place(self, &handle, pad, painter, place);
-        painter.animating |= again;
+        // Decide whether the reader was at the bottom *before* `scroll::place`
+        // adjusts the offset for prepended keyed history rows: otherwise a
+        // large page prepended above can push the moved offset past the
+        // previous `max_offset` and falsely trigger `follow`.
+        let was_at_end = self.frame.follow && super::styling::at_vertical_end(&handle);
+        let placed = scroll::place(self, &handle, pad, painter, place);
+        let mut scrolled = placed.scrolled;
+        painter.animating |= placed.again;
         let before = handle.offset().y;
-        if self.frame.follow {
-            super::styling::follow(&handle, ScrollbarAxis::Vertical);
+        if was_at_end && !placed.jumped {
+            handle.scroll_to_bottom();
         }
         if self.ends.is_none() {
             super::ends::not_asked(painter, place);

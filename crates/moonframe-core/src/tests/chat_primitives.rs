@@ -258,4 +258,15 @@ return mod {
     );
     // Category jump sets scroll_to for "gestures" (section 3 after Frequent + Smileys).
     assert_eq!(scrolls, vec![3]);
+    // Legacy call without `set_category` omits the category tab strip;
+    // the call with `set_category` renders it once.
+    let mut classes = Vec::new();
+    collect_classes(tree, &mut classes);
+    assert_eq!(
+        classes
+            .iter()
+            .filter(|c| c.as_str() == "emoji-picker-tabs")
+            .count(),
+        1
+    );
 }
