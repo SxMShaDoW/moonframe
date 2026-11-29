@@ -95,6 +95,15 @@ macro_rules! define_toolbox {
 }
 
 define_toolbox! {
+    "chat-ui-nav" => CHAT_UI_NAV_EXCLUDES: [
+        // keep-sorted start
+        "components/**/channel-browser.luau",
+        "components/**/channel-header.luau",
+        "components/**/channel-row.luau",
+        "components/**/dm-row.luau",
+        "components/**/workspace-rail.luau",
+        // keep-sorted end
+    ],
     "chat-ui-people" => CHAT_UI_PEOPLE_EXCLUDES: [
         // keep-sorted start
         "components/**/member-list.luau",
@@ -279,6 +288,32 @@ mod tests {
             folder
         );
         assert!(marker.is_file());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_nav_components_follow_their_feature() {
+        let expected = cfg!(feature = "chat-ui-nav");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-nav");
+        }
+        for pattern in CHAT_UI_NAV_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
     }
 
     #[test]

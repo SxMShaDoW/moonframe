@@ -49,7 +49,13 @@ Features: `acp`, `alacritty`, `browser`, `chat`, `docs`, `forge`, `git`,
 `herdr-core`, `markdown`, `prose`, `shell`, `studio`, `tokio`, `updates`, `usage` and
 `wasm` by default. `ghostty` (a second terminal emulator, built from Ghostty's
 source with Zig; see `mise.toml`) is opt-in: `features = ["ghostty"]`, and
+<<<<<<< HEAD
+so are `chat-ui` (opt-in team-chat UI components, starting with `chat-ui-nav`), `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
+||||||| 54982953
+so are `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
+=======
 so are `chat-ui` (chat UI components and call/chat icons), `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
+>>>>>>> origin/main
 and live machines ask for (`awake`, `crash`, `displays`, `dock`, `guard`,
 `hotkey`, `restart`, `share`, `socket`, `status-item`), which few apps
 need. The starter has them all.
@@ -97,7 +103,8 @@ ship only their selected components.
 | Feature | What it includes |
 | --- | --- |
 | `awake` | `app:awake`: keeping the machine from sleeping during a long job, on macOS, Windows and Linux. Off by default. See [Live video](video.md#long-runs). |
-| `chat-ui` | Umbrella opt-in for chat UI components and icons (`chat-ui-people`, `chat-ui-primitives`). Off by default in the library; the starter turns it on. |
+| `chat-ui` | Umbrella opt-in for chat UI components and icons (`chat-ui-nav`, `chat-ui-people`, `chat-ui-primitives`). Off by default in the library; the starter turns it on. |
+| `chat-ui-nav` | Team-chat navigation components (`workspace-rail`, `channel-row`, `dm-row`, `channel-header`, `channel-browser`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `chat-ui-people` | People, presence and profile chat components (`presence-dot`, `member-row`, `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `chat-ui-primitives` | Bundles the chat and call Lucide icon SVGs (`phone`, `phone-off`, `video`, `video-off`, `mic-off`, `headphone-off`, `volume-2`, `volume-x`, `smile`, `forward`, `screen-share`). Off by default; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |

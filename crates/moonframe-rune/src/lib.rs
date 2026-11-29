@@ -90,6 +90,8 @@ const COMPILED: &[(&str, bool)] = &[
     ("alacritty", true),
     ("browser", cfg!(any(target_os = "macos", windows))),
     ("chat", true),
+    ("chat-ui", cfg!(feature = "chat-ui-nav")),
+    ("chat-ui-nav", cfg!(feature = "chat-ui-nav")),
     ("docs", true),
     ("forge", true),
     ("git", true),

@@ -501,6 +501,11 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`t3-thread`](#t3-thread) | Lists | Use for one thread from app.t3 in a project sidebar or session overview. Set expanded to show its worktree, provider and update time. |
 | [`task-row`](#task-row) | Lists | Rows of tasks, to-dos, habits or events in a planner, an inbox or a day view; stack them in a column under `section` headings. For a plain selectable row use `list`; for pull requests use `pr-row`. |
 | [`tree`](#tree) | Lists | Nested rows: a file tree in a review, worktrees under a repository, agents and their sub-agents. For flat rows use `list`; for a heading over a group of rows use `group-header`; for one foldable block use `collapsible`. |
+| [`channel-browser`](#channel-browser) | Messaging | Browsing and joining public or private channels and groups in a team-chat workspace. For the active channel list in the left sidebar use `channel-row`. |
+| [`channel-header`](#channel-header) | Messaging | The top bar above a team-chat message stream in Slack, Discord, or Teams. For email message headers use `message-header`; for window chrome use `title-bar`. |
+| [`channel-row`](#channel-row) | Messaging | Listing channels inside a team-chat sidebar (Slack, Discord, or Teams). For 1-on-1 or group direct messages use `dm-row`; for general sidebar entries use `ui.item`. |
+| [`dm-row`](#dm-row) | Messaging | Direct messages and group DMs in a Slack, Discord, or Teams sidebar. For channels use `channel-row`; for email inbox rows use `mail-row`. |
+| [`workspace-rail`](#workspace-rail) | Messaging | Switching between team-chat workspaces or servers on the left edge of a Slack, Discord, or Teams layout. For IDE view icons use `activity-bar`; for a collapsed general sidebar use `rail`. |
 | [`activity-bar`](#activity-bar) | Navigation | Switching between the app's main views from a thin strip at the window's edge (terminals, pull requests, issues, agents, settings). For a collapsed list of workspaces use `rail`; for text tabs use `tabs`; for a full list of rows use `sidebar`. |
 | [`breadcrumbs`](#breadcrumbs) | Navigation | Where a detail view sits in a hierarchy (repository › Pull requests › !2), with a way back up and to step through siblings. For a window's top row use `title-bar`; for switching views use `tabs`; for a pane's own header use `pane-frame`. |
 | [`day-strip`](#day-strip) | Navigation | Picking a day in a planner, an agenda or a log, over the list for that day. For a whole month use a calendar grid; for steps of a flow use `pager`; for a few named views use `segmented`. |
@@ -5594,6 +5599,263 @@ tree { selected = state.selected, guides = true, nodes = {
 ```
 
 A whole mod using it, with state: `app/components/demos/tree.luau`.
+
+### Messaging
+
+#### `channel-browser`
+
+**Channel Browser.** A searchable, filterable directory for discovering, previewing, and joining or leaving channels in a list or card grid.
+
+**When:** Browsing and joining public or private channels and groups in a team-chat workspace. For the active channel list in the left sidebar use `channel-row`.
+
+| Prop | Meaning |
+| --- | --- |
+| `cancel_search` | message sent when pressing Escape in the search field |
+| `channels` | list of `{ id, name, kind?, topic?, members?, joined?, archived?, activity?, tags?, preview_msg?, join_msg?, leave_msg? }` |
+| `create` | message sent by an optional "Create channel" button in the header |
+| `create_label` | label for the create button (default "Create channel") |
+| `empty_detail` | empty-state hint when no channels match |
+| `empty_title` | empty-state heading when no channels match |
+| `fill` | grow to fill its parent's height and scroll results |
+| `filter` | active filter id (default "all"); built-in filters: "all", "joined", "discover", "public", "private", "announcement", "forum", "voice", "archived" |
+| `filter_event` | message key sent when switching filter (default "filter": `{ filter = id }`) |
+| `filters` | optional custom list of `{ id, label, count? }` for the `segmented` filter bar |
+| `height` | fixed height in pixels (enables vertical scrolling of results) |
+| `join_event` | message key sent on Join (default "join": `{ join = id }`) |
+| `layout` | "list" (default) or "cards" (two-column card grid) |
+| `leave_event` | message key sent on Leave (default "leave": `{ leave = id }`) |
+| `open_event` | message key sent on Preview/Open or row click (default "open": `{ open = id }`) |
+| `placeholder` | placeholder for the search field (default "Search channels…") |
+| `query` | current search text; matches channel name, topic, and tags |
+| `query_id` | input id for the search field (default "channel-browser-search") |
+| `search` | message sent as the user types in the search field (carries `value`) |
+| `subtitle` | optional subtitle under the title |
+| `title` | header title (default "Browse channels") |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.channel-browser` `.channel-browser-actions` `.channel-browser-card` `.channel-browser-card:hover` `.channel-browser-card-footer` `.channel-browser-card-icon` `.channel-browser-controls` `.channel-browser-count` `.channel-browser-empty` `.channel-browser-empty-title` `.channel-browser-grid` `.channel-browser-grid-row` `.channel-browser-header` `.channel-browser-icon-box` `.channel-browser-info` `.channel-browser-list` `.channel-browser-meta` `.channel-browser-name` `.channel-browser-pills` `.channel-browser-row` `.channel-browser-row:hover` `.channel-browser-subtitle` `.channel-browser-title` `.channel-browser-title-row` `.channel-browser-topic`
+
+```lua
+local channel_browser = use "channel-browser"
+
+channel_browser {
+	channels = state.channels,
+	query = state.query,
+	search = "search",
+	cancel_search = "clear-search",
+	filter = state.filter,
+	layout = state.layout,
+	create = "create-channel",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/channel-browser.luau`.
+
+#### `channel-header`
+
+**Channel Header.** Top header bar for an open channel or DM with identity, star toggle, clickable topic, member avatar-stack, pins, huddle trigger, search, and right-panel toggles.
+
+**When:** The top bar above a team-chat message stream in Slack, Discord, or Teams. For email message headers use `message-header`; for window chrome use `title-bar`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | additional custom elements placed at the far right |
+| `avatar` | image path for a DM avatar (used when `kind == "dm"`) |
+| `call` | message sent when clicking the huddle/call trigger |
+| `call_active` | highlight the huddle/call button as active |
+| `color` | custom colour for the DM avatar |
+| `details_msg` | message sent when clicking the details button |
+| `details_open` | highlight the details toggle as active |
+| `edit_topic` | message sent when clicking the topic (to open an editor or inline input) |
+| `icon` | icon name overriding the default icon for `kind` |
+| `kind` | "public" (default) \| "private" \| "announcement" \| "forum" \| "voice" \| "dm" \| "group-dm" |
+| `member_count` | total member count (defaults to `#members`) |
+| `members` | list of `{ name, src? }` drawn in the member button via `avatar-stack` |
+| `members_msg` | message sent when clicking the members button |
+| `members_open` | highlight the members toggle as active |
+| `pins` | number of pinned messages |
+| `pins_msg` | message sent when clicking the pins button |
+| `pins_open` | highlight the pins toggle as active |
+| `presence` | "online" \| "away" \| "dnd" \| "offline" dot on a DM avatar |
+| `search` | message sent when clicking the search trigger |
+| `star` | message sent when clicking the star toggle |
+| `starred` | whether the channel or DM is starred/favorited |
+| `status_emoji` | custom status emoji shown after a DM title |
+| `threads_msg` | message sent when clicking the threads button |
+| `threads_open` | highlight the threads toggle as active |
+| `title` | channel name or DM participant name |
+| `to` | mod to send messages to, if not the drawing one |
+| `topic` | channel topic or description text |
+| `topic_placeholder` | muted prompt shown when `topic` is empty and `edit_topic` is set (default "Add a topic") |
+
+**Styles:** `.channel-header` `.channel-header-call-active` `.channel-header-call-active:hover` `.channel-header-count` `.channel-header-divider` `.channel-header-emoji` `.channel-header-icon` `.channel-header-left` `.channel-header-pill` `.channel-header-pill:hover` `.channel-header-pill:selected` `.channel-header-presence` `.channel-header-presence-away` `.channel-header-presence-dnd` `.channel-header-presence-offline` `.channel-header-presence-online` `.channel-header-right` `.channel-header-star` `.channel-header-star:hover` `.channel-header-starred` `.channel-header-title` `.channel-header-tool` `.channel-header-tool:hover` `.channel-header-tool:selected` `.channel-header-topic` `.channel-header-topic-editable:hover`
+
+```lua
+local channel_header = use "channel-header"
+
+channel_header {
+	title = "design-systems",
+	kind = "public",
+	topic = "Tokens, components, and release notes",
+	edit_topic = "edit-topic",
+	starred = state.starred,
+	star = "toggle-star",
+	pins = 4,
+	pins_open = state.panel == "pins",
+	pins_msg = { panel = "pins" },
+	threads_open = state.panel == "threads",
+	threads_msg = { panel = "threads" },
+	members = state.members,
+	member_count = 38,
+	members_open = state.panel == "members",
+	members_msg = { panel = "members" },
+	details_open = state.panel == "details",
+	details_msg = { panel = "details" },
+	call_active = state.in_huddle,
+	call = "toggle-huddle",
+	search = "open-search",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/channel-header.luau`.
+
+#### `channel-row`
+
+**Channel Row.** A sidebar row for public, private, announcement, forum, or voice channels with unread, muted, mention badge, live call indicator, and trailing actions.
+
+**When:** Listing channels inside a team-chat sidebar (Slack, Discord, or Teams). For 1-on-1 or group direct messages use `dm-row`; for general sidebar entries use `ui.item`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | optional trailing quick-action elements (small icon buttons) |
+| `active_call` | show a live huddle/voice call badge |
+| `context` | message sent on right-click (e.g. to open a `context-menu`) |
+| `icon` | icon name overriding the default icon for `kind` |
+| `kind` | "public" (default, `#`), "private" (lock), "announcement" (flag), "forum" (threads), or "voice" (headphones) |
+| `live` | true for a "Live" badge, or a custom short label (e.g. "Live · 4") |
+| `mentions` | unread mention count shown as a `count-bubble` |
+| `msg` | message sent when the row is clicked |
+| `muted` | dim the row and show a quiet bell-off cue |
+| `name` | channel name (without the leading `#`) |
+| `participants` | optional count shown inside the active call badge when `active_call` is true |
+| `selected` | highlight as the active channel |
+| `to` | mod to send `msg` and `context` to, if not the drawing one |
+| `tooltip` | text shown under the pointer |
+| `unread` | draw the channel name in bold (and an unread dot when no mention count is shown) |
+
+**Styles:** `.channel-row` `.channel-row:hover` `.channel-row:selected` `.channel-row-actions` `.channel-row-dot` `.channel-row-icon` `.channel-row-live` `.channel-row-live-dot` `.channel-row-live-text` `.channel-row-muted` `.channel-row-muted-icon` `.channel-row-name` `.channel-row-name-selected` `.channel-row-name-unread` `.channel-row-unread`
+
+```lua
+local channel_row = use "channel-row"
+
+ui.column { gap = "none",
+	channel_row { name = "general", kind = "public", selected = true, msg = { channel = "general" } },
+	channel_row { name = "releases", kind = "announcement", unread = true, mentions = 2, msg = { channel = "releases" } },
+	channel_row { name = "security", kind = "private", muted = true, msg = { channel = "security" } },
+	channel_row { name = "standup", kind = "voice", active_call = true, participants = 4, msg = { channel = "standup" } },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/channel-row.luau`.
+
+#### `dm-row`
+
+**DM Row.** A sidebar row for 1-on-1 and group DMs with avatar or avatar-stack, presence dot, status emoji, optional message preview and time, unread badge, and close button.
+
+**When:** Direct messages and group DMs in a Slack, Discord, or Teams sidebar. For channels use `channel-row`; for email inbox rows use `mail-row`.
+
+| Prop | Meaning |
+| --- | --- |
+| `avatar` | image path for a 1-on-1 DM avatar |
+| `close` | message sent by an optional trailing `×` close button |
+| `close_tooltip` | tooltip for the close button (default "Close conversation") |
+| `color` | custom colour for the 1-on-1 avatar |
+| `context` | message sent on right-click |
+| `members` | list of `{ name, src?, color? }` for a multi-person group DM (renders `avatar-stack`) |
+| `mentions` | unread count shown as a `count-bubble` |
+| `msg` | message sent when the row is clicked |
+| `muted` | dim the row |
+| `name` | display name (or comma-separated names for a group DM) |
+| `presence` | "online" \| "away" \| "dnd" \| "offline" dot on a 1-on-1 avatar |
+| `preview` | optional last-message preview line (enables two-line compact Slack/Teams style) |
+| `selected` | highlight as the active conversation |
+| `status_emoji` | custom status emoji shown beside the name (e.g. "🌴", "🎧") |
+| `status_text` | tooltip text for the custom status emoji |
+| `time` | optional relative timestamp shown at the top-right (e.g. "2m", "Yesterday") |
+| `to` | mod to send messages to, if not the drawing one |
+| `tooltip` | text shown under the pointer |
+| `unread` | bold name and unread indicator |
+
+**Styles:** `.dm-row` `.dm-row:hover` `.dm-row:selected` `.dm-row-body` `.dm-row-close` `.dm-row-close:hover` `.dm-row-dot` `.dm-row-emoji` `.dm-row-muted` `.dm-row-name` `.dm-row-name-selected` `.dm-row-name-unread` `.dm-row-presence` `.dm-row-presence-away` `.dm-row-presence-dnd` `.dm-row-presence-offline` `.dm-row-presence-online` `.dm-row-preview` `.dm-row-preview-unread` `.dm-row-time` `.dm-row-top` `.dm-row-unread`
+
+```lua
+local dm_row = use "dm-row"
+
+ui.column { gap = "none",
+	dm_row {
+		name = "Maya Lin", presence = "online", status_emoji = "🎧", status_text = "In a huddle",
+		preview = "Pushed the fix to staging!", time = "2m", unread = true, mentions = 2,
+		msg = { dm = "maya" }, close = { close_dm = "maya" },
+	},
+	dm_row {
+		name = "Maya, Ray, Priya",
+		members = { { name = "Maya Lin" }, { name = "Ray Ortiz" }, { name = "Priya Shah" } },
+		preview = "Ray: Ship it after lunch", time = "14m", msg = { dm = "group-1" },
+	},
+}
+```
+
+A whole mod using it, with state: `app/components/demos/dm-row.luau`.
+
+#### `workspace-rail`
+
+**Workspace Rail.** A far-left strip of workspace and server tiles with active pills, unread dots, mention count bubbles, collapsible folders, an add action, and bottom utilities.
+
+**When:** Switching between team-chat workspaces or servers on the left edge of a Slack, Discord, or Teams layout. For IDE view icons use `activity-bar`; for a collapsed general sidebar use `rail`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add` | message sent by the `+` Add workspace button; omit to hide the button |
+| `add_tooltip` | tooltip for the `+` button (default "Add workspace") |
+| `bottom` | elements or utility items pinned to the bottom (notifications, settings, profile) |
+| `event` | message key sent when clicking a workspace; default "workspace" (`{ workspace = id }`) |
+| `fill` | grow to fill a column parent's height (default false) |
+| `folder_event` | message key sent when toggling a folder; default "toggle_folder" (`{ toggle_folder = id }`) |
+| `folders` | optional separate list of collapsible server folders `{ id, name, color?, collapsed?, items, toggle?, tooltip? }` |
+| `header` | elements or utility items `{ icon, tooltip?, count?, selected?, msg }` pinned above a divider at the top |
+| `height` | fixed height in pixels; in a row it stretches to the row's height |
+| `items` | list of workspaces `{ id, name, initial?, icon?, src?, color?, unread?, mentions?, tooltip?, msg?, context? }`, or inline folders `{ id, name, color?, collapsed?, items, toggle? }` |
+| `selected` | id of the active workspace, shown with a left accent pill and rounded-square frame |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.workspace-rail` `.workspace-rail-add` `.workspace-rail-add:hover` `.workspace-rail-bottom` `.workspace-rail-divider` `.workspace-rail-dot` `.workspace-rail-entry` `.workspace-rail-folder-closed` `.workspace-rail-folder-closed:hover` `.workspace-rail-folder-head` `.workspace-rail-folder-head:hover` `.workspace-rail-folder-open` `.workspace-rail-icon-tile` `.workspace-rail-icon-tile-selected` `.workspace-rail-list` `.workspace-rail-mini-row` `.workspace-rail-pill` `.workspace-rail-tile` `.workspace-rail-tile:hover` `.workspace-rail-tile-selected` `.workspace-rail-top` `.workspace-rail-utility` `.workspace-rail-utility:hover` `.workspace-rail-utility:selected`
+
+```lua
+local workspace_rail = use "workspace-rail"
+
+workspace_rail {
+	selected = state.workspace,
+	header = { { id = "home", icon = "message-square", tooltip = "Direct messages", selected = state.workspace == "home" } },
+	items = {
+		{ id = "acme", name = "Acme Eng", unread = true, mentions = 3 },
+		{ id = "design", name = "Design Guild", unread = true },
+		{ id = "oss", name = "Moonframe OSS" },
+	},
+	folders = {
+		{ id = "clients", name = "Clients", color = "#5b8def", collapsed = state.clients_closed, items = {
+			{ id = "lumen", name = "Lumen Retail", mentions = 1 },
+			{ id = "northwind", name = "Northwind" },
+		} },
+	},
+	add = "add-workspace",
+	bottom = {
+		{ id = "activity", icon = "bell", tooltip = "Activity", count = 2 },
+		{ id = "settings", icon = "settings", tooltip = "Settings" },
+	},
+}
+```
+
+A whole mod using it, with state: `app/components/demos/workspace-rail.luau`.
 
 ### Navigation
 

@@ -3116,6 +3116,80 @@ type UseChangeTreeProps = {
 	read plain: boolean?,
 }
 type UseChangeTreeFolder = any
+type UseChannelBrowserChannel = any
+type UseChannelBrowserFilter = any
+type UseChannelBrowserProps = {
+	read title: string?,
+	read subtitle: string?,
+	read channels: { UseChannelBrowserChannel },
+	read query: string?,
+	read query_id: string?,
+	read placeholder: string?,
+	read search: any,
+	read cancel_search: any,
+	read filter: string?,
+	read filters: { UseChannelBrowserFilter }?,
+	read filter_event: string?,
+	read layout: string?,
+	read open_event: string?,
+	read join_event: string?,
+	read leave_event: string?,
+	read create: any,
+	read create_label: string?,
+	read empty_title: string?,
+	read empty_detail: string?,
+	read to: string?,
+	read height: number?,
+	read fill: boolean?,
+}
+type UseChannelHeaderMember = any
+type UseChannelHeaderProps = {
+	read title: string,
+	read kind: string?,
+	read icon: string?,
+	read avatar: string?,
+	read color: string?,
+	read presence: string?,
+	read status_emoji: string?,
+	read topic: string?,
+	read topic_placeholder: string?,
+	read edit_topic: any,
+	read starred: boolean?,
+	read star: any,
+	read pins: number?,
+	read pins_open: boolean?,
+	read pins_msg: any,
+	read threads_open: boolean?,
+	read threads_msg: any,
+	read members: { UseChannelHeaderMember }?,
+	read member_count: number?,
+	read members_open: boolean?,
+	read members_msg: any,
+	read details_open: boolean?,
+	read details_msg: any,
+	read call_active: boolean?,
+	read call: any,
+	read search: any,
+	read actions: { any }?,
+	read to: string?,
+}
+type UseChannelRowProps = {
+	read name: string,
+	read kind: string?,
+	read icon: string?,
+	read selected: boolean?,
+	read unread: boolean?,
+	read muted: boolean?,
+	read mentions: number?,
+	read active_call: boolean?,
+	read live: any,
+	read participants: number?,
+	read actions: { any }?,
+	read msg: any,
+	read context: any,
+	read to: string?,
+	read tooltip: string?,
+}
 type UseChatMarkdownProps = {
 	read text: string?,
 	read cursor: boolean?,
@@ -3487,6 +3561,28 @@ type UseDiffViewProps = {
 	read to: string?,
 	read actions: { any }?,
 	read switch: string?,
+}
+type UseDmRowMember = any
+type UseDmRowProps = {
+	read name: string,
+	read avatar: string?,
+	read color: string?,
+	read members: { UseDmRowMember }?,
+	read presence: string?,
+	read status_emoji: string?,
+	read status_text: string?,
+	read preview: string?,
+	read time: string?,
+	read selected: boolean?,
+	read unread: boolean?,
+	read muted: boolean?,
+	read mentions: number?,
+	read close: any,
+	read close_tooltip: string?,
+	read msg: any,
+	read context: any,
+	read to: string?,
+	read tooltip: string?,
 }
 type UseDocumentCardProps = {
 	read title: string,
@@ -5391,6 +5487,23 @@ type UseWeekCalendarProps = {
 	read height: number?,
 	read header: boolean?,
 }
+type UseWorkspaceRailWorkspaceItem = any
+type UseWorkspaceRailFolder = any
+type UseWorkspaceRailUtility = any
+type UseWorkspaceRailProps = {
+	read items: { UseWorkspaceRailWorkspaceItem },
+	read folders: { UseWorkspaceRailFolder }?,
+	read selected: string?,
+	read event: string?,
+	read folder_event: string?,
+	read add: any,
+	read add_tooltip: string?,
+	read header: { any }?,
+	read bottom: { any }?,
+	read to: string?,
+	read height: number?,
+	read fill: boolean?,
+}
 type UseWritingStatsProps = {
 	read text: string?,
 	read show: ("words" | "characters" | "sentences" | "reading")?,
@@ -5421,6 +5534,9 @@ type UseProps = {
 	["caffeine"]: UseCaffeineProps,
 	["card"]: UseCardProps,
 	["change-tree"]: UseChangeTreeProps,
+	["channel-browser"]: UseChannelBrowserProps,
+	["channel-header"]: UseChannelHeaderProps,
+	["channel-row"]: UseChannelRowProps,
 	["chat-markdown"]: UseChatMarkdownProps,
 	["chat-message"]: UseChatMessageProps,
 	["chat-question"]: UseChatQuestionProps,
@@ -5454,6 +5570,7 @@ type UseProps = {
 	["dictation"]: UseDictationProps,
 	["diff-counts"]: UseDiffCountsProps,
 	["diff-view"]: UseDiffViewProps,
+	["dm-row"]: UseDmRowProps,
 	["document-card"]: UseDocumentCardProps,
 	["document-row"]: UseDocumentRowProps,
 	["dot-chart"]: UseDotChartProps,
@@ -5606,6 +5723,7 @@ type UseProps = {
 	["video-viewer"]: UseVideoViewerProps,
 	["waveform"]: UseWaveformProps,
 	["week-calendar"]: UseWeekCalendarProps,
+	["workspace-rail"]: UseWorkspaceRailProps,
 	["writing-stats"]: UseWritingStatsProps,
 }
 
