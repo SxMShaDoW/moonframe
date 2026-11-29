@@ -49,7 +49,7 @@ Features: `acp`, `alacritty`, `browser`, `chat`, `docs`, `forge`, `git`,
 `herdr-core`, `markdown`, `prose`, `shell`, `studio`, `tokio`, `updates`, `usage` and
 `wasm` by default. `ghostty` (a second terminal emulator, built from Ghostty's
 source with Zig; see `mise.toml`) is opt-in: `features = ["ghostty"]`, and
-so are `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
+so are `chat-ui` (opt-in team-chat UI components, starting with `chat-ui-nav`), `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
 and live machines ask for (`awake`, `crash`, `displays`, `dock`, `guard`,
 `hotkey`, `restart`, `share`, `socket`, `status-item`), which few apps
 need. The starter has them all.
@@ -97,6 +97,8 @@ ship only their selected components.
 | Feature | What it includes |
 | --- | --- |
 | `awake` | `app:awake`: keeping the machine from sleeping during a long job, on macOS, Windows and Linux. Off by default. See [Live video](video.md#long-runs). |
+| `chat-ui` | Umbrella opt-in feature enabling the team-chat UI component packs (Slack / Discord / Teams style), starting with `chat-ui-nav`. Off by default in the library; enabled in the starter. |
+| `chat-ui-nav` | Team-chat navigation components embedded in the toolbox (`workspace-rail`, `channel-row`, `dm-row`, `channel-header`, `channel-browser` and their gallery demos). Off by default in the library; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |
 | `displays` | `app.displays`, and a mod's window placed with `display` and `fullscreen`. Off by default; without it such a window opens where it would have, and the mod hears why. |
 | `dock` | `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by default. |

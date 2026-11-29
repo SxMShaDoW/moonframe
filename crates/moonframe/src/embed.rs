@@ -67,6 +67,37 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/channel-browser.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/channel-header.luau"
+)]
+#[cfg_attr(not(feature = "chat-ui-nav"), exclude = "components/channel-row.luau")]
+#[cfg_attr(not(feature = "chat-ui-nav"), exclude = "components/dm-row.luau")]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/workspace-rail.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/demos/channel-browser.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/demos/channel-header.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/demos/channel-row.luau"
+)]
+#[cfg_attr(not(feature = "chat-ui-nav"), exclude = "components/demos/dm-row.luau")]
+#[cfg_attr(
+    not(feature = "chat-ui-nav"),
+    exclude = "components/demos/workspace-rail.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -244,6 +275,31 @@ mod tests {
             folder
         );
         assert!(marker.is_file());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_ui_nav_components_follow_their_feature() {
+        const FILES: &[&str] = &[
+            "components/channel-browser.luau",
+            "components/channel-header.luau",
+            "components/channel-row.luau",
+            "components/dm-row.luau",
+            "components/workspace-rail.luau",
+            "components/demos/channel-browser.luau",
+            "components/demos/channel-header.luau",
+            "components/demos/channel-row.luau",
+            "components/demos/dm-row.luau",
+            "components/demos/workspace-rail.luau",
+        ];
+        let expected = cfg!(feature = "chat-ui-nav");
+        for path in FILES {
+            assert_eq!(
+                Toolbox::get(path).is_some(),
+                expected,
+                "{path} embedded state should match chat-ui-nav ({expected})"
+            );
+        }
     }
 
     #[test]

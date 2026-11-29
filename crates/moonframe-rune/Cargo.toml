@@ -12,6 +12,8 @@ version.workspace      = true
 workspace = true
 
 [features]
+# As `moonframe/chat-ui-nav`, for the `embed.rs` the two crates share.
+chat-ui-nav = []
 # As `moonframe/sealed`, for the code the two crates share.
 sealed = ["moonframe-packages/sealed"]
 # Ghostty's emulator for `engine = "ghostty"`, which needs Zig to build (see

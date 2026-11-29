@@ -11,6 +11,7 @@ use {
 
 // keep-sorted start
 mod app_icons;
+mod chat_nav;
 mod check_data;
 mod checks;
 mod components;
