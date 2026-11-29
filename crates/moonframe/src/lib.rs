@@ -102,6 +102,9 @@ mod web_page;
 pub use moonframe_providers::AsyncHostCapability;
 #[cfg(feature = "tokio")]
 pub use moonframe_providers::{AsyncNative, on_runtime, runtime, tokio};
+/// What an app needs to answer dictation itself ([`Moonframe::speech_engine`]).
+#[cfg(feature = "speech")]
+pub use moonframe_speech::{Cancel as SpeechCancel, SpeechEngine};
 #[cfg(feature = "capture")]
 pub use render_entry::{ElementBounds, RenderedEntry, render_entry};
 pub use {
