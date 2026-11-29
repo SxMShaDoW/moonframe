@@ -6,7 +6,7 @@
 )]
 
 use {
-    super::{Copied, holds, telling},
+    super::{Copied, telling, vouched},
     moonframe_core::{FrontApp, FrontSelection},
     objc2::{
         msg_send,
@@ -86,6 +86,15 @@ pub(super) fn read() -> Result<FrontSelection, String> {
     let window = attribute(&element, "AXFocusedWindow").and_then(element_of);
     let title = window.as_deref().and_then(|window| text(window, "AXTitle"));
     let url = window.as_deref().and_then(address);
+    // Chromium and Electron apps tell their selection only to a reader that
+    // asks for it; the others say no.
+    // SAFETY: an attribute set on the element of a running app's pid.
+    let _ = unsafe {
+        element.set_attribute_value(
+            &CFString::from_static_str("AXManualAccessibility"),
+            CFBoolean::new(true),
+        )
+    };
     // What Accessibility says is selected, when the app tells: the copy must
     // hold it, and it stands in for a copy that does not come.
     let selected_now = || {
@@ -134,9 +143,9 @@ fn front_pid() -> Option<i32> {
 /// nothing in time, or what came is not its copy, which is left as it is:
 /// more than one write, one marked secret or passing (a password
 /// manager's), one marked as another app's (`org.nspasteboard.source`), or
-/// one without the text Accessibility says the app has selected (`before`
-/// the copy, or `now`). Only another app's marked write is left in place:
-/// after a copy that does not hold the selection the clipboard is put back.
+/// one nothing vouches for as the app's (see [`vouched`]: macOS names no
+/// pasteboard's writer). Only another app's marked write is left in place:
+/// after any other the clipboard is put back.
 fn copy(
     pid: i32,
     bundle: Option<&str>,
@@ -157,7 +166,9 @@ fn copy(
         .map(|source| source.to_string());
     if pasteboard.changeCount() != before_count + 1
         || marked(&pasteboard)
-        || source.is_some_and(|source| bundle.is_some_and(|bundle| bundle != source))
+        || source
+            .as_deref()
+            .is_some_and(|source| bundle.is_some_and(|bundle| bundle != source))
     {
         return Ok(None);
     }
@@ -181,11 +192,8 @@ fn copy(
             .dataForType(rtf)
             .map(|rtf| String::from_utf8_lossy(&rtf.to_vec()).into_owned()),
     };
-    let held = |selected: Option<String>| {
-        selected.is_none_or(|selected| holds(copied.text.as_deref(), &selected))
-    };
-    // Else against the selection now: the user may have changed it since.
-    let ours = held(before.clone()) || (before.is_some() && held(now()));
+    let own_mark = source.is_some() && source.as_deref() == bundle;
+    let ours = vouched(copied.text.as_deref(), own_mark, before.as_deref(), now);
     // Unless another write came while it was read.
     if pasteboard.changeCount() == before_count + 1 {
         restore(&pasteboard, saved);

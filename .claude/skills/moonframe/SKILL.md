@@ -1017,8 +1017,12 @@ end,
   browser's page, a document's file), `text`, `html`, `rtf` (up to 1 MB
   each) and `via` (`"copy"` or `"accessibility"`, none when nothing was
   selected), or with `error` (no permission, this app in front, another
-  read under way, the app in front changed). Nothing a password manager
-  marks secret is read, and a copy another app overwrites is left to it.
+  read under way, the app in front changed). A copy is taken only when
+  the app vouches for it (it holds the selection Accessibility reads from
+  the app, or carries the app's own nspasteboard.org source): macOS names
+  no pasteboard's writer, so an app that tells neither gives no rich copy.
+  Nothing a password manager marks secret is read, and a copy another app
+  marks as its own is left to it.
 - `app:accessibility`, `msg` `{ prompt?, reply }`: whether this app may
   read other apps (macOS's Accessibility permission, which
   `app:selection` needs), heard back as `trusted`; with `prompt = true`

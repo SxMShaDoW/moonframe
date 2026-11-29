@@ -81,6 +81,24 @@ fn holds(text: Option<&str>, selected: &str) -> bool {
     text.is_some_and(|text| plain(text).contains(&selected))
 }
 
+/// Whether a copy whose text is `text` is the app's own: one write right
+/// after it was asked, which only the app can vouch for, as macOS names no
+/// pasteboard's writer. Its own mark does (`own_mark`, nspasteboard.org's
+/// source naming its bundle), or holding what Accessibility read as its
+/// selection, `before` the copy or else `now` (it may have changed). With
+/// neither, another app's write in that moment cannot be ruled out, and
+/// the copy is not taken.
+fn vouched(
+    text: Option<&str>,
+    own_mark: bool,
+    before: Option<&str>,
+    now: impl FnOnce() -> Option<String>,
+) -> bool {
+    own_mark
+        || before.is_some_and(|selected| holds(text, selected))
+        || now().is_some_and(|selected| holds(text, &selected))
+}
+
 /// Whether `url`, an app's window or page address, is one to tell: a web
 /// address or a file, not an app's own scheme or `about:`.
 fn telling(url: &str) -> bool {
@@ -128,6 +146,21 @@ mod tests {
         // Another app's write in the meantime.
         assert!(!holds(Some("hunter2"), "Acme briefing"));
         assert!(!holds(None, "Acme briefing"));
+    }
+
+    #[test]
+    fn only_a_copy_the_app_vouches_for_is_taken() {
+        let text = Some("The Acme briefing");
+        let never = || -> Option<String> { panic!("not asked") };
+        assert!(vouched(text, false, Some("Acme briefing"), never));
+        assert!(vouched(text, true, None, never));
+        // Selected anew between the look and the copy.
+        assert!(vouched(text, false, Some("old"), || Some("Acme".into())));
+        // Nothing to vouch for it: not taken, whoever wrote it.
+        assert!(!vouched(text, false, None, || None));
+        assert!(!vouched(Some("hunter2"), false, Some("Acme"), || Some(
+            "Acme".into()
+        )));
     }
 
     #[test]
