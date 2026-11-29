@@ -5618,7 +5618,7 @@ A whole mod using it, with state: `app/components/demos/dm-row.luau`.
 | `selected` | id of the active workspace, shown with a left accent pill and rounded-square frame |
 | `to` | mod to send messages to, if not the drawing one |
 
-**Styles:** `.workspace-rail` `.workspace-rail-add` `.workspace-rail-add:hover` `.workspace-rail-bottom` `.workspace-rail-divider` `.workspace-rail-dot` `.workspace-rail-entry` `.workspace-rail-folder-closed` `.workspace-rail-folder-closed:hover` `.workspace-rail-folder-head` `.workspace-rail-folder-head:hover` `.workspace-rail-folder-open` `.workspace-rail-icon-tile` `.workspace-rail-icon-tile-selected` `.workspace-rail-list` `.workspace-rail-mini-row` `.workspace-rail-pill` `.workspace-rail-tile` `.workspace-rail-tile:hover` `.workspace-rail-tile-selected` `.workspace-rail-utility` `.workspace-rail-utility:hover` `.workspace-rail-utility:selected`
+**Styles:** `.workspace-rail` `.workspace-rail-add` `.workspace-rail-add:hover` `.workspace-rail-bottom` `.workspace-rail-divider` `.workspace-rail-dot` `.workspace-rail-entry` `.workspace-rail-folder-closed` `.workspace-rail-folder-closed:hover` `.workspace-rail-folder-head` `.workspace-rail-folder-head:hover` `.workspace-rail-folder-open` `.workspace-rail-icon-tile` `.workspace-rail-icon-tile-selected` `.workspace-rail-list` `.workspace-rail-mini-row` `.workspace-rail-pill` `.workspace-rail-tile` `.workspace-rail-tile:hover` `.workspace-rail-tile-selected` `.workspace-rail-top` `.workspace-rail-utility` `.workspace-rail-utility:hover` `.workspace-rail-utility:selected`
 
 ```lua
 local workspace_rail = use "workspace-rail"

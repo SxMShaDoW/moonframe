@@ -171,6 +171,55 @@ fn workspace_rail_switches_workspaces_toggles_folders_and_adds() {
 }
 
 #[test]
+fn workspace_rail_keeps_all_header_entries_and_pins_bottom_with_spacer() {
+    let source = r#"
+local workspace_rail = use "workspace-rail"
+return mod { view = function()
+  return workspace_rail {
+    selected = "acme",
+    header = {
+      { id = "home", icon = "message-square", tooltip = "DMs" },
+      { id = "inbox", icon = "inbox", tooltip = "Inbox" },
+    },
+    items = {
+      { id = "acme", name = "Acme" },
+    },
+    bottom = {
+      { id = "settings", icon = "settings", tooltip = "Settings" },
+    },
+  }
+end }
+"#;
+    let dir = app(&[("rail_probe", source)]);
+    for name in ["avatar", "count-bubble", "workspace-rail"] {
+        let path =
+            Path::new(env!("CARGO_MANIFEST_DIR")).join(format!("../../app/components/{name}.luau"));
+        write(
+            dir.path(),
+            &format!("components/{name}.luau"),
+            &fs::read_to_string(path).unwrap(),
+        );
+    }
+    let workspace = Workspace::open(dir.path(), false);
+    let slot = workspace.slot("rail_probe").unwrap();
+    assert_eq!(slot.error().map(ToString::to_string), None);
+    let view = slot.view().unwrap();
+    assert!(has_icon(view, "message-square"));
+    assert!(has_icon(view, "inbox"));
+    assert!(has_class(view, "workspace-rail-top"));
+    assert!(has_class(view, "workspace-rail-divider"));
+    let Node::Stack(rail) = view else {
+        panic!("expected rail stack");
+    };
+    assert!(
+        rail.children
+            .iter()
+            .any(|child| matches!(child, Node::Spacer)),
+        "expected spacer before footer when rail stretches without height/fill"
+    );
+}
+
+#[test]
 fn channel_row_renders_all_kinds_and_updates_unread_mute_and_call_state() {
     let mut workspace = builtin_workspace();
     let view = demo_view(&workspace, "channel-row");

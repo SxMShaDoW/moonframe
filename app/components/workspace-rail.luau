@@ -344,6 +344,7 @@ return component {
 			gap = 8,
 		},
 		[".workspace-rail-list"] = { gap = 8 },
+		[".workspace-rail-top"] = { gap = 8 },
 		[".workspace-rail-entry"] = { gap = 0 },
 		[".workspace-rail-divider"] = { background = "border" },
 		[".workspace-rail-pill"] = { background = "accent", radius = { 0, 4, 4, 0 } },
@@ -507,7 +508,12 @@ workspace_rail {
 			shrink = false,
 			grow = props.fill == true,
 			height = props.height,
-			table.unpack(top),
+			#top > 0 and ui.column {
+				class = "workspace-rail-top",
+				align = "center",
+				shrink = false,
+				table.unpack(top),
+			},
 			ui.column {
 				class = "workspace-rail-list",
 				align = "center",
@@ -516,6 +522,7 @@ workspace_rail {
 				scrollbar = false,
 				table.unpack(body),
 			},
+			not scrolls and #footer > 0 and ui.spacer(),
 			#footer > 0 and ui.column {
 				class = "workspace-rail-bottom",
 				align = "center",
