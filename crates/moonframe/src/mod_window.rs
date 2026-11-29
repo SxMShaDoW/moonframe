@@ -192,7 +192,7 @@ fn chosen(wanted: Option<Display>, cx: &App) -> Option<Rc<dyn PlatformDisplay>> 
 /// A window of `size` in the `corner` of a screen's `visible` part (without
 /// the menu bar and the Dock), a little in from its edges.
 fn at_corner(visible: Bounds<Pixels>, size: Size<Pixels>, corner: ScreenCorner) -> Bounds<Pixels> {
-    let margin = px(8.);
+    let margin = px(crate::drop_corner::MARGIN);
     let x = if corner.left() {
         visible.origin.x + margin
     } else {

@@ -23,6 +23,10 @@ struct Claim {
 thread_local! {
     /// The claims, by the mod that holds each.
     static CLAIMS: RefCell<BTreeMap<String, Claim>> = RefCell::default();
+    /// Each mod's latest request, numbered: an `auto` claim still reading
+    /// Hot Corners when a later one comes (or the mod goes) is dropped.
+    static ASKED: RefCell<BTreeMap<String, u64>> = RefCell::default();
+    static ASKS: Cell<u64> = const { Cell::new(0) };
     /// The watch runs.
     static WATCHING: Cell<bool> = const { Cell::new(false) };
 }
@@ -38,6 +42,7 @@ impl MoonframeApp {
         if from.starts_with(moonframe_core::DEMO) {
             return;
         }
+        let asked = ask(from);
         let (at, window) = match request {
             CornerRequest::Release => {
                 forget(|owner| owner == from);
@@ -72,6 +77,9 @@ impl MoonframeApp {
                         .background_spawn(async { drop_corner::hot_corners() })
                         .await;
                     let _ = this.update(cx, |app, cx| {
+                        if !latest(&from, asked) {
+                            return;
+                        }
                         let held: Vec<ScreenCorner> = CLAIMS.with_borrow(|claims| {
                             claims
                                 .iter()
@@ -94,6 +102,20 @@ impl MoonframeApp {
             },
         }
     }
+}
+
+/// Numbers a request of `owner`'s, the latest it made.
+fn ask(owner: &str) -> u64 {
+    let asked = ASKS.get() + 1;
+    ASKS.set(asked);
+    ASKED.with_borrow_mut(|latest| latest.insert(owner.to_owned(), asked));
+    asked
+}
+
+/// Whether `asked` is still `owner`'s latest request: none came since,
+/// and the mod did not go.
+fn latest(owner: &str, asked: u64) -> bool {
+    ASKED.with_borrow(|latest| latest.get(owner) == Some(&asked))
 }
 
 /// Gives `owner` the `corner` (a claim it held before is replaced), and
@@ -168,6 +190,21 @@ fn look(pointer: &mut Pointer, cx: &mut App) -> bool {
         else {
             continue;
         };
+        // Open already, maybe on another screen: it comes to this corner.
+        let open = app.read(cx).mod_windows.get(&window).copied();
+        let moved = open.is_some_and(|handle| {
+            handle
+                .update(cx, |_, open, _| {
+                    drop_corner::move_to(open, screen, corner);
+                    if !crate::background() {
+                        open.activate_window();
+                    }
+                })
+                .is_ok()
+        });
+        if moved {
+            continue;
+        }
         let place = WindowPlace {
             display,
             fullscreen: false,
@@ -180,13 +217,40 @@ fn look(pointer: &mut Pointer, cx: &mut App) -> bool {
     CLAIMS.with_borrow(|claims| !claims.is_empty())
 }
 
-/// The mods holding a corner.
+/// The mods holding a corner, or asking for one.
 pub(super) fn owners() -> Vec<String> {
-    CLAIMS.with_borrow(|claims| claims.keys().cloned().collect())
+    let mut owners: Vec<String> = CLAIMS.with_borrow(|claims| claims.keys().cloned().collect());
+    ASKED.with_borrow(|latest| owners.extend(latest.keys().cloned()));
+    owners.sort();
+    owners.dedup();
+    owners
 }
 
 /// Gives back the corners of the owners `stale` says; the watch stops with
 /// the last.
 pub(super) fn forget(stale: impl Fn(&str) -> bool) {
     CLAIMS.with_borrow_mut(|claims| claims.retain(|owner, _| !stale(owner)));
+    ASKED.with_borrow_mut(|latest| latest.retain(|owner, _| !stale(owner)));
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{ask, forget, latest};
+
+    #[test]
+    fn a_later_request_or_the_mod_going_drops_one_still_pending() {
+        let auto = ask("drops");
+        assert!(latest("drops", auto));
+        // `{ release = true }` came while Hot Corners were read.
+        let release = ask("drops");
+        assert!(!latest("drops", auto));
+        assert!(latest("drops", release));
+        let again = ask("drops");
+        forget(|owner| owner == "drops");
+        assert!(!latest("drops", again));
+        // Another mod's requests are its own.
+        let other = ask("notes");
+        ask("drops");
+        assert!(latest("notes", other));
+    }
 }

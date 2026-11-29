@@ -17,6 +17,8 @@ pub(crate) const POLL: Duration = Duration::from_millis(100);
 const REST: Duration = Duration::from_millis(300);
 /// How near a corner, in points, the pointer counts as in it.
 const REACH: f64 = 4.;
+/// How far in from a corner's edges its window sits, in points.
+pub(crate) const MARGIN: f32 = 8.;
 
 /// A screen's frame as macOS gives it: points, from the bottom left of the
 /// primary screen, `y` going up.
@@ -155,6 +157,15 @@ pub(crate) fn sample(pointer: &mut Pointer) -> Option<Sample> {
         let _ = pointer;
         None
     }
+}
+
+/// Moves an open `window` into `corner` of the screen `screen`, keeping
+/// its size, clear of the menu bar and Dock.
+pub(crate) fn move_to(window: &gpui_kit::Window, screen: Frame, corner: ScreenCorner) {
+    #[cfg(target_os = "macos")]
+    macos::move_to(window, screen, corner);
+    #[cfg(not(target_os = "macos"))]
+    let _ = (window, screen, corner);
 }
 
 /// The corners macOS's Hot Corners put an action on. Asks `defaults`:

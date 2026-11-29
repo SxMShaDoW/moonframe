@@ -2,16 +2,70 @@
 
 #![allow(
     unsafe_code,
-    reason = "AppKit's drag pasteboard name is an extern static"
+    reason = "AppKit's drag pasteboard name is an extern static, and a GPUI window's view a raw pointer"
 )]
 
 use {
-    super::{Frame, Pointer, Sample},
+    super::{Frame, MARGIN, Pointer, Sample},
+    gpui_kit::Window,
     moonframe_core::ScreenCorner,
-    objc2::MainThreadMarker,
-    objc2_app_kit::{NSEvent, NSPasteboard, NSPasteboardNameDrag, NSScreen},
+    objc2::{MainThreadMarker, rc::Retained},
+    objc2_app_kit::{NSEvent, NSPasteboard, NSPasteboardNameDrag, NSScreen, NSView, NSWindow},
+    objc2_foundation::{NSPoint, NSRect},
+    raw_window_handle::RawWindowHandle,
     std::time::Instant,
 };
+
+fn frame(rect: NSRect) -> Frame {
+    Frame {
+        x: rect.origin.x,
+        y: rect.origin.y,
+        width: rect.size.width,
+        height: rect.size.height,
+    }
+}
+
+/// Moves `window`, at its size, into `corner` of the visible part of the
+/// screen whose frame is `screen`.
+pub(super) fn move_to(window: &Window, screen: Frame, corner: ScreenCorner) {
+    let (Some(main), Some(native)) = (MainThreadMarker::new(), native(window)) else {
+        return;
+    };
+    let Some(target) = NSScreen::screens(main)
+        .iter()
+        .find(|found| frame(found.frame()) == screen)
+    else {
+        return;
+    };
+    let visible = target.visibleFrame();
+    let size = native.frame().size;
+    let margin = f64::from(MARGIN);
+    // `y` goes up: the top is the visible frame's far edge.
+    let x = if corner.left() {
+        visible.origin.x + margin
+    } else {
+        visible.origin.x + visible.size.width - size.width - margin
+    };
+    let y = if corner.top() {
+        visible.origin.y + visible.size.height - size.height - margin
+    } else {
+        visible.origin.y + margin
+    };
+    native.setFrameOrigin(NSPoint::new(x, y));
+}
+
+/// The AppKit window of a GPUI window.
+fn native(window: &Window) -> Option<Retained<NSWindow>> {
+    // Window has an inherent `window_handle` of its own.
+    let handle = raw_window_handle::HasWindowHandle::window_handle(window).ok()?;
+    let RawWindowHandle::AppKit(handle) = handle.as_raw() else {
+        return None;
+    };
+    // SAFETY: the handle holds the window's live view, read on the main
+    // thread, where this runs.
+    let view = unsafe { handle.ns_view.cast::<NSView>().as_ref() };
+    view.window()
+}
 
 pub(super) fn sample(pointer: &mut Pointer) -> Option<Sample> {
     let main = MainThreadMarker::new()?;
@@ -21,15 +75,7 @@ pub(super) fn sample(pointer: &mut Pointer) -> Option<Sample> {
     let drag = NSPasteboard::pasteboardWithName(unsafe { NSPasteboardNameDrag }).changeCount();
     let screens = NSScreen::screens(main)
         .iter()
-        .map(|screen| {
-            let frame = screen.frame();
-            Frame {
-                x: frame.origin.x,
-                y: frame.origin.y,
-                width: frame.size.width,
-                height: frame.size.height,
-            }
-        })
+        .map(|screen| frame(screen.frame()))
         .collect();
     Some(Sample {
         pointer: (location.x, location.y),

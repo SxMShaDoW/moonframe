@@ -54,20 +54,14 @@ pub(super) fn corner(msg: &Data) -> Result<CornerRequest, Error> {
         },
         _ => return Err(fail(usage)),
     };
+    // The mods `app:window` opens, as it checks them.
     let window = match fields.get("window") {
-        Some(Data::String(window)) if plain(window) => window.clone(),
+        Some(Data::String(window)) => {
+            super::window::mod_window(window).map_err(|problem| fail(&problem))?
+        },
         _ => return Err(fail("`window` names the mod to open there")),
     };
     Ok(CornerRequest::Claim { at, window })
-}
-
-/// A mod's name: 1 to 64 of a-z, 0-9, `-` and `_`.
-fn plain(name: &str) -> bool {
-    !name.is_empty()
-        && name.len() <= 64
-        && name
-            .bytes()
-            .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'-' | b'_'))
 }
 
 #[cfg(test)]
@@ -106,6 +100,14 @@ mod tests {
                 window: "drop".into()
             })
         );
+        // A namespaced mod, as `app:window` takes.
+        assert!(
+            corner(&map(&[
+                ("at", Data::from("auto")),
+                ("window", Data::from("user:notes"))
+            ]))
+            .is_ok()
+        );
         assert_eq!(
             corner(&map(&[("release", Data::Bool(true))])),
             Ok(CornerRequest::Release)
@@ -121,7 +123,11 @@ mod tests {
                     ("at", Data::from("auto")),
                     ("window", Data::from("Drop Zone")),
                 ]),
-                "`window` names",
+                "not a mod's name",
+            ),
+            (
+                map(&[("at", Data::from("auto")), ("window", Data::from("shell"))]),
+                "the main window",
             ),
             (
                 map(&[
