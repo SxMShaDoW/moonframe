@@ -67,6 +67,24 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(not(feature = "chat-ui-voice"), exclude = "components/call-stage.luau")]
+#[cfg_attr(
+    not(feature = "chat-ui-voice"),
+    exclude = "components/demos/call-stage.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-voice"),
+    exclude = "components/demos/huddle-bar.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-voice"),
+    exclude = "components/demos/voice-channel-item.luau"
+)]
+#[cfg_attr(not(feature = "chat-ui-voice"), exclude = "components/huddle-bar.luau")]
+#[cfg_attr(
+    not(feature = "chat-ui-voice"),
+    exclude = "components/voice-channel-item.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -244,6 +262,27 @@ mod tests {
             folder
         );
         assert!(marker.is_file());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn voice_chat_components_follow_chat_ui_voice_feature() {
+        const VOICE_FILES: &[&str] = &[
+            "components/call-stage.luau",
+            "components/demos/call-stage.luau",
+            "components/demos/huddle-bar.luau",
+            "components/demos/voice-channel-item.luau",
+            "components/huddle-bar.luau",
+            "components/voice-channel-item.luau",
+        ];
+        let expected = cfg!(feature = "chat-ui-voice");
+        for file in VOICE_FILES {
+            assert_eq!(
+                Toolbox::get(file).is_some(),
+                expected,
+                "{file}: expected embedded={expected}"
+            );
+        }
     }
 
     #[test]
