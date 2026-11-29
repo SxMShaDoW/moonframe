@@ -14,8 +14,10 @@ type State = {
 	collapsed_groups: { [string]: boolean },
 	details_tab: string,
 	editing_topic: boolean,
+	topic_channel: string?,
 	topic_draft: string,
 	editing_desc: boolean,
+	desc_channel: string?,
 	desc_draft: string,
 	notif_open: boolean,
 	file_query: string,
@@ -36,8 +38,10 @@ return mod<<State>> {
 				collapsed_groups = {},
 				details_tab = "about",
 				editing_topic = false,
+				topic_channel = nil,
 				topic_draft = "",
 				editing_desc = false,
+				desc_channel = nil,
 				desc_draft = "",
 				notif_open = false,
 				file_query = "",
@@ -59,25 +63,41 @@ return mod<<State>> {
 			state.member_query = ""
 		elseif msg == "cancel-topic" then
 			state.editing_topic = false
+			state.topic_channel = nil
 		elseif msg == "save-topic" then
+			local target_cid = state.topic_channel
+			local draft = state.topic_draft
 			state.editing_topic = false
-			return state, send_provider({ cmd = "update_topic", topic = state.topic_draft })
+			state.topic_channel = nil
+			if target_cid then
+				return state, send_provider({ cmd = "update_topic", channel_id = target_cid, topic = draft })
+			end
 		elseif msg == "cancel-desc" then
 			state.editing_desc = false
+			state.desc_channel = nil
 		elseif msg == "save-desc" then
+			local target_cid = state.desc_channel
+			local draft = state.desc_draft
 			state.editing_desc = false
-			return state, send_provider({ cmd = "update_description", description = state.desc_draft })
+			state.desc_channel = nil
+			if target_cid then
+				return state, send_provider({ cmd = "update_description", channel_id = target_cid, description = draft })
+			end
 		elseif msg == "toggle-notif" then
 			state.notif_open = not state.notif_open
 		elseif msg == "dismiss-notif" then
 			state.notif_open = false
 		elseif type(msg) == "table" then
-			if msg.start_edit_topic ~= nil then
+			if msg.start_edit_topic and type(msg.start_edit_topic) == "table" then
 				state.editing_topic = true
-				state.topic_draft = tostring(msg.start_edit_topic)
-			elseif msg.start_edit_desc ~= nil then
+				state.topic_channel = tostring(msg.start_edit_topic.channel_id)
+				state.topic_draft = tostring(msg.start_edit_topic.value or "")
+			elseif msg.start_edit_desc and type(msg.start_edit_desc) == "table" then
 				state.editing_desc = true
-				state.desc_draft = tostring(msg.start_edit_desc)
+				state.desc_channel = tostring(msg.start_edit_desc.channel_id)
+				state.desc_draft = tostring(msg.start_edit_desc.value or "")
+			elseif msg.jump_pinned then
+				return state, send_provider({ cmd = "jump_message", message_id = msg.jump_pinned })
 			elseif msg.thread_draft ~= nil then
 				state.thread_draft = tostring(msg.thread_draft)
 			elseif msg.member_query ~= nil then
@@ -145,6 +165,7 @@ return mod<<State>> {
 						author_msg = { cmd = "open_profile", member_id = rep.author_id },
 						time = rep.time,
 						body = rep.body,
+						selected = chorus.focused_reply_id == rep.id,
 						reactions = reacts,
 						to = "provider:chorus",
 					}
@@ -245,15 +266,15 @@ return mod<<State>> {
 				close = "close-drawer",
 				topic = ch.topic,
 				description = ch.description,
-				editing_topic = state.editing_topic,
+				editing_topic = state.editing_topic and state.topic_channel == ch.id,
 				topic_draft = state.topic_draft,
-				edit_topic = { start_edit_topic = ch.topic or "" },
+				edit_topic = { start_edit_topic = { channel_id = ch.id, value = ch.topic or "" } },
 				topic_change = "topic_draft",
 				topic_save = "save-topic",
 				topic_cancel = "cancel-topic",
-				editing_description = state.editing_desc,
+				editing_description = state.editing_desc and state.desc_channel == ch.id,
 				description_draft = state.desc_draft,
-				edit_description = { start_edit_desc = ch.description or "" },
+				edit_description = { start_edit_desc = { channel_id = ch.id, value = ch.description or "" } },
 				description_change = "desc_draft",
 				description_save = "save-desc",
 				description_cancel = "cancel-desc",
@@ -268,6 +289,7 @@ return mod<<State>> {
 				notifications_event = "set_notif",
 				leave = if not ch.is_dm then { cmd = "leave_channel", channel_id = ch.id } else nil,
 				pinned = chorus.pinned or {},
+				jump_pinned = "jump_pinned",
 				unpin = "unpin",
 				files = chorus.files or {},
 				file_query = state.file_query,

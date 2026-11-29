@@ -10,6 +10,7 @@ local chat_composer = use "chat-composer"
 local date_divider = use "date-divider"
 local embed_card = use "embed-card"
 local emoji_picker = use "emoji-picker"
+local file_card = use "file-card"
 local jump_to_present = use "jump-to-present"
 local lightbox = use "lightbox"
 local media_grid = use "media-grid"
@@ -63,6 +64,7 @@ type State = {
 	at_end: boolean,
 	lightbox_msg: string?,
 	lightbox_index: number?,
+	lightbox_pic: number?,
 }
 
 local function send_provider(payload: any): { { to: string, msg: any } }
@@ -116,6 +118,7 @@ return mod<<State>> {
 				at_end = true,
 				lightbox_msg = nil,
 				lightbox_index = nil,
+				lightbox_pic = nil,
 			}
 	end,
 
@@ -162,9 +165,11 @@ return mod<<State>> {
 			state.picker_msg_id = nil
 		elseif msg == "jump-bottom" then
 			state.at_end = true
+			return state, send_provider({ cmd = "clear_focus" })
 		elseif msg == "close-lightbox" then
 			state.lightbox_msg = nil
 			state.lightbox_index = nil
+			state.lightbox_pic = nil
 		elseif type(msg) == "table" then
 			if msg.draft ~= nil then
 				state.draft = tostring(msg.draft)
@@ -227,8 +232,9 @@ return mod<<State>> {
 			elseif msg.open_media and type(msg.index) == "number" then
 				state.lightbox_msg = tostring(msg.open_media)
 				state.lightbox_index = msg.index
+				state.lightbox_pic = nil
 			elseif type(msg.picture) == "number" then
-				state.lightbox_index = msg.picture
+				state.lightbox_pic = msg.picture
 			elseif msg.scroll_at_end ~= nil then
 				state.at_end = msg.scroll_at_end == true
 			elseif msg.cmd then
@@ -419,6 +425,22 @@ return mod<<State>> {
 					)
 				end
 
+				-- Sent file attachments
+				if item.attachments and #item.attachments > 0 then
+					local cards: { Element } = {}
+					for _, att in item.attachments do
+						table.insert(
+							cards,
+							file_card {
+								name = att.name,
+								detail = att.detail,
+								layout = "row",
+							}
+						)
+					end
+					table.insert(widgets, ui.column { gap = "small", table.unpack(cards) })
+				end
+
 				-- Adaptive media grid (with spoiler reveal + lightbox)
 				if item.media and #item.media > 0 then
 					if state.lightbox_msg == mid then
@@ -505,13 +527,14 @@ return mod<<State>> {
 					thread = thread_info,
 					actions = quick_actions,
 					hovered = is_hovered,
+					selected = chorus.focused_message_id == mid,
 					pointer = { hover_msg = mid },
 					hover = true,
 				}
 				for idx, widget in widgets do
 					row_props[idx] = widget
 				end
-				table.insert(feed_rows, message_row(row_props))
+				table.insert(feed_rows, ui.column { key = `msg-{mid}`, gap = "none", message_row(row_props) })
 			end
 		end
 
@@ -583,23 +606,36 @@ return mod<<State>> {
 			hint = "Enter to send · Shift+Enter newline · Try /poll or Demo Mode ↗",
 		}
 
-		-- Lightbox when a media-grid image is clicked
+		-- Lightbox when a media-grid image is clicked (maps tile index -> filtered visible index)
 		local lb_el: Element? = nil
 		if lightbox_items and state.lightbox_index then
 			local pics: { any } = {}
-			for _, m in lightbox_items do
+			local mapped_index = 1
+			for raw_idx, m in lightbox_items do
 				if not m.spoiler or m.revealed then
 					table.insert(pics, { src = m.src, title = m.alt })
+					if raw_idx == state.lightbox_index then
+						mapped_index = #pics
+					end
 				end
 			end
 			if #pics > 0 then
+				local active_index = if state.lightbox_pic
+					then math.clamp(state.lightbox_pic, 1, #pics)
+					else mapped_index
 				lb_el = lightbox {
 					open = true,
 					pictures = pics,
-					current = math.min(state.lightbox_index, #pics),
+					index = active_index,
 					dismiss = "close-lightbox",
 				}
 			end
+		end
+
+		local focused_id = chorus.focused_message_id
+		local scroll_target: any = nil
+		if focused_id then
+			scroll_target = { key = `msg-{focused_id}`, seq = chorus.focus_seq }
 		end
 
 		return ui.column {
@@ -613,13 +649,15 @@ return mod<<State>> {
 				ui.column {
 					grow = true,
 					scroll = true,
-					follow = true,
+					follow = focused_id == nil,
+					scroll_to = scroll_target,
 					style = { padding = { 8, 12 } },
 					gap = "small",
 					table.unpack(feed_rows),
 				},
-				(not state.at_end) and jump_to_present {
-					count = 2,
+				(focused_id ~= nil or not state.at_end) and jump_to_present {
+					count = if focused_id then nil else 2,
+					label = if focused_id then "Viewing jumped message" else nil,
 					jump = "jump-bottom",
 					floating = true,
 				},
