@@ -11,8 +11,12 @@ use {
 };
 
 /// The most text, HTML or RTF an answer carries, in bytes: text past it is
-/// cut, HTML and RTF past it left out.
-pub const MAX_SELECTION: usize = 4 * 1024 * 1024;
+/// cut, HTML and RTF past it left out. A string a mod can send on, so the
+/// three together stay within a message.
+pub const MAX_SELECTION: usize = crate::read::MAX_DOCUMENT;
+/// The longest window title, cut past it, and address, left out past it.
+const MAX_TITLE: usize = 1024;
+const MAX_URL: usize = 4096;
 
 /// `app:selection`'s request: what the mod hears back.
 #[derive(Clone, Debug, PartialEq)]
@@ -78,9 +82,23 @@ impl SelectionRequest {
         let whole = |text: Option<String>| text.filter(|text| text.len() <= MAX_SELECTION);
         let fields = [
             ("app", Some(Data::Map(app))),
-            ("title", found.title.map(Data::String)),
-            ("url", found.url.map(Data::String)),
-            ("text", found.text.map(|text| Data::String(cut(text)))),
+            (
+                "title",
+                found.title.map(|title| Data::String(cut(title, MAX_TITLE))),
+            ),
+            (
+                "url",
+                found
+                    .url
+                    .filter(|url| url.len() <= MAX_URL)
+                    .map(Data::String),
+            ),
+            (
+                "text",
+                found
+                    .text
+                    .map(|text| Data::String(cut(text, MAX_SELECTION))),
+            ),
             ("html", whole(found.html).map(Data::String)),
             ("rtf", whole(found.rtf).map(Data::String)),
             ("via", found.via.map(Data::from)),
@@ -102,10 +120,10 @@ impl AccessibilityRequest {
     }
 }
 
-/// `text` cut to [`MAX_SELECTION`] bytes, on a character's edge.
-fn cut(mut text: String) -> String {
-    if text.len() > MAX_SELECTION {
-        let mut end = MAX_SELECTION;
+/// `text` cut to `max` bytes, on a character's edge.
+fn cut(mut text: String, max: usize) -> String {
+    if text.len() > max {
+        let mut end = max;
         while !text.is_char_boundary(end) {
             end -= 1;
         }

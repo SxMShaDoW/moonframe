@@ -6,7 +6,32 @@
 #[cfg(target_os = "macos")]
 mod macos;
 
-use moonframe_core::FrontSelection;
+use {
+    moonframe_core::FrontSelection,
+    std::sync::atomic::{AtomicBool, Ordering},
+};
+
+/// A read is under way: it holds the pasteboard until it puts it back.
+static READING: AtomicBool = AtomicBool::new(false);
+
+/// Holds [`READING`] for one read, across every window.
+pub(crate) struct Turn(());
+
+impl Turn {
+    /// The turn to read, unless a read is under way.
+    pub(crate) fn take() -> Option<Self> {
+        READING
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_ok()
+            .then(|| Self(()))
+    }
+}
+
+impl Drop for Turn {
+    fn drop(&mut self) {
+        READING.store(false, Ordering::SeqCst);
+    }
+}
 
 /// Whether this app may read other apps; with `prompt`, macOS asks the user
 /// (once it is turned on, the app may need to be opened again).
@@ -56,6 +81,17 @@ fn telling(url: &str) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn one_read_at_a_time() {
+        let first = Turn::take();
+        assert!(first.is_some());
+        // Refused, and refused again: a refusal leaves the turn held.
+        assert!(Turn::take().is_none());
+        assert!(Turn::take().is_none());
+        drop(first);
+        assert!(Turn::take().is_some());
+    }
 
     #[test]
     fn a_copy_of_nothing_but_blanks_is_nothing() {
