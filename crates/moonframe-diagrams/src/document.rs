@@ -164,9 +164,24 @@ pub fn check(doc: &Value) -> Result<Value, String> {
             "more than {MOST_NODES} nodes or {MOST_EDGES} edges"
         ));
     }
+    // Kept by id, so two of one id would be drawn in one box.
+    let mut seen = HashSet::new();
     for (i, node) in nodes.iter().enumerate() {
-        if !node.get("id").is_some_and(Value::is_string) {
+        let Some(id) = node.get("id").and_then(Value::as_str) else {
             return Err(format!("node {} has no `id`", i + 1));
+        };
+        if !seen.insert(id) {
+            return Err(format!("two nodes are `{id}`"));
+        }
+    }
+    let groups = list("groups")?;
+    let mut seen = HashSet::new();
+    for (i, group) in groups.iter().enumerate() {
+        let Some(id) = group.get("id").and_then(Value::as_str) else {
+            return Err(format!("group {} has no `id`", i + 1));
+        };
+        if !seen.insert(id) {
+            return Err(format!("two groups are `{id}`"));
         }
     }
     for (i, edge) in edges.iter().enumerate() {
@@ -537,6 +552,12 @@ mod tests {
         assert!(check(&json!({ "nodes": [{ "label": "no id" }] })).is_err());
         assert!(check(&json!({ "nodes": "a" })).is_err());
         assert!(check(&json!({ "edges": [{ "from": "a" }] })).is_err());
+        // Ids are what nodes and groups are kept by: two alike are refused.
+        let twice = check(&json!({ "nodes": [{ "id": "a" }, { "id": "a", "label": "other" }] }));
+        assert!(twice.unwrap_err().contains("two nodes are `a`"));
+        let groups = json!({ "nodes": [], "groups": [{ "id": "g" }, { "id": "g" }] });
+        assert!(check(&groups).unwrap_err().contains("two groups are `g`"));
+        assert!(check(&json!({ "groups": [{ "label": "no id" }] })).is_err());
         let mut deep = json!("x");
         for _ in 0..20 {
             deep = json!([deep]);

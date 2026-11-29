@@ -82,8 +82,10 @@ impl Native for Diagrams {
             self.project = moonframe_providers::project();
         } else if let Some(key) = message.get("close").and_then(Data::as_str) {
             // Only an agent's diagram goes, and only the very file listed.
+            // Under the diagram's lock, so a server's change under way
+            // cannot write it back once it is gone.
             if let Some(id) = closable(key) {
-                let _ = store::remove(&self.agents, &id);
+                let _ = store::locked(&self.agents, &id, || store::remove(&self.agents, &id));
             }
         }
         self.refresh(host);
