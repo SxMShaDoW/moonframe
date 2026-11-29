@@ -84,6 +84,8 @@ struct TestAppShutdown(TestAppContext);
 
 impl Drop for TestAppShutdown {
     fn drop(&mut self) {
+        // Native workers can wake the executor as they close their channels.
+        self.0.executor().allow_parking();
         self.0.quit();
     }
 }
