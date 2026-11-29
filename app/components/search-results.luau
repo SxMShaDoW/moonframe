@@ -110,11 +110,13 @@ local SORT_OPTIONS: { any } = {
 }
 
 local TOKEN_ICONS: { [string]: string } = {
-	["in"] = "hash",
+	-- keep-sorted start
+	after = "calendar",
+	before = "calendar",
 	from = "user",
 	has = "paperclip",
-	before = "calendar",
-	after = "calendar",
+	["in"] = "hash",
+	-- keep-sorted end
 }
 
 local function channel_icon(kind: string?): string
@@ -602,6 +604,7 @@ search_results {
 					message = props.empty_message or "Try different keywords or remove a filter token.",
 					action = props.empty_action,
 					msg = props.empty_msg,
+					to = props.to,
 				},
 			}
 		else
@@ -652,6 +655,8 @@ search_results {
 				cards[#cards + 1] = ui.column {
 					class = "search-results-card",
 					shrink = false,
+					msg = jump_msg,
+					to = props.to,
 					ui.row {
 						class = "search-results-card-head",
 						align = "center",

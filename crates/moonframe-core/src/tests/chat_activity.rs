@@ -4,6 +4,7 @@
 use super::*;
 
 const REQUIRED_COMPONENTS: &[&str] = &[
+    // keep-sorted start
     "activity-feed",
     "avatar",
     "channel-details",
@@ -21,9 +22,16 @@ const REQUIRED_COMPONENTS: &[&str] = &[
     "search-results",
     "segmented",
     "tabs",
+    // keep-sorted end
 ];
 
-const CHAT_ACTIVITY_DEMOS: &[&str] = &["activity-feed", "channel-details", "search-results"];
+const CHAT_ACTIVITY_DEMOS: &[&str] = &[
+    // keep-sorted start
+    "activity-feed",
+    "channel-details",
+    "search-results",
+    // keep-sorted end
+];
 
 fn chat_workspace(mods: &[(&str, &str)]) -> (tempfile::TempDir, Workspace) {
     let dir = app(mods);
@@ -489,4 +497,201 @@ end }
     let words = texts_of(view);
     assert!(words.iter().any(|t| t == "Private"));
     assert!(words.iter().any(|t| t == "PagerDuty webhook active"));
+}
+
+fn find_button_target(node: &Node, label: &str) -> Option<Option<String>> {
+    match node {
+        Node::Button(button) if button.label == label => match &button.action {
+            Some(Action::Send { to, .. }) => Some(to.clone()),
+            _ => None,
+        },
+        Node::Stack(stack) => stack
+            .children
+            .iter()
+            .find_map(|child| find_button_target(child, label)),
+        Node::Panel(panel) => panel
+            .children
+            .iter()
+            .find_map(|child| find_button_target(child, label)),
+        Node::Popover(popover) => popover
+            .anchor
+            .iter()
+            .find_map(|child| find_button_target(child, label)),
+        _ => None,
+    }
+}
+
+fn find_card_send(node: &Node) -> Option<(Option<String>, Data)> {
+    match node {
+        Node::Stack(stack) if stack.look.class.iter().any(|c| c == "search-results-card") => {
+            match &stack.action {
+                Some(Action::Send { to, msg }) => Some((to.clone(), msg.clone())),
+                _ => None,
+            }
+        },
+        Node::Stack(stack) => stack.children.iter().find_map(find_card_send),
+        Node::Panel(panel) => panel.children.iter().find_map(find_card_send),
+        _ => None,
+    }
+}
+
+fn collect_input_ids(node: &Node, out: &mut Vec<String>) {
+    match node {
+        Node::Input(input) => {
+            if let Some(id) = &input.id {
+                out.push(id.clone());
+            }
+        },
+        Node::Stack(stack) => {
+            for child in &stack.children {
+                collect_input_ids(child, out);
+            }
+        },
+        Node::Panel(panel) => {
+            for child in &panel.children {
+                collect_input_ids(child, out);
+            }
+        },
+        Node::Popover(popover) => {
+            for child in &popover.anchor {
+                collect_input_ids(child, out);
+            }
+        },
+        _ => {},
+    }
+}
+
+#[test]
+fn target_forwarding_card_clicks_demo_keys_and_unique_inspector_ids() {
+    // 1. Empty-state action buttons forward `to` in all three components.
+    let targets_mod = r#"
+local activity_feed = use "activity-feed"
+local search_results = use "search-results"
+local channel_details = use "channel-details"
+return mod { view = function()
+	return ui.column {
+		activity_feed { items = {}, empty_action = "Refresh feed", empty_msg = "refresh", to = "chat-host" },
+		search_results { results = {}, empty_action = "Clear search", empty_msg = "clear", to = "chat-host" },
+		channel_details { name = "ops", tab = "members", members = {}, add_people = "invite", to = "chat-host" },
+	}
+end }
+"#;
+    let (_dir, ws) = chat_workspace(&[("targets", targets_mod)]);
+    let view = ws.slot("targets").unwrap().view().unwrap();
+    assert_eq!(
+        find_button_target(view, "Refresh feed"),
+        Some(Some("chat-host".to_owned()))
+    );
+    assert_eq!(
+        find_button_target(view, "Clear search"),
+        Some(Some("chat-host".to_owned()))
+    );
+    assert_eq!(
+        find_button_target(view, "Add people"),
+        Some(Some("chat-host".to_owned()))
+    );
+
+    // 2. Clicking a search result card itself sends `jump` to `props.to`.
+    let card_mod = r##"
+local search_results = use "search-results"
+return mod { view = function()
+	return search_results {
+		query = "ship",
+		to = "chat-host",
+		results = {
+			{ id = "msg-42", channel = "#ops", date = "Today", author = "Sam", snippet = "Ready to ship." },
+		},
+	}
+end }
+"##;
+    let (_dir2, ws2) = chat_workspace(&[("cards", card_mod)]);
+    let view = ws2.slot("cards").unwrap().view().unwrap();
+    let (to, msg) = find_card_send(view).expect("card must be clickable");
+    assert_eq!(to.as_deref(), Some("chat-host"));
+    assert_eq!(msg.get("jump").and_then(Data::as_str), Some("msg-42"));
+
+    // 3. Two channel-details inspectors with distinct `id`s get distinct input IDs.
+    let dual_mod = r#"
+local channel_details = use "channel-details"
+return mod { view = function()
+	return ui.row {
+		channel_details {
+			id = "left-inspector",
+			name = "eng",
+			editing_topic = true,
+			editing_description = true,
+			topic_change = "t1",
+			description_change = "d1",
+		},
+		channel_details {
+			id = "right-inspector",
+			name = "ops",
+			editing_topic = true,
+			editing_description = true,
+			topic_change = "t2",
+			description_change = "d2",
+		},
+	}
+end }
+"#;
+    let (_dir3, ws3) = chat_workspace(&[("dual", dual_mod)]);
+    let mut ids = Vec::new();
+    collect_input_ids(ws3.slot("dual").unwrap().view().unwrap(), &mut ids);
+    assert!(ids.contains(&"left-inspector-topic".to_owned()), "{ids:?}");
+    assert!(ids.contains(&"right-inspector-topic".to_owned()), "{ids:?}");
+    assert!(
+        ids.contains(&"left-inspector-description".to_owned()),
+        "{ids:?}"
+    );
+    assert!(
+        ids.contains(&"right-inspector-description".to_owned()),
+        "{ids:?}"
+    );
+
+    // 4. Demo keyboard shortcuts work when inputs wrap messages as `{ msg, value }`.
+    let (_dir4, mut ws4) = chat_workspace(&[]);
+    send_demo(&mut ws4, "channel-details", Data::from("edit-topic"));
+    send_demo(
+        &mut ws4,
+        "channel-details",
+        data_map(&[
+            ("msg", Data::from("save-topic")),
+            ("value", Data::from("Saved via Enter")),
+        ]),
+    );
+    let view = ws4.demo("channel-details").unwrap().1.view().unwrap();
+    assert!(texts_of(view).iter().any(|t| t == "Saved via Enter"));
+
+    send_demo(&mut ws4, "channel-details", Data::from("edit-desc"));
+    let mut open_ids = Vec::new();
+    collect_input_ids(
+        ws4.demo("channel-details").unwrap().1.view().unwrap(),
+        &mut open_ids,
+    );
+    assert!(
+        open_ids.contains(&"channel-details-description".to_owned()),
+        "{open_ids:?}"
+    );
+    send_demo(
+        &mut ws4,
+        "channel-details",
+        data_map(&[("msg", Data::from("cancel-desc"))]),
+    );
+    let mut closed_ids = Vec::new();
+    collect_input_ids(
+        ws4.demo("channel-details").unwrap().1.view().unwrap(),
+        &mut closed_ids,
+    );
+    assert!(
+        !closed_ids.contains(&"channel-details-description".to_owned()),
+        "{closed_ids:?}"
+    );
+
+    send_demo(
+        &mut ws4,
+        "search-results",
+        data_map(&[("msg", Data::from("clear"))]),
+    );
+    let view = ws4.demo("search-results").unwrap().1.view().unwrap();
+    assert!(!has_class(view, "search-results-highlight"));
 }

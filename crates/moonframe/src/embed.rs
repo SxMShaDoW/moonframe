@@ -281,12 +281,14 @@ mod tests {
     #[test]
     fn chat_activity_components_follow_feature_flag() {
         const CHAT_ACTIVITY_FILES: &[&str] = &[
+            // keep-sorted start
             "components/activity-feed.luau",
-            "components/demos/activity-feed.luau",
-            "components/search-results.luau",
-            "components/demos/search-results.luau",
             "components/channel-details.luau",
+            "components/demos/activity-feed.luau",
             "components/demos/channel-details.luau",
+            "components/demos/search-results.luau",
+            "components/search-results.luau",
+            // keep-sorted end
         ];
         let expected = cfg!(feature = "chat-ui-activity");
         if cfg!(feature = "chat-ui") {

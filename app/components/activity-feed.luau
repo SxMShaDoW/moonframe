@@ -64,12 +64,14 @@ type Props = {
 type KindLook = { icon: string, tone: string, action: string }
 
 local KINDS: { [string]: KindLook } = {
-	mention = { icon = "at-sign", tone = "accent", action = "mentioned you" },
-	thread = { icon = "messages-square", tone = "accent", action = "replied in a thread" },
-	reaction = { icon = "smile-plus", tone = "warning", action = "reacted to your message" },
-	invite = { icon = "user-plus", tone = "success", action = "invited you" },
-	pin = { icon = "pin", tone = "warning", action = "pinned a message" },
+	-- keep-sorted start
 	dm = { icon = "message-square", tone = "accent", action = "sent a message" },
+	invite = { icon = "user-plus", tone = "success", action = "invited you" },
+	mention = { icon = "at-sign", tone = "accent", action = "mentioned you" },
+	pin = { icon = "pin", tone = "warning", action = "pinned a message" },
+	reaction = { icon = "smile-plus", tone = "warning", action = "reacted to your message" },
+	thread = { icon = "messages-square", tone = "accent", action = "replied in a thread" },
+	-- keep-sorted end
 }
 
 local DEFAULT_FILTERS: { Filter } = {
@@ -530,6 +532,7 @@ activity_feed {
 						or (if unread_tab then "No unread activity right now." else "New mentions, replies, and reactions will appear here."),
 					action = props.empty_action,
 					msg = props.empty_msg,
+					to = props.to,
 				},
 			}
 		else

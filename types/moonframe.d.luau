@@ -3128,6 +3128,7 @@ type UseChannelDetailsPinnedMessage = any
 type UseChannelDetailsSharedFile = any
 type UseChannelDetailsMember = any
 type UseChannelDetailsProps = {
+	read id: string?,
 	read name: string,
 	read kind: string?,
 	read subtitle: string?,
@@ -3643,6 +3644,7 @@ type UseEmptyStateProps = {
 	read message: string?,
 	read action: string?,
 	read msg: any,
+	read to: string?,
 }
 type UseErrorStateProps = {
 	read title: string?,

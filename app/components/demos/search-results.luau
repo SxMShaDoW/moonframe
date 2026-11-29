@@ -175,17 +175,18 @@ return mod<<State>> {
 	end,
 
 	update = function(state, msg)
-		if msg == "clear" then
+		local action = if type(msg) == "table" then msg.msg else msg
+		if action == "clear" then
 			state.query = ""
-		elseif msg == "toggle-loading" then
+		elseif action == "toggle-loading" then
 			state.loading = not state.loading
-		elseif msg == "toggle-filter" then
+		elseif action == "toggle-filter" then
 			state.filter_open = not state.filter_open
-		elseif msg == "close-filter" then
+		elseif action == "close-filter" then
 			state.filter_open = false
-		elseif msg == "load-more" then
+		elseif action == "load-more" then
 			state.limit += 3
-		elseif msg == "reset" then
+		elseif action == "reset" then
 			state.query = "rollout"
 			state.tokens = { FILTER_PRESETS["in:#engineering"] }
 			state.sort = "relevant"

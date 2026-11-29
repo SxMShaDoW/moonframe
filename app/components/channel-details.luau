@@ -62,6 +62,7 @@ type Member = {
 }
 
 type Props = {
+	id: string?,
 	name: string,
 	kind: string?,
 	subtitle: string?,
@@ -123,9 +124,11 @@ local NOTIF_OPTIONS: { any } = {
 }
 
 local NOTIF_LOOK: { [string]: { label: string, icon: string, next: string } } = {
+	-- keep-sorted start
 	all = { label = "All messages", icon = "bell", next = "mentions" },
 	mentions = { label = "Mentions only", icon = "at-sign", next = "muted" },
 	muted = { label = "Muted", icon = "bell-off", next = "all" },
+	-- keep-sorted end
 }
 
 local FILE_TYPES: { any } = {
@@ -195,6 +198,7 @@ local function contains_ci(haystack: string?, needle: string): boolean
 end
 
 local function build_about(props: Props): Element
+	local prefix = props.id or "channel-details"
 	local notif_id = props.notifications or "all"
 	local notif = NOTIF_LOOK[notif_id] or NOTIF_LOOK.all
 	local notif_event = props.notifications_event or "notifications"
@@ -264,7 +268,7 @@ local function build_about(props: Props): Element
 			then ui.column {
 				gap = "small",
 				ui.input {
-					id = "channel-details-topic",
+					id = `{prefix}-topic`,
 					value = if props.topic_draft ~= nil then props.topic_draft else (props.topic or ""),
 					placeholder = "Add a channel topic…",
 					change = props.topic_change,
@@ -307,7 +311,7 @@ local function build_about(props: Props): Element
 			then ui.column {
 				gap = "small",
 				ui.input {
-					id = "channel-details-description",
+					id = `{prefix}-description`,
 					value = if props.description_draft ~= nil
 						then props.description_draft
 						else (props.description or ""),
@@ -481,6 +485,7 @@ local function build_pinned(props: Props): Element
 end
 
 local function build_files(props: Props): Element
+	local prefix = props.id or "channel-details"
 	local files: { SharedFile } = props.files or {}
 	local file_type = props.file_type or "all"
 	local file_query = props.file_query or ""
@@ -525,7 +530,7 @@ local function build_files(props: Props): Element
 		class = "channel-details-controls",
 		shrink = false,
 		props.file_search ~= nil and search_field {
-			id = "channel-details-file-search",
+			id = `{prefix}-file-search`,
 			value = props.file_query,
 			placeholder = "Filter shared files…",
 			icon = true,
@@ -571,6 +576,7 @@ local function build_files(props: Props): Element
 end
 
 local function build_members(props: Props): Element
+	local prefix = props.id or "channel-details"
 	local members: { Member } = props.members or {}
 	local query = props.member_query or ""
 	local select_key = props.select_member or "member"
@@ -616,7 +622,7 @@ local function build_members(props: Props): Element
 		gap = "small",
 		shrink = false,
 		props.member_search ~= nil and search_field {
-			id = "channel-details-member-search",
+			id = `{prefix}-member-search`,
 			value = props.member_query,
 			placeholder = "Find a member…",
 			icon = true,
@@ -646,6 +652,7 @@ local function build_members(props: Props): Element
 					else "No members match your search.",
 				action = if props.add_people ~= nil and #members == 0 then "Add people" else nil,
 				msg = props.add_people,
+				to = props.to,
 			},
 		}
 		else ui.column {
@@ -697,6 +704,7 @@ return component {
 	description = "A right-hand channel/DM inspector pane with close × and About, Pinned, Files, and Members tabs (or custom tabs).",
 	when = "Inspecting a chat channel or direct message beside a conversation: topic, description, notification level, pinned messages, shared files, and member directory. For a generic sliding side drawer use `sheet`; for message search use `search-results`; for an activity inbox use `activity-feed`.",
 	props = {
+		["id"] = "instance prefix for internal input IDs (default \"channel-details\")",
 		["name"] = "channel or DM name (e.g. \"engineering\" or \"Priya Shah\")",
 		["kind"] = "\"public\" (default), \"private\", or \"dm\"",
 		["subtitle"] = "optional muted line under the name",

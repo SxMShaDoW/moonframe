@@ -82,39 +82,46 @@ return mod<<State>> {
 	end,
 
 	update = function(state, msg)
-		if msg == "star" then
+		local action = if type(msg) == "table" then msg.msg else msg
+		if action == "star" then
 			state.starred = not state.starred
-		elseif msg == "toggle-kind" then
+		elseif action == "toggle-kind" then
 			state.kind = if state.kind == "public" then "private" else "public"
-		elseif msg == "toggle-notif" then
+		elseif action == "toggle-notif" then
 			state.notifications_open = not state.notifications_open
-		elseif msg == "close-notif" then
+		elseif action == "close-notif" then
 			state.notifications_open = false
-		elseif msg == "edit-topic" then
+		elseif action == "edit-topic" then
 			state.editing_topic = true
 			state.topic_draft = state.topic
-		elseif msg == "save-topic" then
+		elseif action == "save-topic" then
+			if type(msg) == "table" and msg.value ~= nil then
+				state.topic_draft = msg.value
+			end
 			state.topic = state.topic_draft
 			state.editing_topic = false
 			state.status = "Saved channel topic"
-		elseif msg == "cancel-topic" then
+		elseif action == "cancel-topic" then
 			state.editing_topic = false
-		elseif msg == "edit-desc" then
+		elseif action == "edit-desc" then
 			state.editing_description = true
 			state.description_draft = state.description
-		elseif msg == "save-desc" then
+		elseif action == "save-desc" then
+			if type(msg) == "table" and msg.value ~= nil then
+				state.description_draft = msg.value
+			end
 			state.description = state.description_draft
 			state.editing_description = false
 			state.status = "Saved channel description"
-		elseif msg == "cancel-desc" then
+		elseif action == "cancel-desc" then
 			state.editing_description = false
-		elseif msg == "add-people" then
+		elseif action == "add-people" then
 			state.status = "Opened Add people dialog"
-		elseif msg == "leave" then
+		elseif action == "leave" then
 			state.status = "Requested leave channel"
-		elseif msg == "archive" then
+		elseif action == "archive" then
 			state.status = "Requested archive channel"
-		elseif msg == "close" then
+		elseif action == "close" then
 			state.status = "Close inspector clicked"
 		elseif type(msg) == "table" then
 			if msg.tab then

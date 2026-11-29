@@ -713,6 +713,7 @@ A whole mod using it, with state: `app/components/demos/card.luau`.
 | `files` | list of { id, name, src?, detail?, kind? (image \| document \| other), author?, time?, msg? } |
 | `grow` | fill available space |
 | `height` | fixed height in pixels |
+| `id` | instance prefix for internal input IDs (default "channel-details") |
 | `jump_pinned` | key sent by a pinned card's Jump button, default "jump_pinned": { jump_pinned = id } |
 | `kind` | "public" (default), "private", or "dm" |
 | `leave` | message sent by the Leave channel button |
@@ -3470,6 +3471,7 @@ A whole mod using it, with state: `app/components/demos/banner.luau`.
 | `message` | one line on why or what to do |
 | `msg` | sent when the button is clicked |
 | `title` | what is missing |
+| `to` | mod to send `msg` to, if not the drawing one |
 
 ```lua
 local empty_state = use "empty-state"
