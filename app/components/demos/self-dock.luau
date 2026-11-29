@@ -35,34 +35,38 @@ return mod<<State>> {
 	end,
 
 	update = function(state, msg)
-		if msg == "toggle-status" then
+		local action = if type(msg) == "table" then msg.msg else msg
+		if action == "toggle-status" then
 			state.editor_open = not state.editor_open
 			state.emoji_open = false
-		elseif msg == "close-status" then
+		elseif action == "close-status" then
 			state.editor_open = false
 			state.emoji_open = false
-		elseif msg == "toggle-emoji" then
+		elseif action == "toggle-emoji" then
 			state.emoji_open = not state.emoji_open
 			state.emoji_query = ""
-		elseif msg == "close-emoji" then
+		elseif action == "close-emoji" then
 			state.emoji_open = false
-		elseif msg == "toggle-mute" then
+		elseif action == "toggle-mute" then
 			state.muted = not state.muted
 			state.note = if state.muted then "Microphone muted" else "Microphone unmuted"
-		elseif msg == "toggle-deafen" then
+		elseif action == "toggle-deafen" then
 			state.deafened = not state.deafened
 			if state.deafened then
 				state.muted = true
 			end
 			state.note = if state.deafened then "Audio deafened" else "Audio undeafened"
-		elseif msg == "settings" then
+		elseif action == "settings" then
 			state.note = "Opened user settings"
-		elseif msg == "clear-status" then
+		elseif action == "clear-status" then
 			state.emoji = ""
 			state.status_text = ""
 			state.expires = "never"
 			state.note = "Cleared custom status"
-		elseif msg == "save-status" then
+		elseif action == "save-status" then
+			if type(msg) == "table" and msg.value ~= nil then
+				state.status_text = msg.value
+			end
 			state.editor_open = false
 			state.emoji_open = false
 			state.note = `Status saved ({state.status})`
@@ -80,9 +84,9 @@ return mod<<State>> {
 				end
 			elseif msg.expires then
 				state.expires = msg.expires
-			elseif msg.msg == "edit-text" then
+			elseif action == "edit-text" then
 				state.status_text = msg.value or ""
-			elseif msg.msg == "emoji-search" then
+			elseif action == "emoji-search" then
 				state.emoji_query = msg.value or ""
 			end
 		end

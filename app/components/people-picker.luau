@@ -349,6 +349,9 @@ people_picker {
 
 		local is_open = props.open ~= false and #suggestions > 0
 		local trailing: { any } = props.trailing or {}
+		local reveal = if highlighted >= 1 and highlighted <= #suggestions
+			then highlighted + (if at_limit then 1 else 0)
+			else nil
 
 		return ui.popover {
 			class = "people-picker-popover",
@@ -364,6 +367,7 @@ people_picker {
 				gap = "none",
 				max_height = 260,
 				scroll = true,
+				scroll_to = reveal,
 				table.unpack(rows),
 			},
 			ui.row {

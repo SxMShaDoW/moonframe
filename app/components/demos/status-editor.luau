@@ -28,17 +28,21 @@ return mod<<State>> {
 	end,
 
 	update = function(state, msg)
-		if msg == "toggle-emoji" then
+		local action = if type(msg) == "table" then msg.msg else msg
+		if action == "toggle-emoji" then
 			state.emoji_open = not state.emoji_open
 			state.emoji_query = ""
-		elseif msg == "close-emoji" then
+		elseif action == "close-emoji" then
 			state.emoji_open = false
-		elseif msg == "clear" then
+		elseif action == "clear" then
 			state.emoji = ""
 			state.text = ""
 			state.expires = "never"
 			state.saved_summary = "Cleared custom status"
-		elseif msg == "save" then
+		elseif action == "save" then
+			if type(msg) == "table" and msg.value ~= nil then
+				state.text = msg.value
+			end
 			state.emoji_open = false
 			local detail = if state.text ~= "" then ` — {state.emoji} {state.text}` else ""
 			state.saved_summary = `Saved: {state.status}{detail} (clears: {state.expires})`
@@ -56,9 +60,9 @@ return mod<<State>> {
 				end
 			elseif msg.expires then
 				state.expires = msg.expires
-			elseif msg.msg == "edit-text" then
+			elseif action == "edit-text" then
 				state.text = msg.value or ""
-			elseif msg.msg == "emoji-search" then
+			elseif action == "emoji-search" then
 				state.emoji_query = msg.value or ""
 			end
 		end

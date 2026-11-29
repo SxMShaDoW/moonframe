@@ -62,69 +62,51 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
     }
 }
 
-/// The starter's app folder: what a host stands on when it runs from
-/// neither a bundle nor a checkout of this repository.
-#[derive(RustEmbed)]
-#[folder = "../../app"]
-#[cfg_attr(feature = "sealed", exclude = "**/*")]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/member-list.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/member-row.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/people-picker.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/presence-dot.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/profile-card.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/self-dock.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/demos/status-editor.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/member-list.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/member-row.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/people-picker.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/presence-dot.luau"
-)]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/profile-card.luau"
-)]
-#[cfg_attr(not(feature = "chat-ui-people"), exclude = "components/self-dock.luau")]
-#[cfg_attr(
-    not(feature = "chat-ui-people"),
-    exclude = "components/status-editor.luau"
-)]
-#[exclude = "providers/*/target/*"]
-#[exclude = "providers/*/Cargo.lock"]
-#[exclude = ".DS_Store"]
-#[exclude = "*/.DS_Store"]
-pub(crate) struct Toolbox;
+/// Declares optional toolbox component groups once so `Toolbox` exclusions
+/// and the embedding tests stay in lockstep. Each pattern covers both the
+/// component and its gallery demo (`components/**/<name>.luau`).
+macro_rules! define_toolbox {
+    (
+        $(
+            $feature:tt => $list:ident: [$($pattern:tt),* $(,)?]
+        ),* $(,)?
+    ) => {
+        #[cfg(test)]
+        $(
+            const $list: &[&str] = &[$($pattern),*];
+        )*
+
+        /// The starter's app folder: what a host stands on when it runs from
+        /// neither a bundle nor a checkout of this repository.
+        #[derive(RustEmbed)]
+        #[folder = "../../app"]
+        #[cfg_attr(feature = "sealed", exclude = "**/*")]
+        $(
+            $(
+                #[cfg_attr(not(feature = $feature), exclude = $pattern)]
+            )*
+        )*
+        #[exclude = "providers/*/target/*"]
+        #[exclude = "providers/*/Cargo.lock"]
+        #[exclude = ".DS_Store"]
+        #[exclude = "*/.DS_Store"]
+        pub(crate) struct Toolbox;
+    };
+}
+
+define_toolbox! {
+    "chat-ui-people" => CHAT_UI_PEOPLE_EXCLUDES: [
+        // keep-sorted start
+        "components/**/member-list.luau",
+        "components/**/member-row.luau",
+        "components/**/people-picker.luau",
+        "components/**/presence-dot.luau",
+        "components/**/profile-card.luau",
+        "components/**/self-dock.luau",
+        "components/**/status-editor.luau",
+        // keep-sorted end
+    ],
+}
 
 /// The toolbox's folder in this checkout, when the binary runs where it
 /// was built: edits to it then show live.
@@ -309,22 +291,16 @@ mod tests {
     #[cfg(not(feature = "sealed"))]
     #[test]
     fn chat_ui_people_components_follow_their_feature_flag() {
-        const NAMES: &[&str] = &[
-            "member-list",
-            "member-row",
-            "people-picker",
-            "presence-dot",
-            "profile-card",
-            "self-dock",
-            "status-editor",
-        ];
         let expected = cfg!(feature = "chat-ui-people");
         if cfg!(feature = "chat-ui") {
             assert!(expected, "chat-ui umbrella must enable chat-ui-people");
         }
-        for name in NAMES {
-            let component = format!("components/{name}.luau");
-            let demo = format!("components/demos/{name}.luau");
+        for pattern in CHAT_UI_PEOPLE_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
             assert_eq!(
                 Toolbox::get(&component).is_some(),
                 expected,

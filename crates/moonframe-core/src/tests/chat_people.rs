@@ -1,13 +1,15 @@
 use super::*;
 
 const PEOPLE_COMPONENTS: &[&str] = &[
-    "presence-dot",
-    "member-row",
+    // keep-sorted start
     "member-list",
+    "member-row",
+    "people-picker",
+    "presence-dot",
     "profile-card",
     "self-dock",
     "status-editor",
-    "people-picker",
+    // keep-sorted end
 ];
 
 fn app_root() -> PathBuf {
@@ -399,4 +401,134 @@ fn people_picker_adds_removes_and_enforces_max_count() {
     let (_, slot) = workspace.demo("people-picker").unwrap();
     let view = slot.view().unwrap();
     assert!(contains_text(view, "2/3"));
+}
+
+#[test]
+fn member_list_allows_expanding_precollapsed_groups_and_merges_case_variants() {
+    let workspace = open_probe(
+        r#"
+local member_list = use "member-list"
+return mod { view = function()
+  return ui.row {
+    member_list {
+      groups = {
+        { id = "admins", title = "Admins", collapsed = true, members = { { id = "maya", name = "Maya Lin", status = "online" } } },
+        { id = "guests", title = "Guests", collapsed = true, members = { { id = "alex", name = "Alex Rivera", status = "away" } } },
+      },
+      collapsed = { admins = false },
+    },
+    member_list {
+      members = {
+        { id = "a", name = "One", status = "online", group = "Admins" },
+        { id = "b", name = "Two", status = "online", group = "admins" },
+      },
+    },
+  }
+end }
+"#,
+    );
+    let slot = workspace.slot("probe").unwrap();
+    assert_eq!(slot.error().map(ToString::to_string), None);
+    assert!(slot.broken().is_empty(), "{:?}", slot.broken());
+    let view = slot.view().unwrap();
+    // Explicit `collapsed = { admins = false }` overrides `group.collapsed = true`.
+    assert!(contains_text(view, "Maya Lin"));
+    // Unset map entry still respects `group.collapsed = true`.
+    assert!(!contains_text(view, "Alex Rivera"));
+    // Case-insensitive group names combine into a single section with count 2.
+    assert!(contains_text(view, "ADMINS — 2"));
+    assert!(contains_text(view, "One"));
+    assert!(contains_text(view, "Two"));
+}
+
+#[test]
+fn demos_handle_wrapped_input_submit_and_navigation_keys() {
+    let mut workspace = open_app();
+
+    // Pressing Enter in status-editor demo sends `{ msg = "save", value = ... }`.
+    workspace.dispatch("demo:status-editor", &Action::Send {
+        to: None,
+        msg: Data::map([
+            ("msg", Data::from("save")),
+            ("value", Data::from("In sprint planning")),
+        ]),
+    });
+    let (_, slot) = workspace.demo("status-editor").unwrap();
+    let view = slot.view().unwrap();
+    assert!(contains_text(view, "In sprint planning"));
+    assert!(contains_text(view, "Saved: online"));
+
+    // Pressing Enter in self-dock's status-editor closes the popover and saves.
+    workspace.dispatch("demo:self-dock", &Action::Send {
+        to: None,
+        msg: Data::from("toggle-status"),
+    });
+    workspace.dispatch("demo:self-dock", &Action::Send {
+        to: None,
+        msg: Data::map([
+            ("msg", Data::from("save-status")),
+            ("value", Data::from("Lunch break")),
+        ]),
+    });
+    let (_, slot) = workspace.demo("self-dock").unwrap();
+    let view = slot.view().unwrap();
+    assert!(contains_text(view, "Lunch break"));
+    assert!(contains_text(view, "Status saved (online)"));
+    assert!(!contains_text(view, "Do Not Disturb"));
+
+    // Wrapped arrow keys in people-picker demo move the highlighted row and update scroll_to.
+    workspace.dispatch("demo:people-picker", &Action::Send {
+        to: None,
+        msg: Data::map([("msg", Data::from("down")), ("value", Data::from(""))]),
+    });
+    let (_, slot) = workspace.demo("people-picker").unwrap();
+    let view = slot.view().unwrap();
+    fn find_scroll_to(node: &Node) -> Option<crate::ScrollTo> {
+        match node {
+            Node::Stack(stack) => stack
+                .scroll_to
+                .clone()
+                .or_else(|| stack.children.iter().find_map(find_scroll_to)),
+            Node::Popover(popover) => {
+                if popover.open {
+                    find_scroll_to(&popover.content)
+                } else {
+                    None
+                }
+            },
+            _ => None,
+        }
+    }
+    assert_eq!(find_scroll_to(view), Some(crate::ScrollTo::Child(2)));
+}
+
+#[test]
+fn profile_card_banner_image_fills_card_width_and_banner_height() {
+    let workspace = open_probe(
+        r#"
+local profile_card = use "profile-card"
+return mod { view = function()
+  return profile_card {
+    name = "Maya Lin",
+    banner_src = "banner.png",
+    banner_height = 80,
+    width = 340,
+  }
+end }
+"#,
+    );
+    let slot = workspace.slot("probe").unwrap();
+    assert_eq!(slot.error().map(ToString::to_string), None);
+    assert!(slot.broken().is_empty(), "{:?}", slot.broken());
+    fn find_image_size(node: &Node) -> Option<(Option<f32>, Option<f32>)> {
+        match node {
+            Node::Image(img) => Some((img.width, img.height)),
+            Node::Stack(stack) => stack.children.iter().find_map(find_image_size),
+            _ => None,
+        }
+    }
+    assert_eq!(
+        find_image_size(slot.view().unwrap()),
+        Some((Some(340.0), Some(80.0)))
+    );
 }

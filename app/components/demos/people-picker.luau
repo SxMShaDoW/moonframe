@@ -83,30 +83,26 @@ return mod<<State>> {
 			end
 		end
 
-		if msg == "toggle-limit" then
+		local action = if type(msg) == "table" then msg.msg else msg
+		if action == "toggle-limit" then
 			state.limit = not state.limit
-		elseif msg == "close" then
+		elseif action == "close" then
 			state.open = false
-		elseif msg == "up" or msg == "down" then
+		elseif action == "up" or action == "down" then
 			local count = #matches(state.query)
 			state.open = true
-			state.highlighted = math.clamp(state.highlighted + (if msg == "up" then -1 else 1), 1, math.max(count, 1))
-		elseif msg == "add" then
+			state.highlighted = math.clamp(state.highlighted + (if action == "up" then -1 else 1), 1, math.max(count, 1))
+		elseif action == "add" then
 			local found = matches(state.query)
 			if found[state.highlighted] then
 				toggle_id(found[state.highlighted].id)
 			end
+		elseif action == "query" and type(msg) == "table" then
+			state.query = msg.value or ""
+			state.open = true
+			state.highlighted = 1
 		elseif type(msg) == "table" then
-			if msg.msg == "query" then
-				state.query = msg.value or ""
-				state.open = true
-				state.highlighted = 1
-			elseif msg.msg == "add" then
-				local found = matches(state.query)
-				if found[state.highlighted] then
-					toggle_id(found[state.highlighted].id)
-				end
-			elseif msg.pick then
+			if msg.pick then
 				toggle_id(msg.pick)
 			elseif msg.remove then
 				for index, existing in state.selected do

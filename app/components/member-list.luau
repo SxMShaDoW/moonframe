@@ -86,18 +86,21 @@ local function build_groups(props: Props): { Group }
 	end
 	if has_named_group then
 		local order: { string } = {}
+		local titles: { [string]: string } = {}
 		local buckets: { [string]: { Member } } = {}
 		for _, m in members do
 			local title = if m.group and m.group ~= "" then m.group else "Members"
-			if buckets[title] == nil then
-				buckets[title] = {}
-				table.insert(order, title)
+			local key = string.lower(title)
+			if buckets[key] == nil then
+				buckets[key] = {}
+				titles[key] = title
+				table.insert(order, key)
 			end
-			table.insert(buckets[title], m)
+			table.insert(buckets[key], m)
 		end
 		local result: { Group } = {}
-		for _, title in order do
-			table.insert(result, { id = string.lower(title), title = title, members = buckets[title] })
+		for _, key in order do
+			table.insert(result, { id = key, title = titles[key], members = buckets[key] })
 		end
 		return result
 	end
@@ -275,7 +278,9 @@ member_list {
 
 			if query == "" or #visible > 0 then
 				shown_members += #visible
-				local is_collapsed = (collapsed_map[group_id] == true or group.collapsed == true) and query == ""
+				local is_collapsed = (if collapsed_map[group_id] ~= nil
+					then collapsed_map[group_id] == true
+					else group.collapsed == true) and query == ""
 				local display_count = if query == "" and group.count ~= nil then group.count else #visible
 				local heading_text = `{string.upper(group.title)} — {display_count}`
 

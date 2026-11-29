@@ -266,15 +266,17 @@ profile_card {
 			table.insert(classes, "profile-card-bordered")
 		end
 
+		local card_width = if props.grow then props.width else props.width or 300
 		local banner: Element | false = false
 		if show_banner then
-			banner = ui.row {
+			banner = ui.column {
 				class = "profile-card-banner",
 				height = banner_height,
 				float = { top = 0, left = 0, right = 0 },
 				style = if props.banner_color then { background = props.banner_color } else nil,
 				props.banner_src ~= nil and ui.image {
 					src = props.banner_src,
+					width = card_width,
 					height = banner_height,
 					fit = "cover",
 				},
