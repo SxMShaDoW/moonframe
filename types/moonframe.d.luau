@@ -3122,6 +3122,15 @@ type UseDashboardCardProps = {
 	read footer: any,
 	read [number]: any,
 }
+type UseDateDividerProps = {
+	read label: string?,
+	read unread: boolean?,
+	read tone: string?,
+	read pill: boolean?,
+	read align: string?,
+	read msg: any,
+	read to: string?,
+}
 type UseDatePickerPreset = any
 type UseDatePickerProps = {
 	read title: string?,
@@ -3583,6 +3592,20 @@ type UseInsightNoteProps = {
 	read msg: any,
 	read to: string?,
 }
+type UseJumpToPresentProps = {
+	read mode: string?,
+	read count: number?,
+	read since: string?,
+	read label: string?,
+	read jump: any,
+	read msg: any,
+	read jump_label: string?,
+	read mark_read: any,
+	read mark_read_label: string?,
+	read dismiss: any,
+	read floating: boolean?,
+	read to: string?,
+}
 type UseKanbanColumnProps = {
 	read title: string,
 	read color: string?,
@@ -3782,6 +3805,29 @@ type UseMenuProps = {
 	read submenu_width: number?,
 	read to: string?,
 }
+type UseMessageActionsProps = {
+	read quick_reactions: { string }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read picker_dismiss: any,
+	read reply: any,
+	read forward: any,
+	read bookmark: any,
+	read bookmarked: boolean?,
+	read pin: any,
+	read pinned: boolean?,
+	read edit: any,
+	read delete: any,
+	read more: any,
+	read more_items: { any }?,
+	read more_open: boolean?,
+	read more_dismiss: any,
+	read more_event: string?,
+	read extra: { any }?,
+	read to: string?,
+}
 type UseMessageHeaderProps = {
 	read subject: string?,
 	read from: string,
@@ -3793,6 +3839,56 @@ type UseMessageHeaderProps = {
 	read color: string?,
 	read actions: { any }?,
 	read sender: any,
+	read to: string?,
+	read [number]: any,
+}
+type UseMessageRowReplyTo = any
+type UseMessageRowThreadInfo = any
+type UseMessageRowProps = {
+	read id: string?,
+	read author: string,
+	read avatar: string?,
+	read avatar_color: string?,
+	read avatar_shape: string?,
+	read color: string?,
+	read badge: string?,
+	read badge_tone: string?,
+	read author_msg: any,
+	read time: string?,
+	read short_time: string?,
+	read time_tooltip: string?,
+	read body: string?,
+	read markdown: boolean?,
+	read streaming: boolean?,
+	read link: any,
+	read tooltips: { [string]: string }?,
+	read compact: boolean?,
+	read edited: (boolean | string)?,
+	read pinned: (boolean | string)?,
+	read bookmarked: boolean?,
+	read mentioned: boolean?,
+	read reply_to: UseMessageRowReplyTo?,
+	read editing: boolean?,
+	read edit_value: string?,
+	read edit_change: any,
+	read edit_save: any,
+	read edit_cancel: any,
+	read status: string?,
+	read retry: any,
+	read seen_by: { any }?,
+	read reactions: { any }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read picker_dismiss: any,
+	read thread: UseMessageRowThreadInfo?,
+	read actions: any,
+	read hovered: boolean?,
+	read selected: boolean?,
+	read pointer: any,
+	read hover: boolean?,
+	read context: any,
 	read to: string?,
 	read [number]: any,
 }
@@ -4163,6 +4259,18 @@ type UseRatioRowProps = {
 	read color: string?,
 	read width: number?,
 	read msg: any,
+	read to: string?,
+}
+type UseReactionBarReaction = any
+type UseReactionBarProps = {
+	read reactions: { UseReactionBarReaction }?,
+	read react: string?,
+	read add_reaction: any,
+	read picker: any,
+	read picker_open: boolean?,
+	read dismiss: any,
+	read recent: { string }?,
+	read size: string?,
 	read to: string?,
 }
 type UseRecipientFieldRecipient = any
@@ -4592,6 +4700,18 @@ type UseSystemLoadProps = {
 	read compact: boolean?,
 	read icons: boolean?,
 }
+type UseSystemMessageAction = any
+type UseSystemMessageProps = {
+	read kind: string?,
+	read icon: string?,
+	read tone: string?,
+	read text: string?,
+	read parts: { any }?,
+	read time: string?,
+	read tooltip: string?,
+	read action: UseSystemMessageAction?,
+	read to: string?,
+}
 type UseT3ComposerProps = {
 	read data: index<App, "t3"> & {},
 	read action: "start" | "send",
@@ -4731,6 +4851,33 @@ type UseThinkingProps = {
 	read to: string?,
 	read text: string?,
 }
+type UseThreadPanelProps = {
+	read title: string?,
+	read channel: string?,
+	read close: any,
+	read header_actions: { any }?,
+	read parent: any,
+	read reply_count: number?,
+	read also_send: boolean?,
+	read also_send_msg: any,
+	read also_send_label: string?,
+	read typing: any,
+	read composer: any,
+	read footer: any,
+	read width: number?,
+	read height: number?,
+	read to: string?,
+	read [number]: any,
+}
+type UseThreadSummaryProps = {
+	read participants: { any }?,
+	read count: number,
+	read last_reply: string?,
+	read unread: boolean?,
+	read most: number?,
+	read msg: any,
+	read to: string?,
+}
 type UseThresholdLineProps = {
 	read points: { number },
 	read threshold: number,
@@ -4820,6 +4967,13 @@ type UseTreeProps = {
 	read fold: string?,
 	read to: string?,
 	read indent: number?,
+}
+type UseTypingIndicatorProps = {
+	read people: { string }?,
+	read text: string?,
+	read max_names: number?,
+	read phase: number?,
+	read reserve: boolean?,
 }
 type UseUpdatePillProps = {
 	read name: string?,
@@ -4972,6 +5126,7 @@ type UseProps = {
 	["course-card"]: UseCourseCardProps,
 	["curve-editor"]: UseCurveEditorProps,
 	["dashboard-card"]: UseDashboardCardProps,
+	["date-divider"]: UseDateDividerProps,
 	["date-picker"]: UseDatePickerProps,
 	["date-tile"]: UseDateTileProps,
 	["day-strip"]: UseDayStripProps,
@@ -5008,6 +5163,7 @@ type UseProps = {
 	["icon-button"]: UseIconButtonProps,
 	["image-viewer"]: UseImageViewerProps,
 	["insight-note"]: UseInsightNoteProps,
+	["jump-to-present"]: UseJumpToPresentProps,
 	["kanban-column"]: UseKanbanColumnProps,
 	["kbd"]: UseKbdProps,
 	["key-hints"]: UseKeyHintsProps,
@@ -5024,7 +5180,9 @@ type UseProps = {
 	["markdown"]: UseMarkdownProps,
 	["mention-field"]: UseMentionFieldProps,
 	["menu"]: UseMenuProps,
+	["message-actions"]: UseMessageActionsProps,
 	["message-header"]: UseMessageHeaderProps,
+	["message-row"]: UseMessageRowProps,
 	["meter"]: UseMeterProps,
 	["metric"]: UseMetricProps,
 	["mini-bars"]: UseMiniBarsProps,
@@ -5056,6 +5214,7 @@ type UseProps = {
 	["radio-group"]: UseRadioGroupProps,
 	["rail"]: UseRailProps,
 	["ratio-row"]: UseRatioRowProps,
+	["reaction-bar"]: UseReactionBarProps,
 	["recipient-field"]: UseRecipientFieldProps,
 	["reconnecting"]: UseReconnectingProps,
 	["record-card"]: UseRecordCardProps,
@@ -5094,6 +5253,7 @@ type UseProps = {
 	["swatches"]: UseSwatchesProps,
 	["switch"]: UseSwitchProps,
 	["system-load"]: UseSystemLoadProps,
+	["system-message"]: UseSystemMessageProps,
 	["t3-composer"]: UseT3ComposerProps,
 	["t3-sessions"]: UseT3SessionsProps,
 	["t3-thread"]: UseT3ThreadProps,
@@ -5107,6 +5267,8 @@ type UseProps = {
 	["terminal"]: UseTerminalProps,
 	["text-editor"]: UseTextEditorProps,
 	["thinking"]: UseThinkingProps,
+	["thread-panel"]: UseThreadPanelProps,
+	["thread-summary"]: UseThreadSummaryProps,
 	["threshold-line"]: UseThresholdLineProps,
 	["tick-meter"]: UseTickMeterProps,
 	["time-picker"]: UseTimePickerProps,
@@ -5116,6 +5278,7 @@ type UseProps = {
 	["toasts"]: UseToastsProps,
 	["toolbar"]: UseToolbarProps,
 	["tree"]: UseTreeProps,
+	["typing-indicator"]: UseTypingIndicatorProps,
 	["update-pill"]: UseUpdatePillProps,
 	["usage-bar"]: UseUsageBarProps,
 	["vectorscope"]: UseVectorscopeProps,

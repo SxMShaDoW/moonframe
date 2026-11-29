@@ -67,6 +67,78 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/date-divider.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/date-divider.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/jump-to-present.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/message-actions.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/message-row.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/reaction-bar.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/system-message.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/thread-panel.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/thread-summary.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/demos/typing-indicator.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/jump-to-present.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/message-actions.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/message-row.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/reaction-bar.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/system-message.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/thread-panel.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/thread-summary.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-messages"),
+    exclude = "components/typing-indicator.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -251,5 +323,51 @@ mod tests {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    const CHAT_UI_MESSAGES_FILES: &[&str] = &[
+        // keep-sorted start
+        "components/date-divider.luau",
+        "components/demos/date-divider.luau",
+        "components/demos/jump-to-present.luau",
+        "components/demos/message-actions.luau",
+        "components/demos/message-row.luau",
+        "components/demos/reaction-bar.luau",
+        "components/demos/system-message.luau",
+        "components/demos/thread-panel.luau",
+        "components/demos/thread-summary.luau",
+        "components/demos/typing-indicator.luau",
+        "components/jump-to-present.luau",
+        "components/message-actions.luau",
+        "components/message-row.luau",
+        "components/reaction-bar.luau",
+        "components/system-message.luau",
+        "components/thread-panel.luau",
+        "components/thread-summary.luau",
+        "components/typing-indicator.luau",
+        // keep-sorted end
+    ];
+
+    #[cfg(all(not(feature = "sealed"), not(feature = "chat-ui-messages")))]
+    #[test]
+    fn chat_ui_messages_are_excluded_without_the_feature() {
+        for path in CHAT_UI_MESSAGES_FILES {
+            assert!(
+                Toolbox::get(path).is_none(),
+                "{path} should be excluded without chat-ui-messages"
+            );
+        }
+    }
+
+    #[cfg(all(not(feature = "sealed"), feature = "chat-ui-messages"))]
+    #[test]
+    fn chat_ui_messages_are_embedded_with_the_feature() {
+        for path in CHAT_UI_MESSAGES_FILES {
+            assert!(
+                Toolbox::get(path).is_some(),
+                "{path} should be embedded with chat-ui-messages"
+            );
+        }
     }
 }

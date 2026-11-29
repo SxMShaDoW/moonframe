@@ -30,6 +30,7 @@ default = [
   "awake",
   "browser",
   "chat",
+  "chat-ui",
   "crash",
   "displays",
   "dock",
@@ -66,20 +67,22 @@ default = [
   # keep-sorted end
 ]
 # keep-sorted start
-acp       = ["moonframe/acp"]
-alacritty = ["moonframe/alacritty"]
-awake     = ["moonframe/awake"]
-browser   = ["moonframe/browser"]
-capture   = ["moonframe/capture"]
-chat      = ["moonframe/chat"]
-crash     = ["moonframe/crash"]
-displays  = ["moonframe/displays"]
-dock      = ["moonframe/dock"]
-docs      = ["moonframe/docs"]
-documents = ["moonframe/documents"]
-forge     = ["moonframe/forge"]
-ghostty   = ["moonframe/ghostty"]
-git       = ["moonframe/git"]
+acp              = ["moonframe/acp"]
+alacritty        = ["moonframe/alacritty"]
+awake            = ["moonframe/awake"]
+browser          = ["moonframe/browser"]
+capture          = ["moonframe/capture"]
+chat             = ["moonframe/chat"]
+chat-ui          = ["moonframe/chat-ui"]
+chat-ui-messages = ["moonframe/chat-ui-messages"]
+crash            = ["moonframe/crash"]
+displays         = ["moonframe/displays"]
+dock             = ["moonframe/dock"]
+docs             = ["moonframe/docs"]
+documents        = ["moonframe/documents"]
+forge            = ["moonframe/forge"]
+ghostty          = ["moonframe/ghostty"]
+git              = ["moonframe/git"]
 # What draws the window: the same Luau on either, and a build names one. `gpui`
 # is the whole app, which any capability above brings in by itself. `rune` is
 # moonframe-rune, a smaller renderer (see the README), and wins if both are on:

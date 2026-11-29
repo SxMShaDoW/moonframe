@@ -49,7 +49,8 @@ Features: `acp`, `alacritty`, `browser`, `chat`, `docs`, `forge`, `git`,
 `herdr-core`, `markdown`, `prose`, `shell`, `studio`, `tokio`, `updates`, `usage` and
 `wasm` by default. `ghostty` (a second terminal emulator, built from Ghostty's
 source with Zig; see `mise.toml`) is opt-in: `features = ["ghostty"]`, and
-so are `map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
+so are `chat-ui` (opt-in chat UI components, including `chat-ui-messages`),
+`map` (`ui.map` street maps), `speech` (dictation), `video` (`ui.video`) and what long runs
 and live machines ask for (`awake`, `crash`, `displays`, `dock`, `guard`,
 `hotkey`, `restart`, `share`, `socket`, `status-item`), which few apps
 need. The starter has them all.
@@ -97,6 +98,8 @@ ship only their selected components.
 | Feature | What it includes |
 | --- | --- |
 | `awake` | `app:awake`: keeping the machine from sleeping during a long job, on macOS, Windows and Linux. Off by default. See [Live video](video.md#long-runs). |
+| `chat-ui` | Umbrella opt-in feature for the chat UI component suite (enables `chat-ui-messages`). Off by default in the library; the starter turns it on. |
+| `chat-ui-messages` | Embeds the message feed and thread components (`message-row`, `message-actions`, `reaction-bar`, `date-divider`, `thread-summary`, `thread-panel`, `system-message`, `typing-indicator`, `jump-to-present`) and their demos in the toolbox. Off by default; enabled by `chat-ui`. |
 | `crash` | A panic leaves a report in the state folder, and the next launch offers it as `app.crash`. Off by default. |
 | `displays` | `app.displays`, and a mod's window placed with `display` and `fullscreen`. Off by default; without it such a window opens where it would have, and the mod hears why. |
 | `dock` | `app:dock`: a badge and a progress bar on the Dock icon (macOS). Off by default. |

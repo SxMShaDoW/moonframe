@@ -15,6 +15,8 @@ FEATURES = set(NATIVES.values()) | {
     "alacritty",
     "awake",
     "browser",
+    "chat-ui",
+    "chat-ui-messages",
     "crash",
     "displays",
     "dock",
