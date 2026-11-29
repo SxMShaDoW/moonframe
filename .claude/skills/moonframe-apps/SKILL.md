@@ -186,9 +186,9 @@ and live things (terminals, pages, text fields) need the host.
 - A list whose entries differ in shape fails the type check: give every
   entry the same keys, or type it (`local items: { any } = …`); menus too.
 - `ui.text` does not take `case`; use `string.upper`.
-- A region or a scroll column squeezes its children: `shrink = false` on
-  the column inside a `scroll` column, a fixed-height row around a top
-  region.
+- A region squeezes its children: a fixed-height row with
+  `shrink = false` around a top region. A `scroll` row or column keeps its
+  children's size along its axis by itself.
 - Hidden windows (behind others, or a locked screen) build no frames, so a
   `--background` screenshot may show a state from before the data came.
   Start the window when it can be seen, or check headlessly.
@@ -229,6 +229,8 @@ launches; another starts from each mod's `init` and saves nothing.
 An item sends `msg` to `to` (the shell without it) or runs a `command`;
 `shortcut` is a key as `keys` name them (`secondary` is ⌘ on macOS, Ctrl
 elsewhere). The receiving mod handles the message in `update` like a click.
+`checked = { layout = "grid" }` ticks an item while the shell's state has
+those values (a layout or mode the shell keeps); `checked = true` always.
 About is macOS's own panel (icon, name, version, credits); a toast elsewhere.
 
 **Check for Updates…** sits under About when the app names the GitHub
