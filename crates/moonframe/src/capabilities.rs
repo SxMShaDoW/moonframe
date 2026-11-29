@@ -21,6 +21,12 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "chat-recording",
         "chat-ui",
         "chat-ui-activity",
+        "chat-ui-composer",
+        "chat-ui-embeds",
+        "chat-ui-messages",
+        "chat-ui-nav",
+        "chat-ui-people",
+        "chat-ui-primitives",
         "crash",
         "diagram",
         "displays",
@@ -107,6 +113,9 @@ mod tests {
                 assert(app.capabilities.alacritty == {})
                 assert(app.capabilities["chat-ui"] == {})
                 assert(app.capabilities["chat-ui-activity"] == {})
+                assert(app.capabilities["chat-ui-composer"] == {})
+                assert(app.capabilities["chat-ui-embeds"] == {})
+                assert(app.capabilities["chat-ui-nav"] == {})
                 return ui.text "capabilities available"
             end }}"#,
                 cfg!(feature = "browser"),
@@ -114,6 +123,9 @@ mod tests {
                 cfg!(feature = "alacritty"),
                 cfg!(feature = "chat-ui"),
                 cfg!(feature = "chat-ui-activity"),
+                cfg!(feature = "chat-ui-composer"),
+                cfg!(feature = "chat-ui-embeds"),
+                cfg!(feature = "chat-ui-nav"),
             ),
         )
         .expect("shell");
@@ -129,5 +141,40 @@ mod tests {
             "{:?}",
             workspace.problems()
         );
+    }
+    #[test]
+    fn chat_ui_capabilities_reflect_compiled_features() {
+        let map = super::compiled();
+        assert_eq!(map.get("chat-ui"), Some(&cfg!(feature = "chat-ui")));
+        assert_eq!(
+            map.get("chat-ui-messages"),
+            Some(&cfg!(feature = "chat-ui-messages"))
+        );
+        if cfg!(feature = "chat-ui") {
+            assert_eq!(map.get("chat-ui-messages"), Some(&true));
+        }
+    }
+
+    #[test]
+    fn chat_ui_umbrella_enables_chat_ui_people_capability() {
+        let caps = super::compiled();
+        assert_eq!(caps["chat-ui"], cfg!(feature = "chat-ui"));
+        assert_eq!(caps["chat-ui-people"], cfg!(feature = "chat-ui-people"));
+        if cfg!(feature = "chat-ui") {
+            assert!(caps["chat-ui-people"]);
+        }
+    }
+
+    #[test]
+    fn chat_ui_capabilities_match_compiled_features() {
+        let caps = super::compiled();
+        assert_eq!(caps.get("chat-ui"), Some(&cfg!(feature = "chat-ui")));
+        assert_eq!(
+            caps.get("chat-ui-primitives"),
+            Some(&cfg!(feature = "chat-ui-primitives"))
+        );
+        if caps.get("chat-ui") == Some(&true) {
+            assert_eq!(caps.get("chat-ui-primitives"), Some(&true));
+        }
     }
 }
