@@ -88,3 +88,60 @@ fn a_request_cleared_and_made_again_goes_again(cx: &mut TestAppContext) {
     window.click("latest");
     assert_eq!(window.log(), "|up|end|up|end");
 }
+
+const LIST_CHAT: &str = r##"
+return mod {
+	init = function()
+		return { log = "", seq = 0, count = 40 }
+	end,
+	update = function(state, msg)
+		if msg == "latest" then
+			state.seq += 1
+			state.jump = { seq = state.seq }
+		elseif msg == "add" then
+			state.count += 1
+		else
+			logged(state, `{msg.msg} {msg.at_end}`)
+		end
+	end,
+	view = function(state)
+		return shell(state, ui.column {
+			ui.row {
+				ui.row { class = "latest", msg = "latest", ui.text { "Latest" } },
+				ui.row { class = "add", msg = "add", ui.text { "Add" } },
+			},
+			ui.column {
+				class = "chat-list",
+				height = 200,
+				ui.list {
+					count = state.count,
+					row_height = 40,
+					follow = true,
+					at_end = "end",
+					scroll_end = state.jump,
+					row = function(i)
+						return ui.row { height = 40, ui.text { `message {i}` } }
+					end,
+				},
+			},
+		})
+	end,
+}
+"##;
+
+#[gpui_kit::test]
+fn a_list_follows_new_rows_and_reports_at_end_and_scroll_end(cx: &mut TestAppContext) {
+    let mut window = open(cx, LIST_CHAT);
+    // `follow = true` starts at the bottom and stays there as rows arrive.
+    assert_eq!(window.log(), "|end true");
+    window.click("add");
+    assert_eq!(window.log(), "|end true");
+    // Scrolling up leaves the end and stops following.
+    window.wheel("chat-list", -400.0);
+    assert_eq!(window.log(), "|end true|end false");
+    window.click("add");
+    assert_eq!(window.log(), "|end true|end false");
+    // `scroll_end` jumps back to the bottom.
+    window.click("latest");
+    assert_eq!(window.log(), "|end true|end false|end true");
+}

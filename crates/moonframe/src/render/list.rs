@@ -8,7 +8,10 @@ use {
         Cx, Draw, Painter, Place,
         styling::{FrameExt as _, LookExt as _},
     },
-    gpui_kit::{component::ActiveTheme, *},
+    gpui_kit::{
+        component::{ActiveTheme, scroll::ScrollbarAxis},
+        *,
+    },
     moonframe_core::{Direction, List, ListWindow, Part, Space},
 };
 
@@ -24,15 +27,28 @@ impl<'w> Draw<'w> for List {
     fn draw(&'w self, painter: &mut Painter<'w, '_>, place: &Place<'w>, cx: Cx) -> AnyElement {
         let look = painter.look(Part::List, &self.look, false, place);
         let handle = painter.motion.scroll(&place.path);
+        if self.frame.follow {
+            super::styling::follow(&handle, ScrollbarAxis::Vertical);
+        }
+        if self.ends.is_none() {
+            super::ends::not_asked(painter, place);
+        }
+        let ends = self
+            .ends
+            .as_deref()
+            .and_then(|ends| super::ends::vertical(ends, &handle, painter, place, cx));
         let rows_of = &self.row_height;
         // Last frame's layout: where it is scrolled, and how tall it is.
-        let scrolled = (-f32::from(handle.offset().y)).max(0.0);
         let height = f32::from(handle.bounds().size.height);
         let height = if height > 0.0 {
             height
         } else {
             FIRST_HEIGHT
         };
+        // `follow` and `scroll_end` may set `-Pixels::MAX`, which GPUI clamps
+        // in prepaint; clamp here too so the bottom rows are requested now.
+        let max_scroll = (rows_of.total(self.count) - height).max(0.0);
+        let scrolled = (-f32::from(handle.offset().y)).clamp(0.0, max_scroll);
         let shown = rows_of.shown(scrolled, height, self.count);
         let built = self.start..self.start + self.rows.len();
         if shown.start < built.start || shown.end > built.end {
@@ -104,6 +120,7 @@ impl<'w> Draw<'w> for List {
                     &self.id, range, &handle, laid, rows_of, self.count, painter, place, cx,
                 )
             }))
+            .children(ends)
             .into_any_element()
     }
 }

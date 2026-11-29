@@ -262,6 +262,9 @@ pub struct List {
     /// Sent with the first and last row that show as they change, so a
     /// mod can fetch the rows around them.
     pub range: Option<Action>,
+    /// Told of its end, and scrolled to it; boxed, as most lists have
+    /// neither.
+    pub ends: Option<Box<Ends>>,
 }
 
 /// The rows of a list a view builds: from `start`, `len` of them.

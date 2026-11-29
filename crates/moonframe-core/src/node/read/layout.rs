@@ -259,14 +259,13 @@ impl Build for Overlay {
 }
 
 impl Build for List {
-    const KEYS: &'static [&'static [&'static str]] = &[TYPE, FRAME, LOOK, &[
-        "id",
-        "count",
-        "row_height",
-        "row",
-        "range",
-        "to",
-    ]];
+    const KEYS: &'static [&'static [&'static str]] = &[
+        TYPE,
+        FRAME,
+        LOOK,
+        &["id", "count", "row_height", "row", "range", "to"],
+        ends::ENDS,
+    ];
 
     fn build(_: Element, fields: &Fields, tree: &mut Tree<'_>) -> Result<Self, Error> {
         let id = fields
@@ -316,6 +315,7 @@ impl Build for List {
             range: fields
                 .get::<Data>("range")?
                 .map(|msg| Action::Send { to, msg }),
+            ends: Ends::from_scrolling_fields(fields)?,
         })
     }
 }

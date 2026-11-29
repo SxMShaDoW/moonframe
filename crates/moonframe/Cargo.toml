@@ -30,6 +30,16 @@ capture = ["dep:gpui-apple-capture", "dep:gpui-capture", "dep:gpui-platform-capt
 # The `chat` native provider (`app.chat`): agent chats run by herdr-acp,
 # attached over herdr's chat protocol.
 chat = ["dep:moonframe-chat"]
+# Umbrella opt-in for chat UI components and icons (Slack/Discord/Teams style).
+# Off by default; the starter turns it on.
+chat-ui = [
+  # keep-sorted start
+  "chat-ui-primitives",
+  # keep-sorted end
+]
+# Chat & call Lucide icons bundled for chat UI primitives. Off by default;
+# enabled by `chat-ui`.
+chat-ui-primitives = []
 default = [
   # keep-sorted start
   "acp",

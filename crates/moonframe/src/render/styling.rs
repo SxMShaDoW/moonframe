@@ -365,7 +365,7 @@ impl<E: StyleExt + StatefulInteractiveElement> FrameExt for E {}
 /// Keeps a frame with `follow` at its end while it is there: as the content
 /// grows, it scrolls along. Where the handle last laid out says whether the
 /// user is at the end; a frame laid out for the first time starts there.
-fn follow(handle: &ScrollHandle, axis: ScrollbarAxis) {
+pub(super) fn follow(handle: &ScrollHandle, axis: ScrollbarAxis) {
     /// How near the end still counts as there, for the last line's rounding.
     const SLACK: f32 = 24.;
     let offset = handle.offset();
