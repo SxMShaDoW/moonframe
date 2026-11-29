@@ -42,14 +42,37 @@ impl<'w> Draw<'w> for List {
                 .or(look.base.padding.bottom)
                 .unwrap_or(0.0),
         };
-        let (scrolled, again) = scroll::place(self, &handle, pad, painter, place);
-        painter.animating |= again;
+        // Decide whether the reader was at the bottom *before* `scroll::place`
+        // adjusts the offset for prepended keyed history rows: otherwise a
+        // large page prepended above can push the moved offset past the
+        // previous `max_offset` and falsely trigger `follow`.
+        let was_at_end = self.frame.follow && super::styling::at_vertical_end(&handle);
+        let placed = scroll::place(self, &handle, pad, painter, place);
+        let mut scrolled = placed.scrolled;
+        painter.animating |= placed.again;
+        let before = handle.offset().y;
+        if was_at_end && !placed.jumped {
+            handle.scroll_to_bottom();
+        }
+        if self.ends.is_none() {
+            super::ends::not_asked(painter, place);
+        }
+        let ends = self
+            .ends
+            .as_deref()
+            .and_then(|ends| super::ends::vertical(ends, &handle, painter, place, cx));
         let height = f32::from(handle.bounds().size.height);
         let height = if height > 0.0 {
             height
         } else {
             FIRST_HEIGHT
         };
+        if handle.offset().y != before {
+            // `follow` or `scroll_end` may set `-Pixels::MAX`, which GPUI clamps
+            // in prepaint; clamp here too so the bottom rows are requested now.
+            let max_scroll = (pad.top + rows_of.total(self.count) + pad.bottom - height).max(0.0);
+            scrolled = (-f32::from(handle.offset().y)).clamp(0.0, max_scroll);
+        }
         let shown = rows_of.shown(scrolled, height, self.count);
         let built = self.start..self.start + self.rows.len();
         if shown.start < built.start || shown.end > built.end {
@@ -122,6 +145,7 @@ impl<'w> Draw<'w> for List {
                     &self.id, range, &handle, laid, rows_of, self.count, painter, place, cx,
                 )
             }))
+            .children(ends)
             .into_any_element()
     }
 }

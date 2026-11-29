@@ -8,6 +8,7 @@ type Props = {
 	message: string?,
 	action: string?,
 	msg: any,
+	to: string?,
 }
 
 return component {
@@ -22,6 +23,7 @@ return component {
 		["message"] = "one line on why or what to do",
 		["action"] = "button label",
 		["msg"] = "sent when the button is clicked",
+		["to"] = "mod to send `msg` to, if not the drawing one",
 	},
 	example = { icon = "inbox", title = "No worktrees", message = "Create one to work on two branches at once.", action = "New worktree", msg = "new" },
 
@@ -33,7 +35,7 @@ return component {
 			props.icon and ui.icon { name = props.icon :: any, size = "title", tone = "muted" },
 			ui.text { props.title, weight = "medium" },
 			props.message and ui.text { props.message, size = "small", tone = "muted" },
-			props.action and ui.button { props.action, small = true, variant = "outline", msg = props.msg },
+			props.action and ui.button { props.action, small = true, variant = "outline", msg = props.msg, to = props.to },
 		}
 	end,
 }
