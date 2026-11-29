@@ -287,6 +287,8 @@ pub fn svg(
         let room = match node.kind {
             NodeKind::Diamond => r.w * 0.6,
             NodeKind::Circle => r.w * 0.8,
+            // No outline to keep clear of: sized to its label alone.
+            NodeKind::Text => r.w,
             _ => r.w - 12.0,
         };
         let note = node.kind == NodeKind::Note;
@@ -908,6 +910,17 @@ mod tests {
             "{svg}"
         );
         assert!(svg.contains(r##"fill="#1f1f1f" font-size="14""##), "{svg}");
+    }
+
+    #[test]
+    fn a_plain_text_node_keeps_its_whole_label() {
+        let d = parse::dot::parse("digraph { a [shape=plaintext, label=\"Plain text label\"] }")
+            .unwrap();
+        assert_eq!(d.nodes[0].kind, NodeKind::Text);
+        let out = layout(&d, &Approx, &Options::default(), None);
+        let svg = svg(&d, &out, &Colors::light(), "Inter", &[], &mut approx);
+        assert!(svg.contains(">Plain text label<"), "{svg}");
+        assert!(!svg.contains('…'), "{svg}");
     }
 
     #[test]
