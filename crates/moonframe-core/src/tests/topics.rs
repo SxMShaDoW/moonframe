@@ -238,3 +238,55 @@ fn send_builds_the_message_a_literal_would() {
     );
     assert!(sent.contains(&("desk".to_owned(), watch)), "{sent:?}");
 }
+
+/// A mod that notes each `app/window` it hears.
+const LOOKS: &str = r#"return mod {
+  subscribe = { "app/window" },
+  init = function() return { heard = "" } end,
+  update = function(state, msg)
+    if msg.topic == "app/window" then
+      state.heard ..= if msg.value.active then "active;" else "inactive;"
+    end
+  end,
+  view = function(state) return ui.text(state.heard) end,
+}"#;
+
+fn heard(workspace: &Workspace, name: &str) -> String {
+    match workspace.slot(name).and_then(crate::Slot::view) {
+        Some(Node::Text(text)) => text.text.clone(),
+        other => panic!("{other:?}"),
+    }
+}
+
+#[test]
+fn a_module_hears_the_window_come_to_the_front_and_go() {
+    let dir = app(&[("looks", LOOKS)]);
+    let mut workspace = Workspace::open(dir.path(), false);
+    let window = crate::WindowState::default();
+    let inactive = crate::WindowState {
+        active: false,
+        ..window
+    };
+    workspace.set_window(inactive);
+    workspace.set_window(inactive);
+    workspace.set_window(window);
+    // Told of each change, once.
+    assert_eq!(heard(&workspace, "looks"), "inactive;active;");
+}
+
+#[test]
+fn a_mod_in_a_window_of_its_own_hears_that_window() {
+    let dir = app(&[("looks", LOOKS), ("other", LOOKS)]);
+    let mut workspace = Workspace::open(dir.path(), false);
+    let window = crate::WindowState::default();
+    let inactive = crate::WindowState {
+        active: false,
+        ..window
+    };
+    workspace.set_mod_window("looks", Some(inactive));
+    // The main window going does not reach it; its own window does.
+    workspace.set_window(inactive);
+    workspace.set_mod_window("looks", Some(window));
+    assert_eq!(heard(&workspace, "looks"), "inactive;active;");
+    assert_eq!(heard(&workspace, "other"), "inactive;");
+}

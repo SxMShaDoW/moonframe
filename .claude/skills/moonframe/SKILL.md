@@ -823,7 +823,12 @@ return mod {
   mod that must react (not only redraw); views still read `app.<name>`.
 - Names are 1 to 128 of `a-z A-Z 0-9 - _ . / :`; `provider/` is the
   providers', and `app/` the app's own (`app/inspect`, `app/notification`,
-  `app/url`). Previews (the Components window) hear nothing.
+  `app/url`, `app/window`). Previews (the Components window) hear nothing.
+- `app/window` tells each change of the window's state, with what views
+  read as `app.window` (`active`, `maximized`, `fullscreen`, `display`,
+  `size`, ...): a mod acts as the window comes to the front (marks what it
+  shows as seen) rather than only drawing it. A mod in a window of its own
+  hears that window. It is news, not kept: read `app.window` for now.
 - Use a topic when several modules share a value; use `to = "<mod>"` when
   one module tells another.
 
