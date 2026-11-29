@@ -594,6 +594,7 @@ fn targeted_components_keep_destinations_and_multiple_header_actions() {
 local date_divider = use "date-divider"
 local jump_to_present = use "jump-to-present"
 local message_row = use "message-row"
+local system_message = use "system-message"
 local thread_panel = use "thread-panel"
 local thread_summary = use "thread-summary"
 return mod { view = function()
@@ -601,6 +602,16 @@ return mod { view = function()
     date_divider { label = "Today", to = "chat-mod" },
     thread_summary { count = 2, to = "chat-mod" },
     jump_to_present { count = 1, to = "chat-mod" },
+    system_message {
+      kind = "join",
+      to = "chat-mod",
+      parts = {
+        { text = "Sam", strong = true, msg = "open-sam" },
+        { text = "joined", muted = true },
+        { tag = "#ops", tone = "accent" },
+      },
+      action = { label = "View", msg = "view-join" },
+    },
     message_row {
       author = "Priya",
       time = "2:14 PM",
@@ -633,18 +644,39 @@ end }
     assert!(all.iter().any(|t| t == "Mute"));
     assert!(all.iter().any(|t| t == "Pin"));
     assert!(all.iter().any(|t| t == "Parent message"));
-    // Both parent reaction and message-row reaction must target "chat-mod".
+    assert!(all.iter().any(|t| t == "#ops"));
+    // Both parent reaction and message-row reaction must target "chat-mod",
+    // and targeted system-message parts/actions must forward "chat-mod".
     let mut targeted_reactions = 0;
+    let mut targeted_system_actions = 0;
     walk(&tree, &mut |n| {
-        if let Node::Stack(s) = n
-            && s.look.class.iter().any(|c| c == "reaction-bar-pill")
-            && matches!(
+        if let Node::Stack(s) = n {
+            if s.look.class.iter().any(|c| c == "reaction-bar-pill")
+                && matches!(
+                    &s.action,
+                    Some(Action::Send { to: Some(dest), .. }) if dest == "chat-mod"
+                )
+            {
+                targeted_reactions += 1;
+            }
+            if matches!(
                 &s.action,
-                Some(Action::Send { to: Some(dest), .. }) if dest == "chat-mod"
+                Some(Action::Send { to: Some(dest), msg })
+                    if dest == "chat-mod" && msg.as_str() == Some("open-sam")
+            ) {
+                targeted_system_actions += 1;
+            }
+        }
+        if let Node::Button(b) = n
+            && matches!(
+                &b.action,
+                Some(Action::Send { to: Some(dest), msg })
+                    if dest == "chat-mod" && msg.as_str() == Some("view-join")
             )
         {
-            targeted_reactions += 1;
+            targeted_system_actions += 1;
         }
     });
     assert_eq!(targeted_reactions, 2);
+    assert_eq!(targeted_system_actions, 2);
 }

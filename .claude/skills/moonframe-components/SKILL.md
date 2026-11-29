@@ -5624,14 +5624,14 @@ A whole mod using it, with state: `app/components/demos/reaction-bar.luau`.
 | `action` | optional inline button `{ label, msg, icon? }` (e.g. "View pinned" or "Join call") |
 | `icon` | icon name overriding `kind`'s default |
 | `kind` | shorthand preset: "join", "leave", "pin", "topic", "call", or "info" (default) |
-| `parts` | `rich-text` parts for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, tag?, tone?, icon?, msg? }`) |
+| `parts` | inline runs for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, icon?, msg? }` or `{ tag, tone?, msg? }`) |
 | `text` | plain event text (used when `parts` is omitted) |
 | `time` | short timestamp shown at the end (e.g. "2:14 PM") |
 | `to` | mod to send messages to, if not the drawing one |
 | `tone` | icon tint: "muted" (default), "accent", "success", "warning", or "danger" |
 | `tooltip` | full timestamp shown under the pointer |
 
-**Styles:** `.system-message` `.system-message-icon` `.system-message-icon-accent` `.system-message-icon-danger` `.system-message-icon-success` `.system-message-icon-warning` `.system-message-text` `.system-message-time`
+**Styles:** `.system-message` `.system-message-icon` `.system-message-icon-accent` `.system-message-icon-danger` `.system-message-icon-success` `.system-message-icon-warning` `.system-message-part` `.system-message-part-link:hover` `.system-message-part-mono` `.system-message-part-muted` `.system-message-part-strong` `.system-message-parts` `.system-message-tag` `.system-message-tag-accent` `.system-message-tag-danger` `.system-message-tag-success` `.system-message-tag-text` `.system-message-tag-warning` `.system-message-text` `.system-message-time`
 
 ```lua
 local system_message = use "system-message"

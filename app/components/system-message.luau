@@ -2,7 +2,16 @@
 -- gutter, rich text parts or plain text, an optional timestamp, and an
 -- optional inline action (e.g. "Sam joined #design", "Priya pinned a message").
 
-local rich_text = use "rich-text"
+type Part = {
+	text: string?,
+	strong: boolean?,
+	muted: boolean?,
+	mono: boolean?,
+	tag: string?,
+	tone: string?,
+	icon: string?,
+	msg: any,
+}
 
 type Action = {
 	label: string,
@@ -37,6 +46,51 @@ local EXAMPLE_PARTS: { any } = {
 	{ tag = "#design-systems" },
 }
 
+local function render_parts(parts: { any }, to: string?): Element
+	local runs: { Element } = {}
+	for _, entry in parts do
+		local part: Part = if type(entry) == "string" then { text = entry } else entry
+		local part_to = if part.msg ~= nil then to else nil
+		if part.tag then
+			local class = { "system-message-tag" }
+			if part.tone then
+				table.insert(class, "system-message-tag-" .. part.tone)
+			end
+			table.insert(runs, ui.row {
+				class = class,
+				shrink = false,
+				align = "center",
+				msg = part.msg,
+				to = part_to,
+				ui.text { part.tag, class = "system-message-tag-text" },
+			})
+		else
+			local class = { "system-message-part" }
+			if part.strong then
+				table.insert(class, "system-message-part-strong")
+			end
+			if part.muted then
+				table.insert(class, "system-message-part-muted")
+			end
+			if part.mono then
+				table.insert(class, "system-message-part-mono")
+			end
+			if part.msg ~= nil then
+				table.insert(class, "system-message-part-link")
+			end
+			table.insert(runs, ui.row {
+				gap = "small",
+				align = "center",
+				msg = part.msg,
+				to = part_to,
+				part.icon and ui.icon { name = part.icon :: any, size = "small", class = class },
+				ui.text { part.text or "", class = class, size = "small", truncate = true },
+			})
+		end
+	end
+	return ui.row { class = "system-message-parts", align = "center", wrap = true, table.unpack(runs) }
+end
+
 return component {
 	title = "System Message",
 	category = "Messaging",
@@ -48,7 +102,7 @@ return component {
 		["icon"] = "icon name overriding `kind`'s default",
 		["tone"] = "icon tint: \"muted\" (default), \"accent\", \"success\", \"warning\", or \"danger\"",
 		["text"] = "plain event text (used when `parts` is omitted)",
-		["parts"] = "`rich-text` parts for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, tag?, tone?, icon?, msg? }`)",
+		["parts"] = "inline runs for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, icon?, msg? }` or `{ tag, tone?, msg? }`)",
 		["time"] = "short timestamp shown at the end (e.g. \"2:14 PM\")",
 		["tooltip"] = "full timestamp shown under the pointer",
 		["action"] = "optional inline button `{ label, msg, icon? }` (e.g. \"View pinned\" or \"Join call\")",
@@ -62,6 +116,24 @@ return component {
 		[".system-message-icon-warning"] = { color = "warning" },
 		[".system-message-icon-danger"] = { color = "danger" },
 		[".system-message-text"] = { size = "small", color = "muted-foreground" },
+		[".system-message-parts"] = { gap = 5 },
+		[".system-message-part"] = { size = "small", color = "foreground" },
+		[".system-message-part-strong"] = { weight = "medium", color = "foreground" },
+		[".system-message-part-muted"] = { color = "muted-foreground" },
+		[".system-message-part-mono"] = { font = "mono" },
+		[".system-message-part-link:hover"] = { color = "accent" },
+		[".system-message-tag"] = {
+			padding = { 1, 7 },
+			radius = 6,
+			border = "all",
+			border_color = "border",
+			background = "background",
+		},
+		[".system-message-tag-text"] = { size = "small", weight = "medium" },
+		[".system-message-tag-accent"] = { border_color = "accent/40", background = "accent/8", color = "accent" },
+		[".system-message-tag-success"] = { border_color = "success/40", background = "success/8", color = "success" },
+		[".system-message-tag-warning"] = { border_color = "warning/40", background = "warning/8", color = "warning" },
+		[".system-message-tag-danger"] = { border_color = "danger/40", background = "danger/8", color = "danger" },
 		[".system-message-time"] = { size = "small", color = "muted-foreground/75" },
 	},
 	example = {
@@ -90,7 +162,7 @@ system_message { kind = "call", text = "Alex started a huddle", time = "2:15 PM"
 		end
 
 		local content = if props.parts and #props.parts > 0
-			then rich_text { parts = props.parts, size = "small", to = props.to }
+			then render_parts(props.parts, props.to)
 			else ui.text { props.text or "", class = "system-message-text", wrap = true }
 
 		return ui.row {

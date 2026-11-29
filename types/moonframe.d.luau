@@ -4956,6 +4956,7 @@ type UseSystemLoadProps = {
 	read compact: boolean?,
 	read icons: boolean?,
 }
+type UseSystemMessagePart = any
 type UseSystemMessageAction = any
 type UseSystemMessageProps = {
 	read kind: string?,
