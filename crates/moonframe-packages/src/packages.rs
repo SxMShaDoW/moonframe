@@ -117,11 +117,19 @@ impl List {
     }
 
     fn write(&self, user: &Path) -> Result<(), String> {
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_TMP: AtomicU64 = AtomicU64::new(0);
         let path = user.join(FILE);
         let text = toml::to_string(self).map_err(|error| error.to_string())?;
         fs::create_dir_all(user).map_err(|error| format!("{}: {error}", user.display()))?;
-        fs::write(&path, format!("# Written by `moonframe mod`.\n\n{text}"))
-            .map_err(|error| format!("{}: {error}", path.display()))
+        let seq = NEXT_TMP.fetch_add(1, Ordering::Relaxed);
+        let temp = user.join(format!(".{FILE}.{}-{seq}.tmp", std::process::id()));
+        let body = format!("# Written by `moonframe mod`.\n\n{text}");
+        if let Err(error) = fs::write(&temp, body).and_then(|()| fs::rename(&temp, &path)) {
+            let _ = fs::remove_file(&temp);
+            return Err(format!("{}: {error}", path.display()));
+        }
+        Ok(())
     }
 
     /// The id of the package linked from `folder`, if one is.

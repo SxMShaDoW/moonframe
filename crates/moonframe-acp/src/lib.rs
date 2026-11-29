@@ -211,13 +211,19 @@ impl Native for Acp {
         let now = now();
         {
             let mut state = lock(&self.state);
+            let mut timed_out = false;
             for run in &mut state.runs {
                 if run.status == Status::Starting
                     && now.saturating_sub(run.started()) > START_TIMEOUT.as_secs()
                 {
                     let why = format!("{} did not start in time", run.agent.title);
                     run.fail(why, now);
+                    timed_out = true;
                 }
+            }
+            if timed_out {
+                state.dirty = true;
+                state.unsaved = true;
             }
         }
         self.check_seal();
@@ -247,8 +253,9 @@ impl Native for Acp {
             self.with_own_run(from, id, |run, now| run.cancel(now));
         } else if let Some(id) = text("answer") {
             let option = text("option");
+            let question_id = message.get("question");
             self.with_own_run(from, id, |run, _| {
-                run.answer(option);
+                run.answer(option, question_id);
             });
         } else if let Some(id) = text("undo") {
             self.undo_run(from, id);
@@ -259,6 +266,7 @@ impl Native for Acp {
                 .runs
                 .retain(|run| !(run.id == id && run.owner == from && run.status.finished()));
             if state.runs.len() != before {
+                state.baselines.remove(id);
                 state.unsaved = true;
             }
             state.dirty = true;
@@ -331,7 +339,7 @@ impl Acp {
                 run.set_changed(changed);
                 if let (true, Some(baseline), Some(editable)) = (changed, baseline, &self.editable)
                 {
-                    run.checking = true;
+                    run.set_checking(true);
                     self.verify(&id, baseline, editable, &keeper);
                 }
             }
@@ -371,7 +379,7 @@ impl Acp {
                 let undone = claimed.then(|| keeper.undo(&run_id));
                 let mut state = lock(&shared);
                 if let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) {
-                    run.checking = false;
+                    run.set_checking(false);
                     run.timing.check = Some(after.ms);
                     run.timing.baseline = before.as_ref().map(|before| before.ms);
                     let first = added
@@ -400,7 +408,7 @@ impl Acp {
         if let Err(error) = checking {
             let mut state = lock(&self.state);
             if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
-                run.checking = false;
+                run.set_checking(false);
             }
             tracing::warn!(
                 provider = "acp",
@@ -595,7 +603,7 @@ impl Acp {
             state.baselines.remove(&id);
             return Err(error);
         }
-        prune(&mut state.runs);
+        prune(&mut state);
         state.dirty = true;
         Ok(id)
     }
@@ -792,7 +800,7 @@ impl Acp {
             .flatten()
             .filter_map(Run::restore)
             .collect();
-        prune(&mut state.runs);
+        prune(&mut state);
         state.dirty = true;
     }
 }
@@ -844,12 +852,13 @@ fn run_id(serial: u64) -> String {
 }
 
 /// Keeps the newest runs, never dropping one that is going.
-fn prune(runs: &mut Vec<Run>) {
-    while runs.len() > MAX_RUNS {
-        let Some(oldest) = runs.iter().position(|run| run.status.finished()) else {
+fn prune(state: &mut State) {
+    while state.runs.len() > MAX_RUNS {
+        let Some(oldest) = state.runs.iter().position(|run| run.status.finished()) else {
             return;
         };
-        runs.remove(oldest);
+        let removed = state.runs.remove(oldest);
+        state.baselines.remove(&removed.id);
     }
 }
 

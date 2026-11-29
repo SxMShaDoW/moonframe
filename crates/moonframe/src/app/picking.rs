@@ -11,6 +11,8 @@ impl MoonframeApp {
         self.inspector.picking = !self.inspector.picking;
         self.inspector.unhover();
         if self.inspector.picking {
+            // Clear any prior mod asker so a new DevTools pick is not hijacked.
+            self.answer_asker(None);
             // A new pick replaces the last: its outline and card go now,
             // not once something else is clicked.
             self.forget_selection();

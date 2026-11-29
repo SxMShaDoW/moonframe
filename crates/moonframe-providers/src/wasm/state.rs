@@ -95,13 +95,21 @@ impl Handoff {
         match saved {
             Ok((Some(state),)) if state.len() <= 1024 * 1024 => {
                 if let Some(file) = &context.state_file {
+                    use std::sync::atomic::{AtomicU64, Ordering};
+                    static NEXT_TMP: AtomicU64 = AtomicU64::new(0);
                     let saved = (|| -> std::io::Result<()> {
                         if let Some(parent) = file.parent() {
                             std::fs::create_dir_all(parent)?;
                         }
-                        let temp = file.with_extension(format!("{}.tmp", std::process::id()));
-                        std::fs::write(&temp, &state)?;
-                        std::fs::rename(temp, file)
+                        let seq = NEXT_TMP.fetch_add(1, Ordering::Relaxed);
+                        let temp = file.with_extension(format!("{}-{seq}.tmp", std::process::id()));
+                        if let Err(error) = std::fs::write(&temp, &state)
+                            .and_then(|()| std::fs::rename(&temp, file))
+                        {
+                            let _ = std::fs::remove_file(&temp);
+                            return Err(error);
+                        }
+                        Ok(())
                     })();
                     if let Err(error) = saved {
                         tracing::warn!(provider = %context.name, "cannot save state: {error}");

@@ -311,8 +311,13 @@ impl Workspace {
             }
         };
         collect(SHELL, self.shell.view(), &mut queue);
-        for (name, slot) in self.mods.iter().chain(&self.demos) {
+        for (name, slot) in &self.mods {
             collect(name, slot.view(), &mut queue);
+        }
+        if self.demos_shown {
+            for (name, slot) in &self.demos {
+                collect(name, slot.view(), &mut queue);
+            }
         }
         let mut drawn = BTreeSet::new();
         while let Some((owner, instance)) = queue.pop() {
@@ -376,8 +381,13 @@ impl Workspace {
             }
         };
         doze(SHELL, self.shell.view(), &mut asleep);
-        for (name, slot) in self.mods.iter().chain(&self.demos) {
+        for (name, slot) in &self.mods {
             doze(name, slot.view(), &mut asleep);
+        }
+        if self.demos_shown {
+            for (name, slot) in &self.demos {
+                doze(name, slot.view(), &mut asleep);
+            }
         }
         for (key, mounted) in &self.instances {
             if drawn.contains(key) {

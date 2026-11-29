@@ -350,11 +350,15 @@ fn delete_thread(core: &Arc<Core>, id: &str) -> Result<(), String> {
         }
     }
     let mut engine = core.lock();
+    // Stop again in case another worker revived `id` while its files were removed.
+    core.stop_live(&mut engine, id);
     engine.data_mut().threads.remove(id);
     engine.returned.remove(id);
     engine.summaries.remove(id);
     engine.renamed.remove(id);
     engine.entries.remove(id);
+    engine.expanded.remove(id);
+    engine.shown.remove(id);
     if engine.selected() == Some(id) {
         engine.data_mut().selected = None;
         crate::value::lock(&core.urgent).selected = None;
@@ -556,6 +560,16 @@ fn run_one(core: &Arc<Core>, name: &str, message: &Map<String, Value>) -> Result
                 for id in doomed {
                     core.stop_live(&mut engine, &id);
                     engine.data_mut().threads.remove(&id);
+                    engine.returned.remove(&id);
+                    engine.summaries.remove(&id);
+                    engine.renamed.remove(&id);
+                    engine.entries.remove(&id);
+                    engine.expanded.remove(&id);
+                    engine.shown.remove(&id);
+                    if engine.selected() == Some(id.as_str()) {
+                        engine.data_mut().selected = None;
+                        crate::value::lock(&core.urgent).selected = None;
+                    }
                 }
                 engine.store.save();
             }

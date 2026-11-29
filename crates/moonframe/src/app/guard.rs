@@ -92,6 +92,27 @@ impl MoonframeApp {
         true
     }
 
+    /// Releases close-guard and keep-awake holds whose owning mod or mounted
+    /// instance has been unmounted or removed.
+    pub(super) fn sweep_holds(&mut self, cx: &mut Context<Self>) {
+        if self
+            .close_guard
+            .as_ref()
+            .is_some_and(|guard| self.workspace.slot(&guard.owner).is_none())
+        {
+            self.close_guard = None;
+        }
+        let stale_awake: Vec<String> = self
+            .awake
+            .owners()
+            .into_iter()
+            .filter(|owner| self.workspace.slot(owner).is_none())
+            .collect();
+        for owner in stale_awake {
+            self.awake_request(&owner, moonframe_core::Awake::Release, cx);
+        }
+    }
+
     /// Does what the mod `from` asked with `app:guard`. A preview asks
     /// nothing, and only the mod holding can let go.
     pub(super) fn guard_request(

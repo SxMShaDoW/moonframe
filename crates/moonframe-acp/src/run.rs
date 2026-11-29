@@ -29,8 +29,11 @@ use {
 
 mod answers;
 mod json;
+mod post_run;
 mod timing;
 mod transcript;
+
+pub(crate) use post_run::{PostRun, UndoState};
 
 use {
     answers::{agent_info, cancelled, enum_name, fields_paths, model_name, selected},
@@ -194,16 +197,8 @@ pub(crate) struct Run {
     /// No agent of this run is left to write: it has none, or it exited.
     /// A finished run's agent gets a moment to exit, so this comes after.
     exited: Arc<AtomicBool>,
-    /// Finished, and what it changed was taken note of.
-    kept: bool,
-    /// It left the app's folders different from how it found them.
-    changed: bool,
-    /// The app was taken back to before it.
-    undone: bool,
-    /// An undo is currently in flight (prevents concurrent verify vs user undo).
-    undoing: bool,
-    /// The app is being checked after it.
-    pub(crate) checking: bool,
+    /// Explicit post-run verification and undo lifecycle.
+    pub(crate) post_run: PostRun,
     session: Option<String>,
     next: i64,
     pending: BTreeMap<i64, Pending>,
@@ -265,11 +260,7 @@ impl Run {
             warning: None,
             checked: false,
             exited: Arc::new(AtomicBool::new(true)),
-            kept: false,
-            changed: false,
-            undone: false,
-            undoing: false,
-            checking: false,
+            post_run: PostRun::Unkept,
             session: None,
             next: 0,
             pending: BTreeMap::new(),
@@ -348,38 +339,44 @@ impl Run {
     /// `changed`, which allows an undo, comes from this.
     pub(crate) fn take_unkept(&mut self) -> Option<String> {
         let stopped = self.status.finished() && self.exited.load(Ordering::Acquire);
-        if !stopped || self.kept {
+        if !stopped || self.post_run.is_kept() {
             return None;
         }
-        self.kept = true;
+        self.post_run = PostRun::Kept {
+            changed: false,
+            checking: false,
+            undo: UndoState::Ready,
+        };
         Some(self.id.clone())
     }
 
     pub(crate) fn set_changed(&mut self, changed: bool) {
-        self.changed = changed;
+        self.post_run = PostRun::Kept {
+            changed,
+            checking: self.post_run.checking(),
+            undo: if self.post_run.undone() {
+                UndoState::Undone
+            } else {
+                UndoState::Ready
+            },
+        };
+    }
+
+    pub(crate) fn set_checking(&mut self, value: bool) {
+        self.post_run.set_checking(value);
     }
 
     pub(crate) fn set_undone(&mut self) {
-        self.undoing = false;
-        self.undone = true;
+        self.post_run.set_undone();
     }
 
     pub(crate) fn cancel_undo(&mut self) {
-        self.undoing = false;
-    }
-
-    /// Finished with changes that have not been undone.
-    pub(crate) fn undoable(&self) -> bool {
-        self.status.finished() && self.changed && !self.undone && !self.undoing
+        self.post_run.cancel_undo();
     }
 
     /// Atomically claims the right to undo this run under the state lock.
     pub(crate) fn claim_undo(&mut self) -> bool {
-        if !self.undoable() {
-            return false;
-        }
-        self.undoing = true;
-        true
+        self.status.finished() && self.post_run.claim_undo()
     }
 
     pub(crate) fn warn(&mut self, warning: String) {
@@ -785,14 +782,17 @@ impl Run {
     }
 
     /// The user's answer to the waiting question: an option's id, or none
-    /// to refuse. False when there is no such question or option, or the
-    /// option is one that allows always: answers come from a mod, which
-    /// could pick it without the user, and the agent would keep it past
-    /// the run. Allowing is once at most, as with `[settings] allow`.
-    pub(crate) fn answer(&mut self, option: Option<&str>) -> bool {
+    /// to refuse. When `expected_rpc` is provided, it must match the waiting
+    /// question's RPC id so a stale click cannot approve a newer tool call.
+    pub(crate) fn answer(&mut self, option: Option<&str>, expected_rpc: Option<&Value>) -> bool {
         let Some(question) = self.question.as_ref() else {
             return false;
         };
+        if let Some(expected) = expected_rpc
+            && question.rpc != *expected
+        {
+            return false;
+        }
         let outcome = match option {
             Some(option) => match question.options.iter().find(|known| known.0 == option) {
                 Some((.., kind)) if kind == "allow_always" => return false,

@@ -268,6 +268,26 @@ impl DiagramView {
             .collect();
         self.selected.retain(|id| known.contains(id.as_str()));
         self.selected_order.retain(|id| known.contains(id.as_str()));
+        // Reconcile inline editing and active gestures against deleted nodes so
+        // deleted nodes cannot lock out keyboard shortcuts or emit stale edits.
+        if self
+            .editing
+            .as_ref()
+            .is_some_and(|(id, ..)| !known.contains(id.as_str()))
+        {
+            self.editing = None;
+        }
+        let gesture_stale = match &self.gesture {
+            Some(input::Gesture::Resize { id, .. }) => !known.contains(id.as_str()),
+            Some(input::Gesture::Connect { from, .. }) => !known.contains(from.as_str()),
+            Some(input::Gesture::Move { ids, .. }) => {
+                ids.iter().all(|id| !known.contains(id.as_str()))
+            },
+            _ => false,
+        };
+        if gesture_stale {
+            self.gesture = None;
+        }
         cx.notify();
     }
 
@@ -294,6 +314,7 @@ impl DiagramView {
         if mode != self.mode {
             self.mode = mode;
             self.gesture = None;
+            self.editing = None;
             cx.notify();
         }
     }

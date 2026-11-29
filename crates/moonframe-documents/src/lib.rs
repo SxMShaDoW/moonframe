@@ -209,12 +209,28 @@ impl Library {
         })
     }
 
-    /// Writes the pending edit. A document deleted meanwhile is not recreated.
+    /// Writes the pending edit. A document deleted meanwhile is not recreated;
+    /// if it changed on disk since this editor opened/saved it, keep a conflict
+    /// copy of the disk version before writing so external edits are not lost.
     fn flush(&mut self) -> io::Result<()> {
         let Some((path, body)) = &self.pending else {
             return Ok(());
         };
         if path.is_file() {
+            if let Some(current) = self.current.as_ref().filter(|c| c.path == *path)
+                && let Some(expected_base) = &current.base
+                && let Some(on_disk) = digest(path)
+                && on_disk != *expected_base
+                && on_disk != digest_text(body)
+            {
+                let disk_text = read(path);
+                let stem = path
+                    .file_name()
+                    .and_then(|name| name.to_str())
+                    .unwrap_or("note.md");
+                let conflict = self.folder.free(stem, false);
+                let _ = atomic_write(&self.folder.path_of(&conflict, false), &disk_text);
+            }
             atomic_write(path, body)?;
             if let Some(current) = self.current.as_mut().filter(|c| c.path == *path) {
                 current.base = Some(digest_text(body));
