@@ -643,6 +643,12 @@ search_results {
 					}
 				end
 
+				local channel_label = if item.channel ~= nil
+					and (item.channel_kind == nil or item.channel_kind == "public" or item.channel_kind == "private")
+					and string.sub(item.channel, 1, 1) == "#"
+					then string.sub(item.channel, 2)
+					else item.channel
+
 				cards[#cards + 1] = ui.column {
 					class = "search-results-card",
 					shrink = false,
@@ -653,7 +659,7 @@ search_results {
 							name = channel_icon(item.channel_kind) :: any,
 							class = "search-results-channel-icon",
 						},
-						item.channel ~= nil and ui.text { item.channel, class = "search-results-channel", truncate = true },
+						channel_label ~= nil and ui.text { channel_label, class = "search-results-channel", truncate = true },
 						item.date ~= nil and ui.text {
 							if item.channel ~= nil then `· {item.date}` else item.date,
 							class = "search-results-date",
