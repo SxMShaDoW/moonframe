@@ -19,6 +19,8 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "capture",
         "chat",
         "chat-recording",
+        "chat-ui",
+        "chat-ui-primitives",
         "crash",
         "diagram",
         "displays",
@@ -123,5 +125,18 @@ mod tests {
             "{:?}",
             workspace.problems()
         );
+    }
+
+    #[test]
+    fn chat_ui_capabilities_match_compiled_features() {
+        let caps = super::compiled();
+        assert_eq!(caps.get("chat-ui"), Some(&cfg!(feature = "chat-ui")));
+        assert_eq!(
+            caps.get("chat-ui-primitives"),
+            Some(&cfg!(feature = "chat-ui-primitives"))
+        );
+        if caps.get("chat-ui") == Some(&true) {
+            assert_eq!(caps.get("chat-ui-primitives"), Some(&true));
+        }
     }
 }

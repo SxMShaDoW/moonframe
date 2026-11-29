@@ -114,3 +114,51 @@ fn a_column_drawn_again_tells_its_mod_again() {
     }
     assert!(shows(&window, "end false told 2"), "{:?}", said(&window));
 }
+
+const LIST_LOG: &str = r###"
+return mod {
+	init = function() return { ending = "unknown", seq = nil } end,
+	update = function(state, msg)
+		if msg.go then state.seq = msg.go end
+		if msg.msg == "ends" then state.ending = tostring(msg.at_end) end
+		return state
+	end,
+	view = function(state)
+		return ui.column {
+			grow = true,
+			ui.text { `end {state.ending}` },
+			ui.list {
+				height = 200,
+				count = 60,
+				row_height = 30,
+				at_end = "ends",
+				scroll_end = state.seq,
+				row = function(i)
+					return ui.row { height = 30, ui.text { `line {i}` } }
+				end,
+			},
+		}
+	end,
+}"###;
+
+#[test]
+fn a_list_says_where_its_end_is_and_goes_there_when_asked() {
+    let dir = folder(LIST_LOG);
+    let mut window = Runtime::new(
+        Ui::open(dir.path().to_owned(), None),
+        view,
+        (600., 400.),
+        Env::new(true, 2.),
+    );
+    run(&mut window);
+    assert!(shows(&window, "end false"), "{:?}", said(&window));
+    window.update(|ui, _| {
+        ui.send(
+            moonframe_core::SHELL,
+            moonframe_core::SHELL,
+            Data::map([("go", Data::Integer(1))]),
+        );
+    });
+    run(&mut window);
+    assert!(shows(&window, "end true"), "{:?}", said(&window));
+}

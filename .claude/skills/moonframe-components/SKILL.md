@@ -27,7 +27,7 @@ Text-like elements take their main value positionally: `ui.text "hi"`,
 | `ui.panel { ... }` | a titled section with header actions over a body | frame keys, `title`, `actions = { elements }` |
 | `ui.hsplit { ... }`, `ui.vsplit { ... }` | areas the user resizes by dragging; a clicked divider also moves with the arrow keys (16 px, 64 with Shift), Home and End take the pane before it to its `min` and `max`, and a double-click puts back the `reset` size of a pane beside it (the one before, else after), else a starting `size` the same way; children must be `ui.pane` | `id`, `divider`, `resize` (sent once the user lets go of a divider, or moves it by key or double-click, with `sizes`, each pane's whole pixels in order, 0 for a hidden one: keep them in state and pass them back as the panes' `size`, and they survive a relaunch), `to` |
 | `ui.pane { ... }` | one side of a split; slides in and out when `visible` changes; `lazy = true` starts what it mounts only once it first shows, and keeps it asleep (not run, not drawn) while hidden | `size`, `reset` (the size a double-click on its divider puts it back to, apart from `size`: the app's default when `size` passes back the user's kept one; else the starting `size`), `min`, `max`, `fixed`, `visible`, `lazy`, `gap`, `padding`, `surface`, `scroll` |
-| `ui.list { count = n, row_height = 24, row = function(i) ... end }` | long lists (files, logs, results, chats): only the rows that show are built and drawn, so any length costs a screenful; it scrolls itself and takes the space it is given | `id` (two lists in one mod need two), `count`, `row_height` (pixels for every row, or `function(i)` giving row `i`'s own, for up to 100,000 rows: a row with a second line can be taller than the rest), `row` (builds row `i`, from 1; called again as it scrolls, so keep it cheap), `range` (sent with `first` and `last`, the rows any part of which shows, and `y`, the pixels scrolled, as they change, at most every 100 ms; `to` names another mod), `scroll_to` (`n` or `{ row = n, seq }` reveals row n as far as needed; `{ y = px, seq }` goes back to a `y` `range` told), frame keys; while scrolled down it keeps the first row showing in place as rows with a `key` arrive above (`range`, `scroll_to` and keeping in place are the GPUI window's, so far) |
+| `ui.list { count = n, row_height = 24, row = function(i) ... end }` | long lists (files, logs, results, chats): only the rows that show are built and drawn, so any length costs a screenful; it scrolls itself and takes the space it is given | `id` (two lists in one mod need two), `count`, `row_height` (pixels for every row, or `function(i)` giving row `i`'s own, for up to 100,000 rows: a row with a second line can be taller than the rest), `row` (builds row `i`, from 1; called again as it scrolls, so keep it cheap), `range` (sent with `first` and `last`, the rows any part of which shows, and `y`, the pixels scrolled, as they change, at most every 100 ms; `to` names another mod), `scroll_to` (`n` or `{ row = n, seq }` reveals row n as far as needed; `{ y = px, seq }` goes back to a `y` `range` told), `follow = true` (while at the bottom, stay there as rows arrive), `at_end = <msg>` (sent with `at_end = true|false` as it first lays out and each time it reaches or leaves the bottom), `scroll_end = <value>` (scrolls to the bottom each time the value changes), frame keys; while scrolled down it keeps the first row showing in place as rows with a `key` arrive above (`range`, `scroll_to` and keeping in place are the GPUI window's, so far) |
 | `ui.region "name"` | the slot mods fill by naming it in `region` (shell only) | `name`, `direction`, `gap`, `justify` |
 | `ui.mount "name"` | one mod's view, by name | `mod` |
 | `ui.divider()` | a line across the parent's axis | |
@@ -192,7 +192,7 @@ macOS, ctrl elsewhere) then a key, joined by `-`.
   in it keeps it there) and no text field has it, ahead of the mod's own
   `keys`: a deck whose arrows dismiss and keep only once the reader is in
   it. The innermost row or column with the key takes it.
-- **Ends** (`row`, `column`, with `scroll`): `at_end = <msg>` sends `msg`
+- **Ends** (`row`, `column` with `scroll`, and `list`): `at_end = <msg>` sends `msg`
   to the drawing mod with `at_end = true` or `false` as it first lays out
   and each time it reaches or leaves its end (its bottom; a row that
   scrolls only sideways, its right), within the 24 px `follow` keeps:
@@ -365,7 +365,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
 | [`agent-chat`](#agent-chat) | Data | Give an app a chat with Claude, Codex, OpenCode, pi or Gemini on the `chat` provider (crates/moonframe-chat) in a few lines; the mod must be in providers/chat's `starters`. For one run of an agent the app starts itself use `agent-run`; for a static message use `chat-message`; for a send box alone use `composer`. |
 | [`audio-meter`](#audio-meter) | Data | Sound levels while recording or playing, from values an engine published. For a fraction that isn't sound use `vertical-bar` or `meter`. |
-| [`avatar`](#avatar) | Data | Stand for a person, space, project or agent by its name: comment authors, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone. |
+| [`avatar`](#avatar) | Data | Stand for a person, space, project or agent by its name: comment authors, chat members, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone. |
 | [`avatar-stack`](#avatar-stack) | Data | Who is in a group, in a card or a row (38 investors, 3 reviewers), when their names matter less than how many. For one person use `avatar`; for a list of people use `list` or `table`. |
 | [`bar-chart`](#bar-chart) | Data | Counts over time or per category: tokens per day, runs per hour, alerts per device, stacked by kind. For a tiny live trend in a status bar use `sparkline`; for one fraction use `meter`; for one headline number use `stat-tile`. |
 | [`chat-message`](#chat-message) | Data | Each turn of a conversation with an agent or a person, stacked in a scrolling column over a `composer`. For a comment on a pull request use `comment-card`; for a notification use `toast`. |
@@ -529,7 +529,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`onboarding`](#onboarding) | Overlays | A short guided tour or welcome on first launch or after a big update. For one release's changes use `release-notes`; for a single question use `confirm`; for any other modal use `dialog`. |
 | [`sheet`](#sheet) | Overlays | Side content that needs room but should keep the window in view: details, an inspector, a settings pane, logs. For a centred modal use `dialog`; for a permanent side panel use a `ui.pane` in a split; for a small floating card by a control use `ui.popover`. |
 | [`shortcuts`](#shortcuts) | Overlays | Show the app's or a mod's keybindings (a ? or ⌘/ help overlay, a Shortcuts page). For one shortcut use `kbd`; for a line of hints under a list or palette use `key-hints`; for a command palette use `command-palette`. |
-| [`status-dot`](#status-dot) | Status | Show the state of an agent, job or session beside its name: in sidebar rows, tabs and lists. Use `chip = true` where the state must catch the eye (a blocked agent). For a count use `count-bubble`; for a PR's state use `pr-badge`; for CI results use `checks`. |
+| [`status-dot`](#status-dot) | Status | Show the state of an agent, job or session, or a chat member's presence, beside its name: in sidebar rows, tabs, direct-message lists and headers. Use `chip = true` where the state must catch the eye (a blocked agent or Do not disturb). For a count use `count-bubble`; for a PR's state use `pr-badge`; for CI results use `checks`. |
 | [`stat`](#stat) | Status bar | One labelled value with an icon in a status bar or toolbar, kept to a fixed width so it does not jitter. |
 | [`status-bar`](#status-bar) | Status bar | The window's bottom bar: machine, branch, agent counts on the left; CPU, theme, shortcuts on the right. Put `stat`, `meter` or `sparkline` in it for live readings. For a coloured strip announcing something use `banner`; for a top row use `title-bar`; for an extensible bar, give it a `ui.region` as an item. |
 | [`writing-stats`](#writing-stats) | Status bar | Under or beside a writing surface (`prose-editor`), in its status bar, where the writer glances at how far they got. For any other reading in a status bar use `stat`; for progress toward a target use `progress` or `meter`. |
@@ -1433,9 +1433,9 @@ A whole mod using it, with state: `app/components/demos/audio-meter.luau`.
 
 #### `avatar`
 
-**Avatar.** A name's initial on a colour picked from the name (six-colour palette), square or round, with an optional status dot on its corner.
+**Avatar.** A name's initial on a colour picked from the name (six-colour palette), square or round, with an optional agent status or chat presence dot on its corner.
 
-**When:** Stand for a person, space, project or agent by its name: comment authors, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone.
+**When:** Stand for a person, space, project or agent by its name: comment authors, chat members, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone.
 
 | Prop | Meaning |
 | --- | --- |
@@ -1446,10 +1446,10 @@ A whole mod using it, with state: `app/components/demos/audio-meter.luau`.
 | `shape` | square (rounded, default) \| circle |
 | `size` | small \| normal \| large \| xlarge (18, 24, 32, 44 px) |
 | `src` | an image file (relative to the mod's folder, `~/...` or absolute; not a URL: a provider downloads it to ~/.cache/moonframe/images) shown instead of the initial; a missing file leaves the coloured tile |
-| `status` | working \| blocked \| done \| idle \| unknown: a status dot on the corner |
+| `status` | agent state (working \| blocked \| done \| idle \| unknown) or chat presence (online \| away \| dnd \| offline): a status dot on the corner |
 | `tooltip` | text under the pointer (default the name) |
 
-**Styles:** `.avatar` `.avatar-circle` `.avatar-image` `.avatar-image-circle` `.avatar-status` `.avatar-status-blocked` `.avatar-status-done` `.avatar-status-idle` `.avatar-status-unknown` `.avatar-status-working`
+**Styles:** `.avatar` `.avatar-circle` `.avatar-image` `.avatar-image-circle` `.avatar-status` `.avatar-status-away` `.avatar-status-blocked` `.avatar-status-dnd` `.avatar-status-dnd-bar` `.avatar-status-done` `.avatar-status-idle` `.avatar-status-offline` `.avatar-status-online` `.avatar-status-unknown` `.avatar-status-working`
 
 ```lua
 local avatar = use "avatar"
@@ -6276,24 +6276,31 @@ A whole mod using it, with state: `app/components/demos/dialog.luau`.
 
 #### `emoji-picker`
 
-**Emoji Picker.** A grid of about eighty common emoji under Smileys, Gestures and Objects & Symbols, with a search field and a Frequently used row; a click sends the emoji.
+**Emoji Picker.** A grid of common emoji with category tabs, search, Frequently used, optional custom workspace image emoji, a `:shortcode:` preview footer and an optional skin-tone selector.
 
 **When:** Reacting to a comment or a message, or putting an emoji in a name: open it in a `ui.popover` from an add-reaction button (give the popover `class = "emoji-picker-popover"`). For a list of actions use `menu`; for colours use `swatches`.
 
 | Prop | Meaning |
 | --- | --- |
 | `cancel` | message Escape sends from the search field (close the popover) |
+| `category` | active category id (`frequent`, `smileys`, `gestures`, `objects`, `custom`); highlights its tab and scrolls to it |
 | `columns` | emoji per row (default 8) |
-| `event` | the key a click sends the emoji under (default "pick": `{ pick = "👍" }`) |
+| `custom` | list of `{ code, src, label? }` image-based workspace/server emoji rendered with `ui.image` |
+| `event` | the key a click sends the emoji under (default "pick": `{ pick = "👍" }`, or `:{code}:` for custom emoji) |
 | `focus` | focus the search field when it appears |
 | `height` | the most pixels it takes before it scrolls (default 260) |
+| `hover` | message sent via pointer hover with `emoji`, `code`, `label` and `phase` (`hover` or `leave`) |
+| `hovered` | currently hovered or focused emoji or `:shortcode:` shown in the preview footer |
 | `id` | keeps the search field's text across renders |
-| `query` | the search text (the mod keeps it from `search`); shows only emoji whose names match |
+| `query` | the search text (the mod keeps it from `search`); shows only emoji whose names or shortcodes match |
 | `recent` | emoji used most, shown first under Frequently used |
 | `search` | message each edit of the search field sends, with `value`; no field without it |
+| `set_category` | message sent when a category tab is clicked (string key, table with `category` added, or `true`); shows the category jump strip when set |
+| `set_skin_tone` | message sent when a skin-tone swatch is clicked; shows the skin-tone selector in the footer |
+| `skin_tone` | Fitzpatrick skin tone (`default`, `light`, `medium-light`, `medium`, `medium-dark`, `dark`) applied to compatible hand/gesture emoji |
 | `to` | mod to send the messages to, if not the drawing one |
 
-**Styles:** `.emoji-picker` `.emoji-picker-cell` `.emoji-picker-cell:hover` `.emoji-picker-emoji` `.emoji-picker-empty` `.emoji-picker-heading` `.emoji-picker-popover`
+**Styles:** `.emoji-picker` `.emoji-picker-cell` `.emoji-picker-cell:hover` `.emoji-picker-custom` `.emoji-picker-emoji` `.emoji-picker-empty` `.emoji-picker-footer` `.emoji-picker-heading` `.emoji-picker-popover` `.emoji-picker-preview-code` `.emoji-picker-preview-emoji` `.emoji-picker-preview-hint` `.emoji-picker-tab` `.emoji-picker-tab:hover` `.emoji-picker-tab:selected` `.emoji-picker-tabs` `.emoji-picker-tone` `.emoji-picker-tone:hover` `.emoji-picker-tone:selected` `.emoji-picker-tones`
 
 ```lua
 local emoji_picker = use "emoji-picker"
@@ -6302,11 +6309,23 @@ ui.popover {
 	class = "emoji-picker-popover",
 	open = state.picking,
 	dismiss = "close",
-	content = emoji_picker { recent = state.recent, query = state.query, search = "query", cancel = "close", focus = true },
+	content = emoji_picker {
+		recent = state.recent,
+		query = state.query,
+		search = "query",
+		cancel = "close",
+		focus = true,
+		category = state.category,
+		set_category = "category",
+		skin_tone = state.skin_tone,
+		set_skin_tone = "skin_tone",
+		hovered = state.hovered,
+		hover = { hover_emoji = true },
+	},
 	ui.button { "React", small = true, msg = "open" },
 }
 
--- in update: msg.pick is the emoji
+-- in update: msg.pick is the emoji (or ":code:" for custom emoji)
 ```
 
 A whole mod using it, with state: `app/components/demos/emoji-picker.luau`.
@@ -6517,20 +6536,20 @@ A whole mod using it, with state: `app/components/demos/shortcuts.luau`.
 
 #### `status-dot`
 
-**Status Dot.** An agent's state as a coloured dot: working, blocked, done, idle (hollow ring) or unknown; spins or becomes a "Needs you" pill.
+**Status Dot.** An agent's state (working, blocked, done, idle, unknown) or chat presence (online, away, dnd, offline) as a coloured dot; spins or becomes a labelled pill.
 
-**When:** Show the state of an agent, job or session beside its name: in sidebar rows, tabs and lists. Use `chip = true` where the state must catch the eye (a blocked agent). For a count use `count-bubble`; for a PR's state use `pr-badge`; for CI results use `checks`.
+**When:** Show the state of an agent, job or session, or a chat member's presence, beside its name: in sidebar rows, tabs, direct-message lists and headers. Use `chip = true` where the state must catch the eye (a blocked agent or Do not disturb). For a count use `count-bubble`; for a PR's state use `pr-badge`; for CI results use `checks`.
 
 | Prop | Meaning |
 | --- | --- |
-| `chip` | show a pill with the dot and a label ("Needs you" when blocked) |
+| `chip` | show a pill with the dot and a label ("Needs you" when blocked, "Do not disturb" when dnd) |
 | `label` | the chip's text instead of the default for the status |
 | `size` | small \| normal \| large (dot diameter 6, 8, 10) |
 | `spin` | when working, show a spinning loader instead of the dot |
-| `status` | working \| blocked \| done \| idle \| unknown (default unknown) |
+| `status` | agent state (working \| blocked \| done \| idle \| unknown) or chat presence (online \| away \| dnd \| offline); default unknown |
 | `tooltip` | text under the pointer |
 
-**Styles:** `.status-dot` `.status-dot-blocked` `.status-dot-chip` `.status-dot-chip-blocked` `.status-dot-chip-done` `.status-dot-chip-idle` `.status-dot-chip-label` `.status-dot-chip-working` `.status-dot-done` `.status-dot-idle` `.status-dot-spin` `.status-dot-unknown` `.status-dot-working`
+**Styles:** `.status-dot` `.status-dot-away` `.status-dot-blocked` `.status-dot-chip` `.status-dot-chip-away` `.status-dot-chip-blocked` `.status-dot-chip-dnd` `.status-dot-chip-done` `.status-dot-chip-idle` `.status-dot-chip-label` `.status-dot-chip-offline` `.status-dot-chip-online` `.status-dot-chip-working` `.status-dot-dnd` `.status-dot-dnd-bar` `.status-dot-done` `.status-dot-idle` `.status-dot-offline` `.status-dot-online` `.status-dot-spin` `.status-dot-unknown` `.status-dot-working`
 
 ```lua
 local status_dot = use "status-dot"
@@ -6540,8 +6559,10 @@ ui.row { align = "center", gap = "normal",
 	status_dot { status = "blocked" },
 	status_dot { status = "done" },
 	status_dot { status = "idle" },
-	status_dot { status = "unknown" },
-	status_dot { status = "blocked", chip = true },
+	status_dot { status = "online" },
+	status_dot { status = "away" },
+	status_dot { status = "dnd", chip = true },
+	status_dot { status = "offline" },
 }
 ```
 

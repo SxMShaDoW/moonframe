@@ -675,6 +675,7 @@ export type IconName =
 	| "folder-closed"
 	| "folder-git-2"
 	| "folder-open"
+	| "forward"
 	| "frame"
 	| "funnel"
 	| "gallery-vertical-end"
@@ -693,6 +694,7 @@ export type IconName =
 	| "hard-drive"
 	| "hash"
 	| "heading"
+	| "headphone-off"
 	| "headphones"
 	| "heart"
 	| "heart-off"
@@ -730,6 +732,7 @@ export type IconName =
 	| "message-square"
 	| "messages-square"
 	| "mic"
+	| "mic-off"
 	| "minimize"
 	| "minimize-2"
 	| "minus"
@@ -750,6 +753,8 @@ export type IconName =
 	| "paperclip"
 	| "pause"
 	| "pencil"
+	| "phone"
+	| "phone-off"
 	| "pin"
 	| "pin-off"
 	| "pipette"
@@ -771,6 +776,7 @@ export type IconName =
 	| "rotate-cw"
 	| "rows-2"
 	| "scan"
+	| "screen-share"
 	| "search"
 	| "send"
 	| "server"
@@ -779,6 +785,7 @@ export type IconName =
 	| "share"
 	| "shield"
 	| "sliders-horizontal"
+	| "smile"
 	| "smile-plus"
 	| "sort-ascending"
 	| "sort-descending"
@@ -816,6 +823,10 @@ export type IconName =
 	| "user"
 	| "user-plus"
 	| "users"
+	| "video"
+	| "video-off"
+	| "volume-2"
+	| "volume-x"
 	| "wand-sparkles"
 	| "wifi"
 	| "wifi-off"
@@ -1406,6 +1417,13 @@ export type ListProps = {
 	scroll_to: (number | { row: number?, y: number?, seq: any? })?,
 	-- The mod `range` goes to, if not the drawing one.
 	to: string?,
+	-- While at the bottom, stay there as new rows arrive (chat timelines, logs).
+	follow: boolean?,
+	-- Sent with `at_end = true|false` as it first lays out and each time
+	-- it reaches or leaves the bottom (within the 24 px `follow` keeps).
+	at_end: Data,
+	-- Scrolls to the bottom each time this value changes (e.g. `{ seq = n }`).
+	scroll_end: Data,
 	gap: Space?,
 	padding: Space?,
 	grow: boolean?,
@@ -3542,6 +3560,7 @@ type UseDropzoneProps = {
 	read width: number?,
 	read height: number?,
 }
+type UseEmojiPickerCustomEmoji = any
 type UseEmojiPickerProps = {
 	read recent: { string }?,
 	read event: string?,
@@ -3553,7 +3572,16 @@ type UseEmojiPickerProps = {
 	read columns: number?,
 	read height: number?,
 	read to: string?,
+	read category: string?,
+	read set_category: any,
+	read custom: { UseEmojiPickerCustomEmoji }?,
+	read skin_tone: string?,
+	read set_skin_tone: any,
+	read hovered: string?,
+	read hover: any,
 }
+type UseEmojiPickerEmojiEntry = any
+type UseEmojiPickerCategoryDef = any
 type UseEmptyStateProps = {
 	read icon: string?,
 	read title: string,
