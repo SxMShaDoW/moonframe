@@ -3014,6 +3014,10 @@ type UseComposerProps = {
 	read actions: { any }?,
 	read to: string?,
 	read focus: boolean?,
+	read multiline: boolean?,
+	read disabled: boolean?,
+	read reason: string?,
+	read reason_icon: string?,
 }
 type UseConfirmProps = {
 	read open: boolean?,
@@ -3028,6 +3032,18 @@ type UseConfirmProps = {
 	read cancel_label: string?,
 	read danger: boolean?,
 	read icon: string?,
+	read to: string?,
+}
+type UseContactHeaderProps = {
+	read name: string,
+	read detail: string?,
+	read online: boolean?,
+	read verified: boolean?,
+	read avatar: string?,
+	read color: string?,
+	read changed: boolean?,
+	read safety: any,
+	read actions: { any }?,
 	read to: string?,
 }
 type UseContextMenuProps = {
@@ -3066,6 +3082,14 @@ type UseContributionGraphProps = {
 	read note_msg: any?,
 	read selected: string?,
 	read event: string?,
+	read to: string?,
+}
+type UseConversationListConversation = any
+type UseConversationListProps = {
+	read conversations: { UseConversationListConversation },
+	read selected: string?,
+	read event: string?,
+	read empty: string?,
 	read to: string?,
 }
 type UseCopyFieldProps = {
@@ -3583,6 +3607,19 @@ type UseInsightNoteProps = {
 	read msg: any,
 	read to: string?,
 }
+type UseInviteCardProps = {
+	read link: string,
+	read qr: string?,
+	read seconds: number?,
+	read total: number?,
+	read title: string?,
+	read detail: string?,
+	read copied: boolean?,
+	read copy: any,
+	read renew: any,
+	read size: number?,
+	read to: string?,
+}
 type UseKanbanColumnProps = {
 	read title: string,
 	read color: string?,
@@ -3795,6 +3832,16 @@ type UseMessageHeaderProps = {
 	read sender: any,
 	read to: string?,
 	read [number]: any,
+}
+type UseMessageThreadReply = any
+type UseMessageThreadMessage = any
+type UseMessageThreadProps = {
+	read messages: { UseMessageThreadMessage },
+	read contact: string?,
+	read retry: any,
+	read reply: any,
+	read pending: string?,
+	read to: string?,
 }
 type UseMeterProps = {
 	read value: number,
@@ -4134,6 +4181,14 @@ type UseProseEditorProps = {
 	read measure: number?,
 	read focus: boolean?,
 }
+type UseQrCodeProps = {
+	read text: string,
+	read level: string?,
+	read size: number?,
+	read mask: number?,
+	read tooltip: string?,
+}
+type UseQrCodeGrid = any
 type UseRadioGroupOption = any
 type UseRadioGroupProps = {
 	read options: { UseRadioGroupOption },
@@ -4248,6 +4303,18 @@ type UseRouteMapProps = {
 	read routed: any,
 	read height: number?,
 	read grow: boolean?,
+	read to: string?,
+}
+type UseSafetyNumberProps = {
+	read name: string,
+	read number: string,
+	read qr: string?,
+	read verified: boolean?,
+	read changed: boolean?,
+	read verify: any,
+	read unverify: any,
+	read scan: any,
+	read size: number?,
 	read to: string?,
 }
 type UseSearchFieldProps = {
@@ -4964,8 +5031,10 @@ type UseProps = {
 	["commit-graph"]: UseCommitGraphProps,
 	["composer"]: UseComposerProps,
 	["confirm"]: UseConfirmProps,
+	["contact-header"]: UseContactHeaderProps,
 	["context-menu"]: UseContextMenuProps,
 	["contribution-graph"]: UseContributionGraphProps,
+	["conversation-list"]: UseConversationListProps,
 	["copy-field"]: UseCopyFieldProps,
 	["count-bubble"]: UseCountBubbleProps,
 	["country-code"]: UseCountryCodeProps,
@@ -5008,6 +5077,7 @@ type UseProps = {
 	["icon-button"]: UseIconButtonProps,
 	["image-viewer"]: UseImageViewerProps,
 	["insight-note"]: UseInsightNoteProps,
+	["invite-card"]: UseInviteCardProps,
 	["kanban-column"]: UseKanbanColumnProps,
 	["kbd"]: UseKbdProps,
 	["key-hints"]: UseKeyHintsProps,
@@ -5025,6 +5095,7 @@ type UseProps = {
 	["mention-field"]: UseMentionFieldProps,
 	["menu"]: UseMenuProps,
 	["message-header"]: UseMessageHeaderProps,
+	["message-thread"]: UseMessageThreadProps,
 	["meter"]: UseMeterProps,
 	["metric"]: UseMetricProps,
 	["mini-bars"]: UseMiniBarsProps,
@@ -5053,6 +5124,7 @@ type UseProps = {
 	["progress"]: UseProgressProps,
 	["project-card"]: UseProjectCardProps,
 	["prose-editor"]: UseProseEditorProps,
+	["qr-code"]: UseQrCodeProps,
 	["radio-group"]: UseRadioGroupProps,
 	["rail"]: UseRailProps,
 	["ratio-row"]: UseRatioRowProps,
@@ -5063,6 +5135,7 @@ type UseProps = {
 	["release-notes"]: UseReleaseNotesProps,
 	["rich-text"]: UseRichTextProps,
 	["route-map"]: UseRouteMapProps,
+	["safety-number"]: UseSafetyNumberProps,
 	["search-field"]: UseSearchFieldProps,
 	["section"]: UseSectionProps,
 	["segmented"]: UseSegmentedProps,

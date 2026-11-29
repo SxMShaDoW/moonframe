@@ -388,6 +388,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`progress`](#progress) | Data | Progress of a task: a download, an index, a build step. Use `busy = true` when the size is unknown. For a reading such as memory use `meter`; for a quota with a reset use `usage-bar`; for a spinner alone use `ui.icon { name = "loader-circle", spin = true }`. |
 | [`progress-stack`](#progress-stack) | Data | How far a goal is (a raise, a budget, a quota) split by stage: closed, out, soft, still needed, with where the pace leads. For one fraction use `meter`; for a quota with a reset use `usage-bar`; for task progress use `progress`. |
 | [`project-card`](#project-card) | Data | The projects page of a task manager, two to four cards to a row, each opening its project. For one project's row in a list use `list` or `table`; for a card on a board use `board-card`; for reading material use `guide-card`. |
+| [`qr-code`](#qr-code) | Data | Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan. |
 | [`record-card`](#record-card) | Data | A record an agent or a person points at inside a message or a note, which a click opens. For a full row in a list use `list` or `pr-row`; for a dated item use `date-tile` beside text. |
 | [`relative-time`](#relative-time) | Data | An age or last-updated time in rows, cards and headers. Pass elapsed `seconds`: the mod computes them from a provider's timestamp and the current time. Use `compact` in tight columns (PR lists, tables). For a dated list of events use `timeline`. |
 | [`rich-text`](#rich-text) | Data | A sentence that mixes emphasis and labels in one line: an audit log's activity, a notification, a table cell ("Order #1213 marked as [Fulfilled]"). For a paragraph use `ui.text`; for a lone label use `pill` or `ui.badge`; for several labels use `tags`. |
@@ -477,6 +478,11 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`t3-thread`](#t3-thread) | Lists | Use for one thread from app.t3 in a project sidebar or session overview. Set expanded to show its worktree, provider and update time. |
 | [`task-row`](#task-row) | Lists | Rows of tasks, to-dos, habits or events in a planner, an inbox or a day view; stack them in a column under `section` headings. For a plain selectable row use `list`; for pull requests use `pr-row`. |
 | [`tree`](#tree) | Lists | Nested rows: a file tree in a review, worktrees under a repository, agents and their sub-agents. For flat rows use `list`; for a heading over a group of rows use `group-header`; for one foldable block use `collapsible`. |
+| [`contact-header`](#contact-header) | Messaging | Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`. |
+| [`conversation-list`](#conversation-list) | Messaging | The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`. |
+| [`invite-card`](#invite-card) | Messaging | Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`. |
+| [`message-thread`](#message-thread) | Messaging | The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`. |
+| [`safety-number`](#safety-number) | Messaging | A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`. |
 | [`activity-bar`](#activity-bar) | Navigation | Switching between the app's main views from a thin strip at the window's edge (terminals, pull requests, issues, agents, settings). For a collapsed list of workspaces use `rail`; for text tabs use `tabs`; for a full list of rows use `sidebar`. |
 | [`breadcrumbs`](#breadcrumbs) | Navigation | Where a detail view sits in a hierarchy (repository › Pull requests › !2), with a way back up and to step through siblings. For a window's top row use `title-bar`; for switching views use `tabs`; for a pane's own header use `pane-frame`. |
 | [`day-strip`](#day-strip) | Navigation | Picking a day in a planner, an agenda or a log, over the list for that day. For a whole month use a calendar grid; for steps of a flow use `pager`; for a few named views use `segmented`. |
@@ -2451,6 +2457,30 @@ ui.row { gap = "large",
 
 A whole mod using it, with state: `app/components/demos/project-card.luau`.
 
+#### `qr-code`
+
+**QR Code.** A QR code for a text or link, encoded in Luau: dark modules on white with a quiet zone, readable by a phone's camera in any theme.
+
+**When:** Pairing a phone, an invite link, a safety number or a payment address someone scans. Put the same text in a `copy-field` beside it for whoever cannot scan.
+
+| Prop | Meaning |
+| --- | --- |
+| `level` | error correction: L, M (default), Q or H |
+| `mask` | 0 to 7: this mask instead of the one with the lowest penalty |
+| `size` | side in pixels, quiet zone included (default 160); modules round to whole pixels |
+| `text` | what the code holds (bytes: up to 520 at level L, 412 at M, 292 at Q, 220 at H) |
+| `tooltip` | text under the pointer |
+
+**Styles:** `.qr-code` `.qr-code-dark` `.qr-code-too-long`
+
+```lua
+local qr_code = use "qr-code"
+
+qr_code { text = "https://moonframe.dev/invite/7Q2K", size = 180 }
+```
+
+A whole mod using it, with state: `app/components/demos/qr-code.luau`.
+
 #### `record-card`
 
 **Record Card.** A compact card for a linked record: a bold title, then an icon and a muted line saying what it is.
@@ -3562,7 +3592,7 @@ A whole mod using it, with state: `app/components/demos/choice-cards.luau`.
 
 #### `composer`
 
-**Composer.** A message box for an agent: a chip naming it, an attach button, the field and a round send button.
+**Composer.** A message box for an agent or a person: a chip naming it, an attach button, the field (one line or growing) and a round send button; off, with the reason, when nothing can be sent.
 
 **When:** The bottom of a chat with an agent or a person. For a search box use `search-field`; for a longer form field use `ui.input` with `multiline`.
 
@@ -3572,22 +3602,28 @@ A whole mod using it, with state: `app/components/demos/choice-cards.luau`.
 | `agent` | who it goes to, in a chip above the field |
 | `attach` | message the attach button sends; no button without it |
 | `change` | sent on each edit, with `value` set to the text |
+| `disabled` | nothing can be typed or sent: say why in `reason` |
 | `focus` | take focus when it appears |
 | `icon` | the chip's icon (default sparkles) |
 | `id` | keeps the text across renders (default "composer") |
+| `multiline` | a field that grows to six lines; Enter adds a line and ⌘↩ (Ctrl+Enter) sends |
 | `placeholder` | grey text while empty |
+| `reason` | a line above the field saying why sending is off or what happens to a message ("Ana is offline: messages wait until you are both online") |
+| `reason_icon` | the reason's icon (default wifi-off) |
 | `send` | message the round button sends; a click cannot read the field, so the mod keeps the text from `change` |
 | `submit` | sent on Enter and by the send button, with `value` |
 | `to` | mod to send them to, if not the drawing one |
 | `value` | the text; "" after sending clears it |
 
-**Styles:** `.composer` `.composer-attach` `.composer-chip` `.composer-chip-icon` `.composer-field` `.composer-send`
+**Styles:** `.composer` `.composer-attach` `.composer-chip` `.composer-chip-icon` `.composer-field` `.composer-reason` `.composer-send` `.composer-send-disabled`
 
 ```lua
 local composer = use "composer"
 
 composer { agent = "Sales agent", attach = "attach", placeholder = "Ask the sales agent anything…", send = "send", submit = "send" }
 ```
+
+A whole mod using it, with state: `app/components/demos/composer.luau`.
 
 #### `curve-editor`
 
@@ -5182,6 +5218,174 @@ tree { selected = state.selected, guides = true, nodes = {
 ```
 
 A whole mod using it, with state: `app/components/demos/tree.luau`.
+
+### Messaging
+
+#### `contact-header`
+
+**Contact Header.** A conversation's header: the contact's avatar with an online dot, name, a verified or unverified badge, presence, actions, and a banner when their safety number changed.
+
+**When:** Over a `message-thread` in a messaging app. The badge or the banner's button opens a `safety-number` view. For an email's sender use `message-header`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | elements on the right (buttons) |
+| `avatar` | an image file instead of the initials |
+| `changed` | their safety number changed: a warning banner under the header |
+| `color` | the avatar's colour instead of the one picked from the name |
+| `detail` | the line under the name (default "Online" or "Offline") |
+| `name` | the contact's name; the avatar's initials and colour come from it |
+| `online` | a green dot on the avatar |
+| `safety` | message the badge and the banner's button send, to show the safety number |
+| `to` | mod to send `safety` to, if not the drawing one |
+| `verified` | true: a Verified badge; false: Not verified; nil: no badge |
+
+**Styles:** `.contact-header` `.contact-header-bar` `.contact-header-detail` `.contact-header-name` `.contact-header-online` `.contact-header-presence` `.contact-header-presence-online`
+
+```lua
+local contact_header = use "contact-header"
+
+contact_header {
+	name = "Ana Souza", online = state.online, verified = state.verified,
+	detail = if state.online then "Online" else "Last seen 2h ago",
+	changed = state.key_changed, safety = "safety",
+	actions = { ui.button { icon = "user-plus", variant = "ghost", small = true, msg = "invite" } },
+}
+-- update: msg == "safety" opens the safety number view.
+```
+
+A whole mod using it, with state: `app/components/demos/contact-header.luau`.
+
+#### `conversation-list`
+
+**Conversation List.** Conversations with people, one row each: avatar with an online or offline dot, name, time of the last message, a preview line and the unread count; the open one is highlighted.
+
+**When:** The left column of a messaging app, beside a `contact-header`, a `message-thread` and a `composer`. For an inbox of mail use `mail-row`; for chats with agents use `t3-sessions`.
+
+| Prop | Meaning |
+| --- | --- |
+| `conversations` | the rows: { id, name, preview?, time? (already formatted, "9:41", "Tue"), unread? (a count), online?, avatar? (an image file), color?, mine? (the last message is yours: "You: " before it), draft? (the preview is an unsent draft), verified? (a shield after the name) } |
+| `empty` | text shown when there are no conversations (default "No conversations yet") |
+| `event` | key of the message a click sends, default "select": { select = id } |
+| `selected` | the id of the open conversation |
+| `to` | mod to send clicks to, if not the drawing one |
+
+**Styles:** `.conversation-list` `.conversation-list-body` `.conversation-list-draft` `.conversation-list-empty` `.conversation-list-line` `.conversation-list-name` `.conversation-list-name-unread` `.conversation-list-online` `.conversation-list-presence` `.conversation-list-preview` `.conversation-list-row` `.conversation-list-row:hover` `.conversation-list-row:selected` `.conversation-list-time` `.conversation-list-time-unread` `.conversation-list-verified`
+
+```lua
+local conversation_list = use "conversation-list"
+
+ui.column { scroll = true, grow = true,
+	conversation_list {
+		conversations = state.conversations, -- { id, name, preview, time, unread, online }
+		selected = state.open,
+	},
+}
+-- update: msg.select is the id of the conversation to open.
+```
+
+A whole mod using it, with state: `app/components/demos/conversation-list.luau`.
+
+#### `invite-card`
+
+**Invite Card.** An invitation to add a contact: a QR code and the link to copy, with a countdown to its expiry; once expired, the code gives way to a button for a new one.
+
+**When:** Adding someone in a messaging or pairing flow, in a sheet or a page. For comparing keys once added use `safety-number`; for a QR code alone use `qr-code`; for a link alone use `copy-field`.
+
+| Prop | Meaning |
+| --- | --- |
+| `copied` | show Copied on the copy button (the app sets it after `copy`) |
+| `copy` | message the copy button sends |
+| `detail` | a line under the heading (default how to use it) |
+| `link` | the invite link, shown and copied |
+| `qr` | what the QR code holds (default the link) |
+| `renew` | message of the New link button, shown once expired |
+| `seconds` | seconds left before it expires; 0 or less: expired; nil: it does not expire |
+| `size` | the QR code's side in pixels (default 180) |
+| `title` | the heading (default "Invite a contact") |
+| `to` | mod to send them to, if not the drawing one |
+| `total` | seconds it lasts in all, for the bar (no bar without it) |
+
+**Styles:** `.invite-card` `.invite-card-detail` `.invite-card-expired` `.invite-card-expired-text` `.invite-card-time` `.invite-card-time-low` `.invite-card-title`
+
+```lua
+local invite_card = use "invite-card"
+
+invite_card {
+	link = state.invite.link, seconds = state.seconds_left, total = 600,
+	copy = "copy", copied = state.copied, renew = "renew",
+}
+-- update: the copy button copies the link itself and sends "copy" (set `copied`);
+-- "renew" makes a new invite.
+```
+
+A whole mod using it, with state: `app/components/demos/invite-card.luau`.
+
+#### `message-thread`
+
+**Message Thread.** Messages between two people: day separators, bubbles grouped by sender, times, a reply quote, and the state of each of yours: pending, sent, delivered, or failed with a retry.
+
+**When:** The middle of a conversation with a person, in a scrolling column with `follow = true`, under a `contact-header` and over a `composer`. For a chat with an agent use `chat-message`; for an email use `message-header` and `markdown`.
+
+| Prop | Meaning |
+| --- | --- |
+| `contact` | the other person's name, for the pending tooltip |
+| `messages` | oldest first: { id, text, mine? (true for yours), time? (already formatted, "9:41"), day? ("Today": a separator where it changes), state? (yours: pending \| sent \| delivered \| failed), reply? { author?, text } (the message it answers) } |
+| `pending` | the pending tooltip instead of "Waiting until you and NAME are both online" |
+| `reply` | key of the message a right-click on a bubble sends: { [reply] = id }, to answer it |
+| `retry` | key of the message the Retry button of a failed one sends: { [retry] = id }; no button without it |
+| `to` | mod to send them to, if not the drawing one |
+
+**Styles:** `.message-thread` `.message-thread-bubble` `.message-thread-day` `.message-thread-day-label` `.message-thread-day-line` `.message-thread-empty` `.message-thread-failed` `.message-thread-message` `.message-thread-meta` `.message-thread-mine` `.message-thread-mine-first` `.message-thread-mine-last` `.message-thread-mine-middle` `.message-thread-pending` `.message-thread-quote` `.message-thread-quote-author` `.message-thread-quote-mine` `.message-thread-quote-text` `.message-thread-retry` `.message-thread-state` `.message-thread-theirs` `.message-thread-theirs-first` `.message-thread-theirs-last` `.message-thread-theirs-middle`
+
+```lua
+local message_thread = use "message-thread"
+
+ui.column { scroll = true, follow = true, grow = true,
+	message_thread {
+		messages = state.messages, -- { id, text, mine, time, day, state, reply }
+		contact = "Ana", retry = "retry", reply = "reply",
+	},
+}
+-- update: msg.retry is the id of a failed message to send again;
+-- msg.reply the id of the one to answer.
+```
+
+A whole mod using it, with state: `app/components/demos/message-thread.luau`.
+
+#### `safety-number`
+
+**Safety Number.** A safety number to compare: 12 groups of 5 digits, a QR code of it, a verified or unverified badge, a banner when it changed, and buttons to mark it verified or scan the other's.
+
+**When:** A sheet or page opened from a `contact-header`'s badge in an end-to-end encrypted messaging app. For a link someone scans to add you use `invite-card`; for any text as a QR code use `qr-code`.
+
+| Prop | Meaning |
+| --- | --- |
+| `changed` | it changed since it was last seen or verified: a warning banner |
+| `name` | the contact's name |
+| `number` | the 60 digits; spaces and other characters are left out |
+| `qr` | what the QR code holds (default the digits) |
+| `scan` | message of a Scan their code button; no button without it |
+| `size` | the QR code's side in pixels (default 168) |
+| `to` | mod to send them to, if not the drawing one |
+| `unverify` | message of the Clear verification button shown once verified |
+| `verified` | true when the user marked it verified |
+| `verify` | message of the Mark as verified button; no button without it |
+
+**Styles:** `.safety-number` `.safety-number-body` `.safety-number-grid` `.safety-number-group` `.safety-number-hint` `.safety-number-line` `.safety-number-title`
+
+```lua
+local safety_number = use "safety-number"
+
+safety_number {
+	name = "Ana", number = state.safety_number, verified = state.verified,
+	changed = state.key_changed, verify = "verify", unverify = "unverify", scan = "scan",
+}
+-- update: "verify" and "unverify" set the contact's verification;
+-- "scan" opens the camera to read the other's code.
+```
+
+A whole mod using it, with state: `app/components/demos/safety-number.luau`.
 
 ### Navigation
 
