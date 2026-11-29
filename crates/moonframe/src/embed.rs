@@ -67,6 +67,30 @@ pub(crate) fn host_app(source: &AppSource) -> PathBuf {
 #[derive(RustEmbed)]
 #[folder = "../../app"]
 #[cfg_attr(feature = "sealed", exclude = "**/*")]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/activity-feed.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/demos/activity-feed.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/channel-details.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/demos/channel-details.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/search-results.luau"
+)]
+#[cfg_attr(
+    not(feature = "chat-ui-activity"),
+    exclude = "components/demos/search-results.luau"
+)]
 #[exclude = "providers/*/target/*"]
 #[exclude = "providers/*/Cargo.lock"]
 #[exclude = ".DS_Store"]
@@ -251,5 +275,29 @@ mod tests {
         assert!(safe("mods/a/main.luau").is_ok());
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
+    }
+
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_activity_components_follow_feature_flag() {
+        const CHAT_ACTIVITY_FILES: &[&str] = &[
+            "components/activity-feed.luau",
+            "components/demos/activity-feed.luau",
+            "components/search-results.luau",
+            "components/demos/search-results.luau",
+            "components/channel-details.luau",
+            "components/demos/channel-details.luau",
+        ];
+        let expected = cfg!(feature = "chat-ui-activity");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui must enable chat-ui-activity");
+        }
+        for path in CHAT_ACTIVITY_FILES {
+            assert_eq!(
+                Toolbox::get(path).is_some(),
+                expected,
+                "{path} embedded state mismatch (chat-ui-activity={expected})"
+            );
+        }
     }
 }

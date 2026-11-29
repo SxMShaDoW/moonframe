@@ -327,6 +327,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`feedback`](#feedback) | Agents | Let the user ask for a change to the app itself, from inside it, and follow what the agent does (`app.acp`). For one run on its own use `agent-run`; for a plain form use `dialog`; for chatting with an agent use `composer`. |
 | [`accordion`](#accordion) | Containers | A stack of foldable sections of the same kind: a merge request's checks, files and activity, or groups of settings. The mod decides whether opening one closes the others. For one foldable block use `collapsible`; for sidebar groups use `sidebar-section`; for switching between views use `tabs`. |
 | [`card`](#card) | Containers | A titled box around related content inside a panel or page; for a whole sidebar section use `ui.panel`, for a plain heading use `section`. |
+| [`channel-details`](#channel-details) | Containers | Inspecting a chat channel or direct message beside a conversation: topic, description, notification level, pinned messages, shared files, and member directory. For a generic sliding side drawer use `sheet`; for message search use `search-results`; for an activity inbox use `activity-feed`. |
 | [`collapsible`](#collapsible) | Containers | One foldable block of content, such as "No agent yet" or advanced options. For several of them stacked use `accordion`; for a titled sidebar group with a count and actions use `sidebar-section`; for a plain heading use `section`. |
 | [`dashboard-card`](#dashboard-card) | Containers | Each block of a dashboard or overview (a chart, a list of things waiting, a table). For a titled box inside a page use `card`; for a sidebar panel use `ui.panel`; for a tiled pane with controls use `pane-frame`. |
 | [`section`](#section) | Containers | A small muted heading over a group of content inside a panel or settings page. |
@@ -465,6 +466,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`settings-page`](#settings-page) | Layout | A whole preferences window or settings tab. It is made of `settings-nav` (the page list) and `settings-row` (each setting); use those directly for a different arrangement, `section` for a plain heading, `card` to box a group. |
 | [`side-panels`](#side-panels) | Layout | A three-column app (notes, mail, writing) whose sidebar and list the user hides to focus on the main area. The mod keeps `left` and `middle` and flips them from buttons in the panes' headers. For resizable panes, an inspector or a bottom panel use `split-view`; for a switcher over the list use `pill-tabs`. |
 | [`split-view`](#split-view) | Layout | The body of a shell or a large mod: a sidebar, the main content and optional inspector and bottom panes the user can resize and toggle. It is plain `ui.hsplit`/`ui.vsplit` with `ui.pane` children; write those directly for any other arrangement. For framing each pane use `pane-frame`; for a scrolling page inside the main area use `page`. |
+| [`activity-feed`](#activity-feed) | Lists | An inbox of conversation activity (mentions, thread replies, reactions, invites, pins) in a chat or workspace app. For system error/success/info alerts use `notification-drawer`; for email rows use `mail-row`; for chronological audit events use `timeline`. |
 | [`board-card`](#board-card) | Lists | Items in a `kanban-column`: deals, tickets, tasks, candidates. For a row in a list use `task-row` or `list`; for a pull request use `pr-row`. |
 | [`document-row`](#document-row) | Lists | The list of documents in a writing or notes app (drafts, articles, notes), stacked in a scrolling column beside the editor. For mail use `mail-row`; for tasks use `task-row`; for files in folders use `tree` or `file-tree`; for a plain row use `list`. |
 | [`group-header`](#group-header) | Lists | A heading inside a list that groups its rows by state or owner ("Needs you 3", "Waiting 3", a machine with its online dot). For a sidebar's own sections use `sidebar-section`; for a heading over arbitrary content use `section`; for nested rows use `tree`. |
@@ -473,6 +475,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`list`](#list) | Lists | A plain selectable list of rows with label, detail and badge. For rich rows (status, icons, two lines) use `agent-row`, `workspace-row` or `tree`. |
 | [`mail-row`](#mail-row) | Lists | Each row of an inbox or a mailbox's message list; stack them in a `ui.list` (rows of one height) or a scrolling column, under `segmented` category tabs. For tasks use `task-row`; for pull requests use `pr-row`; for a plain selectable row use `list`; for the open message's header use `message-header`. |
 | [`ratio-row`](#ratio-row) | Lists | Lists of parts of a whole: where signups came from, top countries, devices, tiers. Stack them in a column; give `share` for the bar under each. For a bar of all the parts at once use `share-bar`; for a data grid use `table`. |
+| [`search-results`](#search-results) | Lists | Searching messages across channels and DMs in a right-hand pane or full view. For a simple query box over a list use `search-field`; for in-document find use `find-bar`; for running commands use `command-palette`. |
 | [`t3-sessions`](#t3-sessions) | Lists | Use for an overview of app.t3.threads, or a subset filtered by project, issue or worktree. Handle fold and thread messages in the drawing mod. |
 | [`t3-thread`](#t3-thread) | Lists | Use for one thread from app.t3 in a project sidebar or session overview. Set expanded to show its worktree, provider and update time. |
 | [`task-row`](#task-row) | Lists | Rows of tasks, to-dos, habits or events in a planner, an inbox or a day view; stack them in a column under `section` headings. For a plain selectable row use `list`; for pull requests use `pr-row`. |
@@ -638,6 +641,87 @@ card { title = "Worktrees", subtitle = "3 checked out",
 ```
 
 A whole mod using it, with state: `app/components/demos/card.luau`.
+
+#### `channel-details`
+
+**Channel Details.** A right-hand channel/DM inspector pane with close × and About, Pinned, Files, and Members tabs (or custom tabs).
+
+**When:** Inspecting a chat channel or direct message beside a conversation: topic, description, notification level, pinned messages, shared files, and member directory. For a generic sliding side drawer use `sheet`; for message search use `search-results`; for an activity inbox use `activity-feed`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_people` | message sent by the "Add people" button |
+| `archive` | message sent by the Archive button |
+| `close` | message sent by the header close ×; hidden when unset |
+| `content` | optional element replacing the active tab body (for custom tab slots) |
+| `created` | creation date text (e.g. "Mar 12, 2025") |
+| `creator` | creator's display name |
+| `description` | channel description text |
+| `description_cancel` | Cancel button / Esc message for the description editor |
+| `description_change` | input change message for the description editor |
+| `description_draft` | draft value while editing the description |
+| `description_save` | Save button / ⌘↩ message for the description editor |
+| `edit_description` | message sent by the Description card's Edit button |
+| `edit_topic` | message sent by the Topic card's Edit button |
+| `editing_description` | show inline description editor inside the Description card |
+| `editing_topic` | show inline topic editor inside the Topic card |
+| `file_query` | current search query for the Files tab |
+| `file_search` | change message for the Files tab search-field |
+| `file_type` | active file type filter: "all" (default), "image", "document", or "other" |
+| `file_type_event` | key sent when file type filter changes, default "file_type": { file_type = id } |
+| `files` | list of { id, name, src?, detail?, kind? (image \| document \| other), author?, time?, msg? } |
+| `grow` | fill available space |
+| `height` | fixed height in pixels |
+| `jump_pinned` | key sent by a pinned card's Jump button, default "jump_pinned": { jump_pinned = id } |
+| `kind` | "public" (default), "private", or "dm" |
+| `leave` | message sent by the Leave channel button |
+| `leave_label` | custom label for the leave button (default "Leave channel") |
+| `member_query` | current search query for the Members tab |
+| `member_search` | change message for the Members tab search-field |
+| `members` | list of { id, name, handle?, avatar?, color?, status?, role?, role_tone?, msg? } |
+| `name` | channel or DM name (e.g. "engineering" or "Priya Shah") |
+| `notifications` | "all" (default), "mentions", or "muted" |
+| `notifications_dismiss` | dismiss message for the notification level dropdown |
+| `notifications_event` | key sent when notification level changes, default "notifications": { notifications = id } |
+| `notifications_open` | open state for the notification level dropdown |
+| `notifications_toggle` | toggle message for the notification level dropdown (omit to cycle levels on click) |
+| `open_file` | key sent when clicking a file card, default "open_file": { open_file = id } |
+| `pinned` | list of { id, author, avatar?, color?, time?, body, msg? } |
+| `select_member` | key sent when clicking a member row, default "member": { member = id } |
+| `star` | message sent by the Star action button |
+| `starred` | whether the channel is starred |
+| `subtitle` | optional muted line under the name |
+| `tab` | selected tab id (default "about" or the first custom tab) |
+| `tab_event` | key of the message a tab click sends, default "tab": { tab = id } |
+| `tabs` | optional custom tab list: { id, label, icon?, badge?, content? }; defaults to About, Pinned, Files, Members |
+| `to` | mod to send messages to, if not the drawing one |
+| `topic` | channel topic text |
+| `topic_cancel` | Cancel button / Esc message for the topic editor |
+| `topic_change` | input change message for the topic editor |
+| `topic_draft` | draft value while editing the topic |
+| `topic_save` | Save button / Enter message for the topic editor |
+| `unpin` | key sent by a pinned card's unpin ×, default "unpin": { unpin = id }; false hides it |
+| `width` | fixed width in pixels |
+
+**Styles:** `.channel-details` `.channel-details-action` `.channel-details-action:hover` `.channel-details-actions` `.channel-details-card` `.channel-details-controls` `.channel-details-creator` `.channel-details-danger-row` `.channel-details-edit` `.channel-details-edit:hover` `.channel-details-header` `.channel-details-icon` `.channel-details-jump` `.channel-details-jump:hover` `.channel-details-label` `.channel-details-member` `.channel-details-member:hover` `.channel-details-member-name` `.channel-details-muted` `.channel-details-name` `.channel-details-section` `.channel-details-starred` `.channel-details-subtitle` `.channel-details-tabs` `.channel-details-unpin` `.channel-details-unpin:hover` `.channel-details-value`
+
+```lua
+local channel_details = use "channel-details"
+
+channel_details {
+	name = "engineering", kind = "public", tab = state.tab,
+	topic = state.topic, description = state.description,
+	creator = "Maya Patel", created = "Mar 12, 2025",
+	starred = state.starred, star = "star",
+	notifications = state.notifications,
+	pinned = state.pinned, files = state.files, members = state.members,
+	close = "close-details", grow = true,
+}
+-- update: msg.tab switches tab; msg.notifications changes alert level;
+-- msg.unpin removes a pinned item; msg.jump_pinned jumps to it.
+```
+
+A whole mod using it, with state: `app/components/demos/channel-details.luau`.
 
 #### `collapsible`
 
@@ -4822,6 +4906,53 @@ A whole mod using it, with state: `app/components/demos/split-view.luau`.
 
 ### Lists
 
+#### `activity-feed`
+
+**Activity Feed.** A Slack/Teams-style Activity & Mentions inbox panel with filter tabs, unread counts, Mark all read, event kind badges, channel breadcrumbs, and an empty state.
+
+**When:** An inbox of conversation activity (mentions, thread replies, reactions, invites, pins) in a chat or workspace app. For system error/success/info alerts use `notification-drawer`; for email rows use `mail-row`; for chronological audit events use `timeline`.
+
+| Prop | Meaning |
+| --- | --- |
+| `close` | message sent by the header close ×; hidden when unset |
+| `dismiss` | key of the message an item's dismiss × sends, default "dismiss": { dismiss = id }; false hides it |
+| `empty_action` | optional empty-state button label |
+| `empty_message` | empty-state subtitle |
+| `empty_msg` | message sent by the empty-state button |
+| `empty_title` | empty-state heading (default "You're all caught up") |
+| `event` | key of the message a filter tab sends, default "filter": { filter = id } |
+| `filter` | id of the active filter tab (default the first tab) |
+| `filters` | custom tabs: { id, label, kinds?, unread_only?, count? }; default All / Mentions / Threads / Reactions / Unread |
+| `grow` | fill available space |
+| `height` | fixed height in pixels |
+| `items` | list of { id, kind? (mention \| thread \| reaction \| invite \| pin \| dm), emoji?, icon?, actor, avatar?, color?, channel?, context?, action?, snippet?, quote?, time?, unread?, msg? } |
+| `jump` | key of the message an item click sends when `item.msg` is unset, default "jump": { jump = id } |
+| `mark_read` | message sent by the "Mark all read" button; hidden when unset |
+| `mark_read_label` | label of the mark-all-read button (default "Mark all read") |
+| `read` | key of the message an item's mark-read toggle sends, default "read": { read = id }; false hides it |
+| `selected` | id of the currently selected/open activity item |
+| `title` | panel heading (default "Activity") |
+| `to` | mod to send messages to, if not the drawing one |
+| `width` | fixed width in pixels |
+
+**Styles:** `.activity-feed` `.activity-feed-action` `.activity-feed-actor` `.activity-feed-actor-unread` `.activity-feed-badge` `.activity-feed-badge-accent` `.activity-feed-badge-emoji` `.activity-feed-badge-success` `.activity-feed-badge-warning` `.activity-feed-body` `.activity-feed-crumb` `.activity-feed-dot` `.activity-feed-header` `.activity-feed-header-icon` `.activity-feed-list` `.activity-feed-mark-all` `.activity-feed-mark-all:hover` `.activity-feed-mark-all-disabled` `.activity-feed-quote` `.activity-feed-quote-text` `.activity-feed-row` `.activity-feed-row:hover` `.activity-feed-row:selected` `.activity-feed-row-action` `.activity-feed-row-action:hover` `.activity-feed-row-unread` `.activity-feed-row-unread:hover` `.activity-feed-snippet` `.activity-feed-snippet-read` `.activity-feed-tab` `.activity-feed-tab:hover` `.activity-feed-tab:selected` `.activity-feed-tab-count` `.activity-feed-tab-count:selected` `.activity-feed-tabs` `.activity-feed-time` `.activity-feed-title` `.activity-feed-unread-pill`
+
+```lua
+local activity_feed = use "activity-feed"
+
+activity_feed {
+	filter = state.filter,
+	items = state.items,
+	selected = state.selected,
+	mark_read = "mark-all-read",
+	grow = true,
+}
+-- update: msg.filter changes tab, msg.jump opens the message,
+-- msg.read toggles read, msg.dismiss removes an item, "mark-all-read" clears unread.
+```
+
+A whole mod using it, with state: `app/components/demos/activity-feed.luau`.
+
 #### `board-card`
 
 **Board Card.** A kanban card: title with a badge, a muted line, then an amount, a date and the owner's initials; a tone outlines it.
@@ -5076,6 +5207,78 @@ local ratio_row = use "ratio-row"
 
 ratio_row { color = "#7c5cff", count = "604", icon = "globe", label = "Website signup form", percent = "44%", share = 44 }
 ```
+
+#### `search-results`
+
+**Search Results.** A message search panel with search-field, removable filter token chips, quick filters, result count, Relevant/Newest/Oldest sort, highlighted snippets, metadata, Jump buttons, and Load more / pagination.
+
+**When:** Searching messages across channels and DMs in a right-hand pane or full view. For a simple query box over a list use `search-field`; for in-document find use `find-bar`; for running commands use `command-palette`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_filter` | key sent by quick filters or filter dropdown, default "add_filter": { add_filter = id } |
+| `change` | message sent by `search-field` on edit (default "query") |
+| `clear` | message sent by `search-field` on Esc |
+| `close` | message sent by the header close ×; hidden when unset |
+| `empty_action` | optional empty-state button label |
+| `empty_message` | empty-state subtitle |
+| `empty_msg` | message sent by the empty-state button |
+| `empty_title` | empty-state heading |
+| `filter_menu_dismiss` | message sent when dismissing the Add filter dropdown |
+| `filter_menu_open` | open state for the Add filter dropdown (when `filter_options` is set) |
+| `filter_menu_toggle` | message sent when clicking the Add filter dropdown trigger |
+| `filter_options` | dropdown menu items for adding filters |
+| `focus` | focus the search-field on appear |
+| `grow` | fill available space |
+| `has_more` | show a "Load more" footer when `load_more` is set |
+| `height` | fixed height in pixels |
+| `id` | id for the internal search-field (default "search-results") |
+| `jump` | key sent when Jump or a card is clicked (when `item.msg` is unset), default "jump": { jump = id } |
+| `load_more` | message sent by the "Load more" footer button |
+| `loading` | show loading state instead of results |
+| `loading_more` | show an inline spinner in place of "Load more" |
+| `loading_text` | text while loading (default "Searching messages…") |
+| `page` | current page (1-based) for numbered pagination footer |
+| `page_event` | key sent by pagination buttons (default "page") |
+| `per_page` | results per page for numbered pagination footer |
+| `placeholder` | search-field placeholder (default "Search messages…") |
+| `query` | current search query string; also used to highlight matches in snippets |
+| `quick_filters` | quick-add filter buttons: list of { id, label, icon?, active?, msg? } |
+| `remove_token` | key sent when a filter chip × is clicked, default "remove_token": { remove_token = id } |
+| `results` | list of { id, channel?, channel_kind? (public \| private \| dm), date?, author, avatar?, color?, time?, snippet, highlight?, attachments?, reactions?, replies?, msg? } |
+| `sort` | "relevant" (default), "newest", or "oldest" |
+| `sort_dismiss` | dismiss message for the sort dropdown |
+| `sort_event` | key sent when sort changes, default "sort": { sort = id } |
+| `sort_open` | open state when using a sort dropdown (`sort_toggle` set) |
+| `sort_toggle` | when set, renders sort as a dropdown instead of a segmented control |
+| `submit` | message sent by `search-field` on Enter |
+| `title` | optional header title (shown when set or when `close` is set) |
+| `to` | mod to send messages to, if not the drawing one |
+| `tokens` | removable filter chips: list of { id?, key? (in \| from \| has \| before \| after), value?, label?, icon? } |
+| `total` | total matching count (defaults to `#results`) |
+| `width` | fixed width in pixels |
+
+**Styles:** `.search-results` `.search-results-card` `.search-results-card:hover` `.search-results-card-head` `.search-results-channel` `.search-results-channel-icon` `.search-results-chip` `.search-results-count` `.search-results-date` `.search-results-footer` `.search-results-header` `.search-results-highlight` `.search-results-highlight-text` `.search-results-jump` `.search-results-jump:hover` `.search-results-list` `.search-results-meta` `.search-results-meta-bar` `.search-results-quick` `.search-results-quick:hover` `.search-results-quick:selected` `.search-results-reaction` `.search-results-sender` `.search-results-snippet` `.search-results-snippet-text` `.search-results-time` `.search-results-title` `.search-results-token` `.search-results-token-icon` `.search-results-token-key` `.search-results-token-remove` `.search-results-token-remove:hover` `.search-results-token-value` `.search-results-tokens` `.search-results-topbar`
+
+```lua
+local search_results = use "search-results"
+
+search_results {
+	title = "Search",
+	query = state.query,
+	tokens = state.tokens,
+	results = state.results,
+	total = state.total,
+	sort = state.sort,
+	has_more = state.has_more,
+	load_more = "load-more",
+	grow = true,
+}
+-- update: msg.msg == "query" updates state.query; msg.remove_token drops a chip;
+-- msg.add_filter adds a filter; msg.sort changes order; msg.jump opens the message.
+```
+
+A whole mod using it, with state: `app/components/demos/search-results.luau`.
 
 #### `t3-sessions`
 
