@@ -179,8 +179,16 @@ impl Server {
         Some(json!({ "jsonrpc": "2.0", "id": id, "result": result }))
     }
 
+    /// One tool call, holding the diagram's lock from its read to its
+    /// write: another agent's server changing it meanwhile waits.
     fn call(&self, tool: &str, args: &Value) -> Result<String, String> {
         let id = store::safe_id(args.get("id").and_then(Value::as_str).unwrap_or_default())?;
+        store::locked(&self.dir, &id, || self.change(tool, &id, args))
+            .map_err(|e| format!("cannot lock the diagram: {e}"))?
+    }
+
+    fn change(&self, tool: &str, id: &str, args: &Value) -> Result<String, String> {
+        let id = id.to_owned();
         let text = |key: &str| args.get(key).and_then(Value::as_str).map(str::to_owned);
         match tool {
             "diagram_show" => {
@@ -477,5 +485,42 @@ mod tests {
             .answer(r#"{"jsonrpc":"2.0","id":4,"method":"resources/list"}"#)
             .unwrap();
         assert_eq!(unknown["error"]["code"], -32601);
+    }
+
+    #[test]
+    fn two_servers_changing_one_diagram_keep_both_changes() {
+        let dir = tempfile::tempdir().unwrap();
+        let mut first = Server::new(dir.path(), Some("claude".into()));
+        call(
+            &mut first,
+            1,
+            "diagram_show",
+            json!({ "id": "flow", "mermaid": "graph TD; a-->b" }),
+        );
+        let agents: Vec<_> = ["one", "two"]
+            .into_iter()
+            .map(|agent| {
+                let dir = dir.path().to_owned();
+                std::thread::spawn(move || {
+                    let mut server = Server::new(&dir, Some(agent.into()));
+                    for i in 0..20 {
+                        let node = json!({ "id": format!("{agent}{i}") });
+                        let done = call(
+                            &mut server,
+                            i,
+                            "diagram_patch",
+                            json!({ "id": "flow", "add_nodes": [node] }),
+                        );
+                        assert!(done.get("isError").is_none(), "{done}");
+                    }
+                })
+            })
+            .collect();
+        for agent in agents {
+            agent.join().unwrap();
+        }
+        let shown = store::read(&store::path(dir.path(), "flow")).unwrap();
+        assert_eq!(shown.document["nodes"].as_array().unwrap().len(), 42);
+        assert_eq!(shown.revision, 41);
     }
 }

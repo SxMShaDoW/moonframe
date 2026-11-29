@@ -139,6 +139,26 @@ pub fn write(dir: &Path, shown: &Shown) -> io::Result<()> {
     std::fs::rename(&partial, &target)
 }
 
+/// Runs `change` holding the lock of diagram `id` in `dir`, which every
+/// server writing there (one per agent, each its own process) takes to
+/// read, change and write a diagram, so two at once never both start
+/// from the same revision and drop each other's change. The lock is a
+/// hidden file beside the diagram (readers skip names starting `.`),
+/// left in place: removing it while another waits on it would let a
+/// third take a fresh one beside it.
+pub fn locked<T>(dir: &Path, id: &str, change: impl FnOnce() -> T) -> io::Result<T> {
+    std::fs::create_dir_all(dir)?;
+    let lock = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .write(true)
+        .open(dir.join(format!(".{id}.lock")))?;
+    lock.lock()?;
+    let out = change();
+    lock.unlock()?;
+    Ok(out)
+}
+
 pub fn remove(dir: &Path, id: &str) -> io::Result<()> {
     match std::fs::remove_file(path(dir, id)) {
         Err(e) if e.kind() != io::ErrorKind::NotFound => Err(e),
