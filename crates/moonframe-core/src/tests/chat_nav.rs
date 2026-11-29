@@ -150,7 +150,13 @@ fn workspace_rail_switches_workspaces_toggles_folders_and_adds() {
     assert!(texts.iter().any(|t| t == "Design Guild"), "{texts:?}");
     assert!(!texts.iter().any(|t| t == "4"), "{texts:?}");
 
-    // Expanding the Clients folder renders the open folder container.
+    // Expanding the Clients folder renders the open folder container and keeps
+    // unread dots visible on unread workspaces inside it.
+    send_demo(
+        &mut workspace,
+        "workspace-rail",
+        Data::map([("workspace", Data::from("ops"))]),
+    );
     send_demo(
         &mut workspace,
         "workspace-rail",
@@ -159,6 +165,7 @@ fn workspace_rail_switches_workspaces_toggles_folders_and_adds() {
     let expanded = demo_view(&workspace, "workspace-rail");
     assert!(has_class(&expanded, "workspace-rail-folder-open"));
     assert!(has_icon(&expanded, "folder-open"));
+    assert!(has_class(&expanded, "workspace-rail-dot"));
 
     // Adding a workspace appends and selects Team 4.
     send_demo(

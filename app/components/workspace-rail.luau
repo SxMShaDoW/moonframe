@@ -70,20 +70,21 @@ end
 
 -- Left-edge indicator: a tall accent pill for the selected workspace, or a
 -- short dot for unread activity.
-local function edge_mark(active: boolean, unread: boolean): Element?
+local function edge_mark(active: boolean, unread: boolean, left: number?): Element?
+	local x = left or 0
 	if active then
 		return ui.row {
 			class = "workspace-rail-pill",
 			width = 4,
 			height = 24,
-			float = { left = 0, top = 7 },
+			float = { left = x, top = 7 },
 		}
 	elseif unread then
 		return ui.row {
 			class = "workspace-rail-dot",
 			width = 4,
 			height = 8,
-			float = { left = 0, top = 15 },
+			float = { left = x, top = 15 },
 		}
 	end
 	return nil
@@ -148,11 +149,13 @@ local function workspace_tile(item: WorkspaceItem, props: Props, in_folder: bool
 
 	if in_folder then
 		return ui.row {
+			class = "workspace-rail-entry",
 			width = 46,
 			height = 38,
 			align = "center",
 			justify = "center",
 			shrink = false,
+			edge_mark(is_selected, has_unread, -7),
 			button,
 		}
 	end
@@ -277,7 +280,6 @@ local function folder_block(folder: Folder, props: Props): Element
 		align = "center",
 		justify = "center",
 		shrink = false,
-		edge_mark(any_selected, false),
 		ui.column {
 			class = "workspace-rail-folder-open",
 			width = 48,
