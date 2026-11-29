@@ -154,6 +154,8 @@ return component {
 		},
 		[".profile-card-banner"] = {
 			background = "accent/25",
+			radius = { 12, 12, 0, 0 },
+			clip = true,
 		},
 		[".profile-card-body"] = {
 			padding = { 12, 16, 16, 16 },
