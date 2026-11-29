@@ -95,6 +95,13 @@ macro_rules! define_toolbox {
 }
 
 define_toolbox! {
+    "chat-ui-activity" => CHAT_UI_ACTIVITY_EXCLUDES: [
+        // keep-sorted start
+        "components/**/activity-feed.luau",
+        "components/**/channel-details.luau",
+        "components/**/search-results.luau",
+        // keep-sorted end
+    ],
     "chat-ui-composer" => CHAT_UI_COMPOSER_EXCLUDES: [
         // keep-sorted start
         "components/**/chat-composer.luau",
@@ -370,6 +377,32 @@ mod tests {
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
     }
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_activity_components_follow_feature_flag() {
+        let expected = cfg!(feature = "chat-ui-activity");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui must enable chat-ui-activity");
+        }
+        for pattern in CHAT_UI_ACTIVITY_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
+    }
+
     #[cfg(not(feature = "sealed"))]
     #[test]
     fn chat_embed_components_follow_chat_ui_embeds_feature() {

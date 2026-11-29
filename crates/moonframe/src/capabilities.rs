@@ -20,6 +20,7 @@ fn compiled() -> std::collections::BTreeMap<String, bool> {
         "chat",
         "chat-recording",
         "chat-ui",
+        "chat-ui-activity",
         "chat-ui-composer",
         "chat-ui-embeds",
         "chat-ui-messages",
@@ -111,6 +112,7 @@ mod tests {
                 assert(app.capabilities.terminal == {})
                 assert(app.capabilities.alacritty == {})
                 assert(app.capabilities["chat-ui"] == {})
+                assert(app.capabilities["chat-ui-activity"] == {})
                 assert(app.capabilities["chat-ui-composer"] == {})
                 assert(app.capabilities["chat-ui-embeds"] == {})
                 assert(app.capabilities["chat-ui-nav"] == {})
@@ -120,6 +122,7 @@ mod tests {
                 cfg!(feature = "terminal"),
                 cfg!(feature = "alacritty"),
                 cfg!(feature = "chat-ui"),
+                cfg!(feature = "chat-ui-activity"),
                 cfg!(feature = "chat-ui-composer"),
                 cfg!(feature = "chat-ui-embeds"),
                 cfg!(feature = "chat-ui-nav"),

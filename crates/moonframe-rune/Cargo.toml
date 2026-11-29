@@ -15,6 +15,7 @@ workspace = true
 # As `moonframe/chat-ui` and its sub-features, for the shared `embed.rs`.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-activity",
   "chat-ui-composer",
   "chat-ui-embeds",
   "chat-ui-messages",
@@ -22,6 +23,7 @@ chat-ui = [
   "chat-ui-people",
   # keep-sorted end
 ]
+chat-ui-activity = []
 chat-ui-composer = []
 chat-ui-embeds = []
 chat-ui-messages = []

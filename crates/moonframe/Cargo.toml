@@ -36,6 +36,7 @@ chat-recording = ["chat", "moonframe-chat/chat-recording"]
 # Off by default; the starter turns it on.
 chat-ui = [
   # keep-sorted start
+  "chat-ui-activity",
   "chat-ui-composer",
   "chat-ui-embeds",
   "chat-ui-messages",
@@ -44,6 +45,9 @@ chat-ui = [
   "chat-ui-primitives",
   # keep-sorted end
 ]
+# Chat activity, search & channel details components (`activity-feed`,
+# `search-results`, `channel-details`). Off by default; enabled by `chat-ui`.
+chat-ui-activity = []
 # The `chat-composer` component and its demo. Off by default; enabled by
 # `chat-ui` and the starter.
 chat-ui-composer = []

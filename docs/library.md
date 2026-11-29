@@ -97,7 +97,8 @@ ship only their selected components.
 | Feature | What it includes |
 | --- | --- |
 | `awake` | `app:awake`: keeping the machine from sleeping during a long job, on macOS, Windows and Linux. Off by default. See [Live video](video.md#long-runs). |
-| `chat-ui` | Umbrella opt-in for chat UI components and icons (`chat-ui-composer`, `chat-ui-embeds`, `chat-ui-messages`, `chat-ui-nav`, `chat-ui-people`, `chat-ui-primitives`). Off by default in the library; the starter turns it on. |
+| `chat-ui` | Umbrella opt-in for chat UI components and icons (`chat-ui-activity`, `chat-ui-composer`, `chat-ui-embeds`, `chat-ui-messages`, `chat-ui-nav`, `chat-ui-people`, `chat-ui-primitives`). Off by default in the library; the starter turns it on. |
+| `chat-ui-activity` | Chat activity, search & channel details components (`activity-feed`, `search-results`, `channel-details`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `chat-ui-composer` | Rich team chat composer (`chat-composer`) and its demo in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `chat-ui-embeds` | Chat rich-media components (`embed-card`, `media-grid`, `audio-clip`, `poll-card`, `mention-chip`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
 | `chat-ui-messages` | Message feed and thread components (`message-row`, `message-actions`, `reaction-bar`, `date-divider`, `thread-summary`, `thread-panel`, `system-message`, `typing-indicator`, `jump-to-present`) and their demos in the embedded toolbox. Off by default; enabled by `chat-ui`. |
