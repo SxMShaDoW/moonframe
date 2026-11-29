@@ -62,6 +62,7 @@ type State = {
 	attachments: { Attachment },
 	next_att: number,
 	at_end: boolean,
+	jump_bottom_seq: number,
 	lightbox_msg: string?,
 	lightbox_index: number?,
 	lightbox_pic: number?,
@@ -116,6 +117,7 @@ return mod<<State>> {
 				attachments = {},
 				next_att = 1,
 				at_end = true,
+				jump_bottom_seq = 0,
 				lightbox_msg = nil,
 				lightbox_index = nil,
 				lightbox_pic = nil,
@@ -165,6 +167,7 @@ return mod<<State>> {
 			state.picker_msg_id = nil
 		elseif msg == "jump-bottom" then
 			state.at_end = true
+			state.jump_bottom_seq += 1
 			return state, send_provider({ cmd = "clear_focus" })
 		elseif msg == "close-lightbox" then
 			state.lightbox_msg = nil
@@ -636,7 +639,11 @@ return mod<<State>> {
 		local scroll_target: any = nil
 		if focused_id then
 			scroll_target = { key = `msg-{focused_id}`, seq = chorus.focus_seq }
+		elseif state.jump_bottom_seq > 0 then
+			scroll_target = { key = "feed-bottom", seq = state.jump_bottom_seq }
 		end
+
+		table.insert(feed_rows, ui.row { key = "feed-bottom", height = 1 })
 
 		return ui.column {
 			class = "ch-main",
