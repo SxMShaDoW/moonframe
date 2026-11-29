@@ -310,13 +310,13 @@ impl Hub {
                     to: to.clone(),
                     msg: msg.clone(),
                 };
-                let asker = origin.and_then(|origin| {
-                    self.windows
+                match origin {
+                    Some(origin) => self
+                        .windows
                         .iter()
                         .find(|member| member.id == origin && member.app.upgrade().is_some())
-                });
-                match asker {
-                    Some(member) => vec![(member.app.clone(), send())],
+                        .map(|member| vec![(member.app.clone(), send())])
+                        .unwrap_or_default(),
                     None => self.to_each(send),
                 }
             },

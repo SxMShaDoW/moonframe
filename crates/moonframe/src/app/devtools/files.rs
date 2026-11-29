@@ -30,8 +30,16 @@ pub(super) fn read(file: &Path, roots: &[PathBuf]) -> Result<String, String> {
 pub(super) fn save(file: &Path, text: &str, roots: &[PathBuf]) -> Result<PathBuf, String> {
     let target = user_copy(file).unwrap_or_else(|| file.to_path_buf());
     let (folder, name) = split(&target)?;
+    let canonical_roots = canonical(roots);
+    // Validate the deepest existing ancestor before creating directories so a
+    // symlink inside a layer cannot direct `create_dir_all` outside the roots.
+    let existing = folder
+        .ancestors()
+        .find(|ancestor| ancestor.exists())
+        .ok_or_else(|| "that file is not in the app's folders".to_owned())?;
+    inside(existing, &canonical_roots)?;
     std::fs::create_dir_all(folder).map_err(|error| error.to_string())?;
-    platform::save(folder, name, text, &canonical(roots))?;
+    platform::save(folder, name, text, &canonical_roots)?;
     tracing::info!("devtools saved {}", target.display());
     Ok(target)
 }

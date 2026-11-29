@@ -705,6 +705,20 @@ impl Providers {
             let spawned = thread::Builder::new()
                 .name(format!("provider-{name}"))
                 .spawn(move || {
+                    struct LeaveGuard {
+                        ready: Arc<AtomicBool>,
+                        left: Arc<AtomicBool>,
+                    }
+                    impl Drop for LeaveGuard {
+                        fn drop(&mut self) {
+                            self.ready.store(false, Ordering::Release);
+                            self.left.store(true, Ordering::Release);
+                        }
+                    }
+                    let _leave = LeaveGuard {
+                        ready: context.ready.clone(),
+                        left,
+                    };
                     match context.manifest.kind {
                         Kind::Wasm => wasm::run(&context),
                         Kind::Process { .. } => process::run(&context),
@@ -717,8 +731,6 @@ impl Providers {
                         Kind::Native => native::run(&context, native),
                         Kind::Static { .. } => fixed::run(&context),
                     }
-                    context.ready.store(false, Ordering::Release);
-                    left.store(true, Ordering::Relaxed);
                 });
             match spawned {
                 Ok(_) => {

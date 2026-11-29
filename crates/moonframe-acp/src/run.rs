@@ -200,6 +200,8 @@ pub(crate) struct Run {
     changed: bool,
     /// The app was taken back to before it.
     undone: bool,
+    /// An undo is currently in flight (prevents concurrent verify vs user undo).
+    undoing: bool,
     /// The app is being checked after it.
     pub(crate) checking: bool,
     session: Option<String>,
@@ -266,6 +268,7 @@ impl Run {
             kept: false,
             changed: false,
             undone: false,
+            undoing: false,
             checking: false,
             session: None,
             next: 0,
@@ -357,12 +360,26 @@ impl Run {
     }
 
     pub(crate) fn set_undone(&mut self) {
+        self.undoing = false;
         self.undone = true;
+    }
+
+    pub(crate) fn cancel_undo(&mut self) {
+        self.undoing = false;
     }
 
     /// Finished with changes that have not been undone.
     pub(crate) fn undoable(&self) -> bool {
-        self.status.finished() && self.changed && !self.undone
+        self.status.finished() && self.changed && !self.undone && !self.undoing
+    }
+
+    /// Atomically claims the right to undo this run under the state lock.
+    pub(crate) fn claim_undo(&mut self) -> bool {
+        if !self.undoable() {
+            return false;
+        }
+        self.undoing = true;
+        true
     }
 
     pub(crate) fn warn(&mut self, warning: String) {
@@ -543,6 +560,9 @@ impl Run {
     }
 
     fn update(&mut self, params: Value) {
+        if self.status.finished() {
+            return;
+        }
         // An update from a newer protocol revision may not decode; it is
         // skipped rather than ending the run.
         let Ok(notification) = serde_json::from_value::<wire::SessionNotification>(params) else {
@@ -639,6 +659,9 @@ impl Run {
     }
 
     fn agent_request(&mut self, id: Value, method: &str, params: Value) {
+        if self.status.finished() {
+            return self.respond(&id, Ok(cancelled()));
+        }
         if method != "session/request_permission" {
             return self.respond(
                 &id,
@@ -669,8 +692,27 @@ impl Run {
         if let Some(tool) = self.tools.iter().find(|tool| tool.id == call) {
             paths.extend(tool.paths.iter().cloned());
         }
+        let targets = request
+            .tool_call
+            .fields
+            .raw_input
+            .as_ref()
+            .map(|input| crate::allow::input_targets(Some(input)))
+            .unwrap_or_else(|| {
+                self.tools
+                    .iter()
+                    .find(|tool| tool.id == call)
+                    .map(|tool| tool.targets.clone())
+                    .unwrap_or_else(|| crate::allow::input_targets(None))
+            });
+        // Check BOTH explicit paths and multi-file patch `changes` targets
+        // against the signed-bundle guard so no patch can bypass it.
+        let mut guard_paths = paths.clone();
+        if let Some(extra) = &targets {
+            guard_paths.extend(extra.iter().cloned());
+        }
         let refused = self.installed.as_ref().and_then(|installed| {
-            crate::guard::refused(installed, kind.as_deref(), &paths, &self.cwd)
+            crate::guard::refused(installed, kind.as_deref(), &guard_paths, &self.cwd)
         });
         let refused = refused.cloned();
         let title = request
@@ -716,19 +758,6 @@ impl Run {
                     .iter()
                     .find(|tool| tool.id == call)
                     .and_then(|tool| tool.command.clone())
-            });
-        let targets = request
-            .tool_call
-            .fields
-            .raw_input
-            .as_ref()
-            .map(|input| crate::allow::input_targets(Some(input)))
-            .unwrap_or_else(|| {
-                self.tools
-                    .iter()
-                    .find(|tool| tool.id == call)
-                    .map(|tool| tool.targets.clone())
-                    .unwrap_or_else(|| crate::allow::input_targets(None))
             });
         let asked = Call {
             kind: kind.as_deref(),

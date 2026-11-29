@@ -127,8 +127,12 @@ impl Native for Shell {
             }
         } else if let Some(id) = text("forget") {
             let owner = owner(from).to_owned();
+            let before = self.runs.len();
             self.runs
                 .retain(|run| !(run.id == id && run.owner == owner && !run.running()));
+            if self.runs.len() != before {
+                self.told.retain(|told| told != id);
+            }
         }
         self.dirty = true;
         self.publish(host);

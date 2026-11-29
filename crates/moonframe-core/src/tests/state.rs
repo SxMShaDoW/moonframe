@@ -278,3 +278,64 @@ fn state_that_cannot_be_kept_says_so() {
         .to_string();
     assert!(error.contains("not kept"), "{error}");
 }
+
+#[test]
+fn failed_overlay_or_view_rollback_keeps_running_source_and_restored_state() {
+    let dir = tempfile::tempdir().unwrap();
+    let builtin = dir.path().join("builtin");
+    let pkg = dir.path().join("pkg");
+    let user = dir.path().join("user");
+    fs::create_dir_all(&builtin).unwrap();
+    fs::write(builtin.join("main.luau"), SHELL).unwrap();
+    fs::create_dir_all(pkg.join("mods/devtools")).unwrap();
+    let pkg_mod = pkg.join("mods/devtools/main.luau");
+    fs::write(
+        &pkg_mod,
+        r#"return mod {
+          region = "right",
+          init = function(saved) return { n = if saved then saved.n else 0 } end,
+          view = function(state) return ui.panel { ui.text("pkg:" .. tostring(state.n)) } end,
+        }"#,
+    )
+    .unwrap();
+
+    // 1. Persisted state survives a broken user overlay at first load and reaches pkg fallback.
+    fs::create_dir_all(user.join("mods/devtools")).unwrap();
+    let user_mod = user.join("mods/devtools/main.luau");
+    fs::write(&user_mod, "return mod { broken syntax !!!").unwrap();
+    let memory = Memory::default();
+    memory.0.borrow_mut().0.insert(
+        "mod:devtools".into(),
+        Data::Map([("n".to_owned(), Data::Integer(42))].into()),
+    );
+    let roots = crate::Roots::with_packages(builtin.clone(), vec![pkg.clone()], Some(user.clone()));
+    let mut workspace = Workspace::open_with(roots, false, Some(Box::new(memory)));
+    assert_eq!(
+        workspace.slot("devtools").unwrap().source(),
+        Some(pkg_mod.as_path())
+    );
+    assert_eq!(panel_text(&workspace, "devtools"), "pkg:42");
+
+    // 2. Broken user overlay on reload must NOT attribute user_mod as source of running pkg VM.
+    workspace.reload();
+    assert_eq!(
+        workspace.slot("devtools").unwrap().source(),
+        Some(pkg_mod.as_path())
+    );
+
+    // 3. User overlay that loads but fails in view() rolls back BOTH module and source.
+    fs::write(
+        &user_mod,
+        r#"return mod {
+          region = "right",
+          view = function() error("boom in view") end,
+        }"#,
+    )
+    .unwrap();
+    workspace.reload();
+    assert_eq!(
+        workspace.slot("devtools").unwrap().source(),
+        Some(pkg_mod.as_path())
+    );
+    assert_eq!(panel_text(&workspace, "devtools"), "pkg:42");
+}

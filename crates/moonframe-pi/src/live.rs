@@ -362,8 +362,11 @@ impl Live {
         self.dialogs.len() != before
     }
 
-    /// Sends the user's answer to a question.
+    /// Sends the user's answer to a waiting question, ignoring unknown/stale IDs.
     pub(crate) fn answer(&mut self, id: &Value, fields: serde_json::Map<String, Value>) {
+        if !self.dialogs.iter().any(|dialog| dialog.id == *id) {
+            return;
+        }
         let mut record = fields;
         record.insert("type".to_owned(), json!("extension_ui_response"));
         record.insert("id".to_owned(), id.clone());

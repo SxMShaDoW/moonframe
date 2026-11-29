@@ -51,7 +51,7 @@ fn run(shared: &Shared, host: &Handle, id: &str, endpoint: &EndpointId) {
         if state.detached {
             return;
         }
-        state.settle(host, id, "the chat disconnected before answering");
+        state.settle_with_held(host, id, "the chat disconnected before answering", gone);
         let Some(chat) = state.chat_mut(id) else {
             return;
         };

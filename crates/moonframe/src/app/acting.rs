@@ -12,7 +12,7 @@ use {
         collections::BTreeSet,
         sync::{
             Mutex, PoisonError,
-            atomic::{AtomicBool, Ordering},
+            atomic::{AtomicU8, Ordering},
             mpsc,
         },
     },
@@ -58,11 +58,18 @@ impl Windows {
         + Send
         + 'static,
     ) -> Result<(R, Chosen), String> {
+        const PENDING: u8 = 0;
+        const RUNNING: u8 = 1;
+        const CANCELLED: u8 = 2;
         let (answer, answered) = mpsc::channel();
-        let wanted = Arc::new(AtomicBool::new(true));
-        let still = Arc::clone(&wanted);
+        let state = Arc::new(AtomicU8::new(PENDING));
+        let job_state = Arc::clone(&state);
         let job: Job = Box::new(move |cx| {
-            if !still.load(Ordering::Acquire) {
+            // Atomically claim the job; if the caller timed out first, drop it.
+            if job_state
+                .compare_exchange(PENDING, RUNNING, Ordering::AcqRel, Ordering::Acquire)
+                .is_err()
+            {
                 return;
             }
             let result = match main_window(chosen, cx) {
@@ -83,9 +90,22 @@ impl Windows {
             .ok_or("the app has not started its windows")?
             .unbounded_send(job)
             .map_err(|_| "the app is closing".to_owned())?;
-        let answered = answered.recv_timeout(timeout);
-        wanted.store(false, Ordering::Release);
-        answered.map_err(|_| "the window did not answer in time".to_owned())?
+        match answered.recv_timeout(timeout) {
+            Ok(result) => result,
+            Err(_) => {
+                // If the main thread already transitioned PENDING -> RUNNING,
+                // wait briefly for its result rather than returning timeout
+                // while the mutation is already executing.
+                if state
+                    .compare_exchange(PENDING, CANCELLED, Ordering::AcqRel, Ordering::Acquire)
+                    .is_err()
+                    && let Ok(result) = answered.recv_timeout(timeout)
+                {
+                    return result;
+                }
+                Err("the window did not answer in time".to_owned())
+            },
+        }
     }
 }
 

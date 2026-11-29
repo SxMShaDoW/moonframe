@@ -498,8 +498,11 @@ fn answer(core: &Core, value: &Value) {
     };
     let mut fields = fields.clone();
     let dialog = fields.remove("dialog").unwrap_or(Value::Null);
+    let thread = fields
+        .remove("thread")
+        .and_then(|v| v.as_str().map(str::to_owned));
     let mut engine = core.lock();
-    let id = engine.selected().map(str::to_owned);
+    let id = thread.or_else(|| engine.selected().map(str::to_owned));
     if let Some(live) = id.and_then(|id| engine.live.get_mut(&id)) {
         live.answer(&dialog, fields);
     }

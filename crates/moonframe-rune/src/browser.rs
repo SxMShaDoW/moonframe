@@ -204,8 +204,9 @@ impl Browsers {
                 if page.asked != want.url {
                     page.asked.clone_from(&want.url);
                     if let Some(url) = &want.url {
-                        page.local.store(is_file_url(url), Ordering::Relaxed);
+                        let was_local = page.local.swap(is_file_url(url), Ordering::AcqRel);
                         if let Err(problem) = page.view.load_url(url) {
+                            page.local.store(was_local, Ordering::Release);
                             tracing::warn!("cannot load {url}: {problem}");
                         }
                     }
@@ -365,8 +366,9 @@ impl Ui {
         let Some(page) = pages.get(&format!("{owner}/{id}")) else {
             return false;
         };
-        page.local.store(is_file_url(&url), Ordering::Relaxed);
+        let was_local = page.local.swap(is_file_url(&url), Ordering::AcqRel);
         if let Err(problem) = page.view.load_url(&url) {
+            page.local.store(was_local, Ordering::Release);
             tracing::warn!("cannot load {url}: {problem}");
         }
         true

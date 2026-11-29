@@ -46,7 +46,10 @@ use {
     serde_json::{Value, json},
     std::{
         io::Write,
-        sync::{Arc, Mutex, MutexGuard, PoisonError},
+        sync::{
+            Arc, Mutex, MutexGuard, PoisonError,
+            atomic::{AtomicBool, Ordering},
+        },
         thread,
         time::{Duration, Instant},
     },
@@ -100,6 +103,8 @@ pub struct Speech {
     max_seconds: u32,
     /// What the last check found; `None` while it runs for the first time.
     statuses: Shared<Option<Vec<Status>>>,
+    /// Single-flight guard so concurrent refreshes cannot spawn unbounded threads.
+    checking: Arc<AtomicBool>,
     phase: Phase,
     last: Option<Value>,
 }
@@ -113,23 +118,42 @@ impl Speech {
             engines: Engines::default(),
             max_seconds: MAX_SECONDS,
             statuses: Arc::default(),
+            checking: Arc::new(AtomicBool::new(false)),
             phase: Phase::Idle,
             last: None,
         }
     }
 
     /// Looks at the engines off this thread: one may ask the login shell.
+    /// Single-flight so bursts of messages cannot spawn unbounded threads or
+    /// let an older check overwrite a newer one.
     fn check_engines(&self) {
+        if self
+            .checking
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
         let engines = self.engines.all.clone();
         let statuses = Arc::clone(&self.statuses);
-        thread::spawn(move || {
-            let found = engines.iter().map(Engine::check).collect();
-            *lock(&statuses) = Some(found);
-        });
-    }
-
-    fn statuses(&self) -> Vec<Status> {
-        lock(&self.statuses).clone().unwrap_or_default()
+        let checking = Arc::clone(&self.checking);
+        let spawned = thread::Builder::new()
+            .name("speech-check".to_owned())
+            .spawn(move || {
+                struct Reset(Arc<AtomicBool>);
+                impl Drop for Reset {
+                    fn drop(&mut self) {
+                        self.0.store(false, Ordering::Release);
+                    }
+                }
+                let _reset = Reset(checking);
+                let found = engines.iter().map(Engine::check).collect();
+                *lock(&statuses) = Some(found);
+            });
+        if spawned.is_err() {
+            self.checking.store(false, Ordering::Release);
+        }
     }
 
     fn begin(&mut self, from: &str, wanted: Option<&str>) -> Result<Asker, String> {
@@ -142,7 +166,9 @@ impl Speech {
         if !matches!(self.phase, Phase::Idle) {
             return Err("Already listening".into());
         }
-        let statuses = self.statuses();
+        let Some(statuses) = lock(&self.statuses).clone() else {
+            return Err("Looking for speech engines".into());
+        };
         let engine = match wanted {
             Some(name) => {
                 let engine = self
@@ -344,7 +370,12 @@ impl Native for Speech {
     fn receive(&mut self, host: &Handle, from: &str, message: Data) {
         let message = to_json(&message);
         let id = |fallback: &str| message.get("id").cloned().unwrap_or(json!(fallback));
-        if message.get("start").is_some() {
+        let flag = |key: &str| {
+            message
+                .get(key)
+                .is_some_and(|value| !matches!(value, Value::Null | Value::Bool(false)))
+        };
+        if flag("start") {
             let wanted = message.get("engine").and_then(Value::as_str);
             let reply = id("start");
             let opened = self.begin(from, wanted).and_then(|mut asker| {
@@ -375,16 +406,16 @@ impl Native for Speech {
                     &json!({ "reply": reply, "action": "start", "ok": false, "error": error }),
                 ),
             }
-        } else if message.get("stop").is_some() {
+        } else if flag("stop") {
             if self.owns(from) {
                 self.transcribe(host);
             }
-        } else if message.get("release").is_some() {
+        } else if flag("release") {
             let held = matches!(&self.phase, Phase::Recording { started, .. } if started.elapsed() >= HOLD);
             if held && self.owns(from) {
                 self.transcribe(host);
             }
-        } else if message.get("cancel").is_some() {
+        } else if flag("cancel") {
             if self.owns(from) {
                 self.cancel(host);
             }

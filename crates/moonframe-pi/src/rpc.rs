@@ -46,12 +46,19 @@ pub(crate) struct Start<'a> {
     pub(crate) on_exit: Box<dyn FnOnce(String, String) + Send>,
 }
 
+struct RpcState {
+    exited: bool,
+    input: Option<Sender<String>>,
+    pending: HashMap<String, Sender<Answer>>,
+}
+
 /// A running pi.
 pub(crate) struct Rpc {
-    pending: Mutex<HashMap<String, Sender<Answer>>>,
+    state: Mutex<RpcState>,
     next_id: AtomicU64,
-    input: Mutex<Option<Sender<String>>>,
-    exited: AtomicBool,
+    /// Set immediately when `child.wait()` reaps the OS PID, before waiting on
+    /// `LAST_LINES`, so `stop()` never signals a potentially recycled PID.
+    reaped: AtomicBool,
     pid: u32,
     stderr: Mutex<String>,
     touched: Mutex<Instant>,
@@ -79,10 +86,13 @@ impl Rpc {
         };
         let (input, lines) = mpsc::channel();
         let rpc = Arc::new(Self {
-            pending: Mutex::default(),
+            state: Mutex::new(RpcState {
+                exited: false,
+                input: Some(input),
+                pending: HashMap::new(),
+            }),
             next_id: AtomicU64::new(1),
-            input: Mutex::new(Some(input)),
-            exited: AtomicBool::new(false),
+            reaped: AtomicBool::new(false),
             pid: child.id(),
             stderr: Mutex::default(),
             touched: Mutex::new(Instant::now()),
@@ -101,6 +111,7 @@ impl Rpc {
         let on_exit = start.on_exit;
         thread::spawn(move || {
             let reason = waited(child);
+            waiter.reaped.store(true, Ordering::Release);
             let _ = read_done.recv_timeout(LAST_LINES);
             waiter.finish(&reason, on_exit);
         });
@@ -141,7 +152,7 @@ impl Rpc {
         let id = record["id"]
             .as_str()
             .filter(|_| record["type"] == "response");
-        let waiting = id.and_then(|id| lock(&self.pending).remove(id));
+        let waiting = id.and_then(|id| lock(&self.state).pending.remove(id));
         let Some(waiting) = waiting else {
             return Some(record);
         };
@@ -169,9 +180,12 @@ impl Rpc {
     }
 
     fn finish(&self, reason: &str, on_exit: Box<dyn FnOnce(String, String) + Send>) {
-        self.exited.store(true, Ordering::SeqCst);
-        lock(&self.input).take();
-        let waiting: Vec<Sender<Answer>> = lock(&self.pending).drain().map(|(_, s)| s).collect();
+        let waiting: Vec<Sender<Answer>> = {
+            let mut state = lock(&self.state);
+            state.exited = true;
+            state.input.take();
+            state.pending.drain().map(|(_, s)| s).collect()
+        };
         for sender in waiting {
             let _ = sender.send(Err(format!("pi ended ({reason})")));
         }
@@ -181,7 +195,7 @@ impl Rpc {
 
     /// Whether it has gone.
     pub(crate) fn exited(&self) -> bool {
-        self.exited.load(Ordering::SeqCst)
+        lock(&self.state).exited
     }
 
     /// When it last did anything.
@@ -196,7 +210,7 @@ impl Rpc {
 
     /// Writes `record` as a line, not waiting for anything.
     pub(crate) fn write(&self, record: &Value) {
-        if let Some(input) = lock(&self.input).as_ref() {
+        if let Some(input) = lock(&self.state).input.as_ref() {
             let _ = input.send(format!("{record}\n"));
         }
     }
@@ -212,18 +226,24 @@ impl Rpc {
             id: id.clone(),
             waiting,
         };
-        if self.exited() {
-            return asked;
-        }
-        self.touch();
-        lock(&self.pending).insert(id.clone(), answer);
         let mut record = Map::new();
         record.insert("id".to_owned(), json!(id));
         record.insert("type".to_owned(), json!(kind));
         if let Value::Object(fields) = fields {
             record.extend(fields);
         }
-        self.write(&Value::Object(record));
+        let line = format!("{}\n", Value::Object(record));
+        let mut state = lock(&self.state);
+        if state.exited {
+            return asked;
+        }
+        let Some(input) = state.input.as_ref().cloned() else {
+            return asked;
+        };
+        state.pending.insert(id.clone(), answer);
+        let _ = input.send(line);
+        drop(state);
+        self.touch();
         asked
     }
 
@@ -241,7 +261,7 @@ impl Rpc {
     /// Waits for the answer to `asked` for up to `timeout`.
     pub(crate) fn answer_within(&self, asked: Asked, timeout: Duration) -> Result<Value, String> {
         let answered = asked.waiting.recv_timeout(timeout);
-        lock(&self.pending).remove(&asked.id);
+        lock(&self.state).pending.remove(&asked.id);
         answered.unwrap_or_else(|_| {
             Err(if self.exited() {
                 "pi is not running".to_owned()
@@ -258,14 +278,20 @@ impl Rpc {
 
     /// Closing stdin is pi's orderly stop; a child that stays gets a signal.
     pub(crate) fn stop(self: &Arc<Self>) {
-        if self.exited() {
+        {
+            let mut state = lock(&self.state);
+            if state.exited {
+                return;
+            }
+            state.input.take();
+        }
+        if self.reaped.load(Ordering::Acquire) {
             return;
         }
-        lock(&self.input).take();
         let rpc = Arc::clone(self);
         thread::spawn(move || {
             thread::sleep(STOP_GRACE);
-            if !rpc.exited() {
+            if !rpc.reaped.load(Ordering::Acquire) && !rpc.exited() {
                 terminate(rpc.pid);
             }
         });

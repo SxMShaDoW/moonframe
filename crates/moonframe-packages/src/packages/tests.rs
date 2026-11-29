@@ -882,3 +882,18 @@ fn folders_of_one_name_link_as_two_packages() {
     assert!(linked(&user, &b.canonicalize().unwrap()).unwrap());
     assert!(links_only(&user).unwrap());
 }
+
+#[test]
+fn writers_includes_github_gitlab_speech_and_profile_providers() {
+    let dir = tempfile::tempdir().unwrap();
+    let user = dir.path().join("user");
+    write(
+        &user,
+        "providers/notes/provider.toml",
+        "kind = \"native\"\n\n[settings]\nwriters = [\"notebook\"]\n",
+    );
+    let list = writers(&user);
+    assert!(list.iter().any(|m| m == "forge"), "{list:?}");
+    assert!(list.iter().any(|m| m == "feedback-window"), "{list:?}");
+    assert!(list.iter().any(|m| m == "notebook"), "{list:?}");
+}

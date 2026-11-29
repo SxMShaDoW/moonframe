@@ -299,8 +299,10 @@ impl Drop for Acp {
         {
             std::thread::sleep(Duration::from_millis(20));
         }
-        for (pid, _) in &leaving {
-            tree::signal(*pid, true);
+        for (pid, exited) in &leaving {
+            if !exited.load(Ordering::Acquire) {
+                tree::signal(*pid, true);
+            }
         }
     }
 }
@@ -347,7 +349,7 @@ impl Acp {
         editable: &Editable,
         keeper: &Arc<dyn Keeper>,
     ) {
-        let (shared, keeper, id) = (Arc::clone(&self.state), Arc::clone(keeper), id.to_owned());
+        let (shared, keeper, run_id) = (Arc::clone(&self.state), Arc::clone(keeper), id.to_owned());
         let (command, cwd) = (editable.check.clone(), self.cwd.clone());
         let checking = std::thread::Builder::new()
             .name("acp-verify".to_owned())
@@ -355,13 +357,20 @@ impl Acp {
                 let before = baseline.wait();
                 let after = verify::run(&command, &cwd);
                 let added = before.as_ref().map(|before| after.added(before));
-                // Undone under the lock, so the user's Undo can't come
-                // between: one or the other takes the app back.
+                // Claim the undo under the lock so verify() and undo_run()
+                // cannot both run keeper.undo() for the same run.
                 let mut state = lock(&shared);
                 let broke = added.as_ref().is_some_and(|added| !added.is_empty());
-                let undoable = state.runs.iter().any(|run| run.id == id && run.undoable());
-                let undone = (broke && undoable).then(|| keeper.undo(&id));
-                if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
+                let claimed = broke
+                    && state
+                        .runs
+                        .iter_mut()
+                        .find(|run| run.id == run_id)
+                        .is_some_and(Run::claim_undo);
+                drop(state);
+                let undone = claimed.then(|| keeper.undo(&run_id));
+                let mut state = lock(&shared);
+                if let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) {
                     run.checking = false;
                     run.timing.check = Some(after.ms);
                     run.timing.baseline = before.as_ref().map(|before| before.ms);
@@ -376,9 +385,12 @@ impl Acp {
                                 "The change broke the app, so it was undone: {first}"
                             ));
                         },
-                        Some(Err(error)) => run.warn(format!(
-                            "The change broke the app ({first}), and undoing it failed: {error}"
-                        )),
+                        Some(Err(error)) => {
+                            run.cancel_undo();
+                            run.warn(format!(
+                                "The change broke the app ({first}), and undoing it failed: {error}"
+                            ));
+                        },
                         None => {},
                     }
                 }
@@ -386,6 +398,10 @@ impl Acp {
                 state.unsaved = true;
             });
         if let Err(error) = checking {
+            let mut state = lock(&self.state);
+            if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
+                run.checking = false;
+            }
             tracing::warn!(
                 provider = "acp",
                 "cannot check the app after a run: {error}"
@@ -398,11 +414,12 @@ impl Acp {
         let Some(keeper) = self.keeper() else {
             return;
         };
-        let known = lock(&self.state)
+        let claimed = lock(&self.state)
             .runs
-            .iter()
-            .any(|run| run.id == id && run.owner == from && run.undoable());
-        if !known {
+            .iter_mut()
+            .find(|run| run.id == id && run.owner == from)
+            .is_some_and(Run::claim_undo);
+        if !claimed {
             return;
         }
         let undone = keeper.undo(id);
@@ -410,7 +427,10 @@ impl Acp {
         if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
             match undone {
                 Ok(()) => run.set_undone(),
-                Err(error) => run.warn(format!("Could not undo this run: {error}")),
+                Err(error) => {
+                    run.cancel_undo();
+                    run.warn(format!("Could not undo this run: {error}"));
+                },
             }
         }
         state.dirty = true;

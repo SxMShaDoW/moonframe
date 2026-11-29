@@ -30,8 +30,10 @@ const SETTLED: Duration = Duration::from_secs(60);
 
 pub(crate) fn run(context: &Context) {
     if let Some(left) = &context.replaces {
-        // Bounded: `finish` runs out of steps.
-        while !left.load(Ordering::Relaxed) {
+        while !left.load(Ordering::Acquire) {
+            if context.stopped() {
+                return;
+            }
             thread::sleep(STOPPING_POLL);
         }
     }
@@ -94,8 +96,9 @@ fn serve(context: &Context, reporter: &mut Reporter) -> Result<(), String> {
         .map_err(|error| format!("cannot start `{program}`: {error}"))?;
     let outbox = Arc::new(Outbox::new(&context.manifest));
     reporter.connected(true);
-    let result = drive(context, &mut child, &outbox, reporter);
-    finish(&mut child, &outbox, context.manifest.stop_grace);
+    let (result, waited) = drive(context, &mut child, &outbox, reporter);
+    let remaining_grace = context.manifest.stop_grace.saturating_sub(waited);
+    finish(&mut child, &outbox, remaining_grace);
     reporter.carry(outbox.load().1);
     result
 }
@@ -172,10 +175,16 @@ fn drive(
     child: &mut Child,
     outbox: &Arc<Outbox>,
     reporter: &mut Reporter,
-) -> Result<(), String> {
-    let stdin = child.stdin.take().ok_or("no stdin")?;
-    let stdout = child.stdout.take().ok_or("no stdout")?;
-    let stderr = child.stderr.take().ok_or("no stderr")?;
+) -> (Result<(), String>, Duration) {
+    let Some(stdin) = child.stdin.take() else {
+        return (Err("no stdin".to_owned()), Duration::ZERO);
+    };
+    let Some(stdout) = child.stdout.take() else {
+        return (Err("no stdout".to_owned()), Duration::ZERO);
+    };
+    let Some(stderr) = child.stderr.take() else {
+        return (Err("no stderr".to_owned()), Duration::ZERO);
+    };
     let name = context.name.clone();
     thread::spawn(move || {
         crate::lines::log_lines(stderr, |line| {
@@ -198,16 +207,19 @@ fn drive(
         !matches!(child.try_wait(), Ok(None))
     });
     match pumped {
-        Pumped::Stopped => Ok(()),
-        Pumped::Ended(Ended::Problem(problem)) => Err(problem),
+        Pumped::Stopped => (Ok(()), Duration::ZERO),
+        Pumped::Ended(Ended::Problem(problem)) => (Err(problem), Duration::ZERO),
         Pumped::Ended(Ended::Closed) => {
-            // Allow a normal exit to report its status, but leave this
-            // wait as soon as shutdown asks: `finish` owns the stop grace.
+            // Allow a normal exit to report its status, counting the wait
+            // against the single stop_grace budget so shutdown stays bounded.
+            let began = Instant::now();
             gone(child, context.manifest.stop_grace, || context.stopped());
-            Err(match child.try_wait() {
+            let waited = began.elapsed();
+            let err = match child.try_wait() {
                 Ok(Some(status)) => format!("exited ({status})"),
                 _ => "closed its output".to_owned(),
-            })
+            };
+            (Err(err), waited)
         },
     }
 }

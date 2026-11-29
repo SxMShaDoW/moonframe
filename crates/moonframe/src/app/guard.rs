@@ -76,11 +76,16 @@ impl MoonframeApp {
             self.close_guard = None;
             return false;
         }
-        guard.waiting = Some((closing, first));
+        // Keep an already-pending Quit from being downgraded to Window.
+        let effective = match guard.waiting {
+            Some((Closing::Quit, _)) => Closing::Quit,
+            _ => closing,
+        };
+        guard.waiting = Some((effective, first));
         let (owner, reply) = (guard.owner.clone(), guard.reply.clone());
         let msg = with_fields(
             &reply,
-            [("closing".to_owned(), Data::from(closing.name()))].into(),
+            [("closing".to_owned(), Data::from(effective.name()))].into(),
         );
         self.workspace.send("app:guard", &owner, msg);
         self.flush("app", cx);
@@ -112,11 +117,18 @@ impl MoonframeApp {
         }
         match request {
             Guard::Hold { reply, timeout } => {
+                // Preserve an active close/quit wait so re-sending Hold cannot
+                // reset the anti-trap timeout indefinitely.
+                let waiting = self
+                    .close_guard
+                    .as_ref()
+                    .filter(|guard| guard.owner == from)
+                    .and_then(|guard| guard.waiting);
                 self.close_guard = Some(CloseGuard {
                     owner: from.to_owned(),
                     reply,
                     timeout,
-                    waiting: None,
+                    waiting,
                 });
             },
             Guard::Stop => self.close_guard = None,

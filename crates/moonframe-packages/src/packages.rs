@@ -277,12 +277,24 @@ fn invisible(c: char) -> bool {
 /// push (git), ask for a Keychain item or reach an SSH host (usage). Their
 /// manifests are compiled in so the names are known wherever the command
 /// runs from. A native provider that gates on mod names belongs here.
+/// Settings keys a provider uses to gate privileged messages by mod name.
+const GATE_KEYS: &[&str] = &[
+    // keep-sorted start
+    "accounts",
+    "allow",
+    "folders",
+    "recorders",
+    "starters",
+    "writers",
+    // keep-sorted end
+];
+
 const GATED: &[(&str, &str, &[&str])] = &[
     // keep-sorted start
     (
         "acp",
         include_str!("../../../app/providers/acp/provider.toml"),
-        &["allow", "starters"],
+        &["allow", "folders", "starters"],
     ),
     (
         "docs",
@@ -295,6 +307,21 @@ const GATED: &[(&str, &str, &[&str])] = &[
         &["writers"],
     ),
     (
+        "github",
+        include_str!("../../../app/providers/github/provider.toml"),
+        &["accounts"],
+    ),
+    (
+        "gitlab",
+        include_str!("../../../app/providers/gitlab/provider.toml"),
+        &["accounts"],
+    ),
+    (
+        "speech",
+        include_str!("../../../app/providers/speech/provider.toml"),
+        &["recorders"],
+    ),
+    (
         "usage",
         include_str!("../../../app/providers/usage/provider.toml"),
         &["writers"],
@@ -302,11 +329,11 @@ const GATED: &[(&str, &str, &[&str])] = &[
     // keep-sorted end
 ];
 
-/// Every mod a built-in provider here may trust with a privileged message:
-/// the names under each [`GATED`] provider's keys, from its built-in
-/// manifest, the user's, and every installed package's, enabled or not
-/// (one can be enabled without asking). Which layer wins depends on what
-/// is installed, so all of them count.
+/// Every mod a built-in or profile provider here may trust with a privileged
+/// message: the names under each [`GATED`] provider's keys, plus any
+/// [`GATE_KEYS`] found in the user's or installed packages' `providers/*`
+/// manifests, enabled or not (one can be enabled without asking). Which layer
+/// wins depends on what is installed, so all of them count.
 pub fn writers(user: &Path) -> Vec<String> {
     let mut manifests: Vec<(String, &[&str])> = GATED
         .iter()
@@ -321,10 +348,15 @@ pub fn writers(user: &Path) -> Vec<String> {
         );
     }
     for folder in &folders {
-        manifests.extend(GATED.iter().filter_map(|(name, _, keys)| {
-            let path = folder.join("providers").join(name).join("provider.toml");
-            fs::read_to_string(path).ok().map(|text| (text, *keys))
-        }));
+        let Ok(entries) = fs::read_dir(folder.join("providers")) else {
+            continue;
+        };
+        for entry in entries.flatten() {
+            let path = entry.path().join("provider.toml");
+            if let Ok(text) = fs::read_to_string(path) {
+                manifests.push((text, GATE_KEYS));
+            }
+        }
     }
     let mut writers: Vec<String> = manifests
         .iter()

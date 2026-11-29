@@ -4,12 +4,7 @@
 use {
     serde_json::{Value, json},
     sha2::{Digest, Sha256},
-    std::{
-        fmt::Write as _,
-        fs,
-        path::{Path, PathBuf},
-        time::Instant,
-    },
+    std::{fmt::Write as _, fs, path::PathBuf, time::Instant},
 };
 
 const MAX_LISTED: usize = 400;
@@ -26,7 +21,10 @@ pub(super) struct Listing {
 
 /// `path` under `root`: `{ name, dir }`, folders first.
 pub(super) fn list_dir(root: &str, path: &str) -> Vec<Value> {
-    let Ok(names) = fs::read_dir(Path::new(root).join(path)) else {
+    let Ok(real) = inside(root, path) else {
+        return Vec::new();
+    };
+    let Ok(names) = fs::read_dir(real) else {
         return Vec::new();
     };
     let mut entries: Vec<(bool, String)> = names

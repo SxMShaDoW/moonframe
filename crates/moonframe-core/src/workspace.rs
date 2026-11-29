@@ -253,8 +253,9 @@ pub const DEMO: &str = "demo:";
 /// the last good view instead of blanking the window.
 #[derive(Default)]
 pub struct Slot {
-    /// The last working module until the new module's first view succeeds.
-    rollback: Option<Module>,
+    /// The last working module and its file path until the new module's first
+    /// view succeeds.
+    rollback: Option<(Module, Option<PathBuf>)>,
     module: Option<Module>,
     /// The file it was last loaded from.
     source: Option<PathBuf>,
