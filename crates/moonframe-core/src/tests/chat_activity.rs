@@ -93,10 +93,8 @@ fn collect_text(node: &Node, out: &mut Vec<String>) {
                 collect_text(&popover.content, out);
             }
         },
-        Node::Overlay(overlay) => {
-            if overlay.open {
-                collect_text(&overlay.content, out);
-            }
+        Node::Overlay(overlay) if overlay.open => {
+            collect_text(&overlay.content, out);
         },
         _ => {},
     }
@@ -151,13 +149,7 @@ fn count_class(node: &Node, target: &str) -> usize {
                     0
                 }
         },
-        Node::Overlay(overlay) => {
-            if overlay.open {
-                count_class(&overlay.content, target)
-            } else {
-                0
-            }
-        },
+        Node::Overlay(overlay) if overlay.open => count_class(&overlay.content, target),
         _ => 0,
     };
     own + children
