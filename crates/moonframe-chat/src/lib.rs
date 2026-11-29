@@ -57,6 +57,7 @@ mod commands;
 mod output;
 mod program;
 mod project;
+mod recording;
 // keep-sorted end
 
 #[cfg(unix)]
@@ -202,6 +203,10 @@ pub struct Chats {
     state: Shared,
     starters: Mods,
     program: Option<PathBuf>,
+    fixture: Option<PathBuf>,
+    fixture_error: Option<String>,
+    /// A recording may quit before its chat has a listening socket.
+    recording_starts: Vec<thread::JoinHandle<()>>,
     /// A `program` setting that named no file, passed over for the search.
     missing: Option<PathBuf>,
     /// Look only where the settings say: no search path, no installed apps.
@@ -263,6 +268,10 @@ impl Native for Chats {
             .and_then(Value::as_str)
             .unwrap_or("claude")
             .to_owned();
+        match recording::configure(&settings, host.dir(), self.program.as_deref()) {
+            Ok(fixture) => self.fixture = fixture,
+            Err(error) => self.fixture_error = Some(error),
+        }
         let state = std::env::var_os("XDG_STATE_HOME")
             .map(PathBuf::from)
             .or_else(|| home.map(|home| home.join(".local/state")));
@@ -316,15 +325,23 @@ impl Native for Chats {
 
 impl Drop for Chats {
     /// A reload or the app quitting: the connections end, so their threads
-    /// do; the chats' programs keep running and the next start attaches.
+    /// do. Recordings end here; regular chats keep running for the next attach.
     fn drop(&mut self) {
         let mut state = lock(&self.state);
         state.detached = true;
-        #[cfg(unix)]
         for chat in &mut state.chats {
+            if chat.agent == recording::AGENT {
+                end_chat(chat);
+                continue;
+            }
+            #[cfg(unix)]
             if let Some(writer) = chat.writer.take() {
                 let _ = writer.shutdown(std::net::Shutdown::Both);
             }
+        }
+        drop(state);
+        for starting in self.recording_starts.drain(..) {
+            let _ = starting.join();
         }
     }
 }
@@ -379,8 +396,15 @@ impl Chats {
                     _ => Ok(None),
                 };
                 let context = own.map(|own| own.or_else(|| self.start_context(owner, id)));
-                let command = context
-                    .and_then(|context| commands::command(action, message, context.as_deref()));
+                let command = context.and_then(|context| {
+                    // The fixture keys are the words submitted in the composer.
+                    let frame = context.as_deref().filter(|_| {
+                        !lock(&self.state)
+                            .chat(id)
+                            .is_some_and(|chat| chat.agent == recording::AGENT)
+                    });
+                    commands::command(action, message, frame)
+                });
                 match command {
                     Ok(command) => {
                         let reply = message.get("id").cloned().unwrap_or_else(|| json!(action));
@@ -414,6 +438,12 @@ impl Chats {
             .filter(|agent| !agent.is_empty())
             .unwrap_or(&self.default_agent)
             .to_owned();
+        if agent == recording::AGENT && self.fixture.is_none() {
+            return Err(self
+                .fixture_error
+                .clone()
+                .unwrap_or_else(|| "Mockup needs a configured chat fixture".into()));
+        }
         if !agent
             .chars()
             .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
@@ -456,7 +486,7 @@ impl Chats {
                 held: Vec::new(),
                 closing: false,
             });
-            trim(&mut state);
+            trim(&mut state, agent == recording::AGENT);
             if self
                 .output_cache
                 .as_ref()
@@ -465,14 +495,14 @@ impl Chats {
                 self.output_cache = None;
             }
             state.focus = Some(id.clone());
-            state.unsaved = true;
+            state.unsaved |= agent != recording::AGENT;
         }
         self.launch(host, &id, &agent, &cwd, load);
         Ok(id)
     }
 
     /// Starts the chat's program on a thread, then attaches to it.
-    fn launch(&self, host: &Handle, id: &str, agent: &str, cwd: &Path, load: Option<String>) {
+    fn launch(&mut self, host: &Handle, id: &str, agent: &str, cwd: &Path, load: Option<String>) {
         let Some(program) = self.program.clone() else {
             let mut state = lock(&self.state);
             if let Some(chat) = state.chat_mut(id) {
@@ -488,22 +518,28 @@ impl Chats {
             cwd.to_owned(),
             self.path.clone(),
         );
-        let log = self.store.as_ref().and_then(|store| {
+        let scripted = agent == recording::AGENT;
+        let log = self.store.as_ref().filter(|_| !scripted).and_then(|store| {
             let dir = store.parent()?.join("logs");
             std::fs::create_dir_all(&dir).ok()?;
             Some(dir.join(format!("{id}.log")))
         });
+        let fixture = self.fixture.clone().filter(|_| scripted);
         let spawned = thread::Builder::new()
             .name("chat-start".to_owned())
             .spawn(move || {
-                let started = program::spawn(&program::Spawn {
-                    program: &program,
-                    agent: &agent,
-                    cwd: &cwd,
-                    load: load.as_deref(),
-                    path: &path,
-                    log: log.as_deref(),
-                });
+                let started = program::spawn(
+                    &program::Spawn {
+                        program: &program,
+                        fixture: fixture.as_deref(),
+                        agent: &agent,
+                        cwd: &cwd,
+                        load: load.as_deref(),
+                        path: &path,
+                        log: log.as_deref(),
+                    },
+                    || fixture.is_some() && lock(&shared).detached,
+                );
                 let mut state = lock(&shared);
                 // Closed meanwhile, or the provider is gone: nothing would
                 // know of the program, so it ends.
@@ -519,7 +555,7 @@ impl Chats {
                         chat.pid = Some(pid);
                         chat.endpoint = Some(endpoint.clone());
                         chat.phase = Phase::Reconnecting;
-                        state.unsaved = true;
+                        state.unsaved |= !scripted;
                         state.dirty = true;
                         drop(state);
                         attach(shared, host, id, endpoint);
@@ -532,8 +568,13 @@ impl Chats {
                     },
                 }
             });
-        if let Err(error) = spawned {
-            tracing::warn!("chat: cannot start a chat: {error}");
+        match spawned {
+            Ok(starting) if scripted => {
+                self.recording_starts.retain(|thread| !thread.is_finished());
+                self.recording_starts.push(starting);
+            },
+            Ok(_) => {},
+            Err(error) => tracing::warn!("chat: cannot start a chat: {error}"),
         }
     }
 
@@ -570,7 +611,7 @@ impl Chats {
         chat.closing = true;
         end_chat(&mut chat);
         state.settle(host, id, "the chat was closed");
-        state.unsaved = true;
+        state.unsaved |= chat.agent != recording::AGENT;
         if self
             .output_cache
             .as_ref()
@@ -644,6 +685,7 @@ impl Chats {
     }
 
     fn look_for_agents(&self) {
+        let offers_mockup = self.fixture.is_some();
         let Some(program) = self.program.clone() else {
             return;
         };
@@ -652,7 +694,10 @@ impl Chats {
         let _ = thread::Builder::new()
             .name("chat-agents".to_owned())
             .spawn(move || {
-                let agents = program::agents(&program, &path);
+                let mut agents = program::agents(&program, &path);
+                if offers_mockup {
+                    agents.push(recording::AGENT.into());
+                }
                 let mut state = lock(&shared);
                 state.agents = agents;
                 state.dirty = true;
@@ -692,7 +737,9 @@ impl Chats {
                  providers/chat"
             );
         }
-        if let Some(missing) = &self.missing {
+        if let Some(error) = &self.fixture_error {
+            published["warning"] = json!(error);
+        } else if let Some(missing) = &self.missing {
             published["warning"] = json!(format!(
                 "`program` {} is not a file; sheprd-acp was looked for instead",
                 missing.display()
@@ -709,6 +756,7 @@ impl Chats {
         let records: Vec<Value> = state
             .chats
             .iter()
+            .filter(|chat| chat.agent != recording::AGENT)
             .map(|chat| {
                 json!({
                     "id": chat.id, "owner": chat.owner, "agent": chat.agent, "cwd": chat.cwd,
@@ -823,13 +871,12 @@ fn end_chat(chat: &mut Chat) {
 }
 
 /// Drops the oldest ended chats past [`MAX_CHATS`].
-fn trim(state: &mut State) {
-    while state.chats.len() > MAX_CHATS {
-        let Some(at) = state
-            .chats
-            .iter()
-            .rposition(|chat| matches!(chat.phase, Phase::Ended(_) | Phase::Failed(_)))
-        else {
+fn trim(state: &mut State, scripted: bool) {
+    let same_kind = |chat: &Chat| (chat.agent == recording::AGENT) == scripted;
+    while state.chats.iter().filter(|chat| same_kind(chat)).count() > MAX_CHATS {
+        let Some(at) = state.chats.iter().rposition(|chat| {
+            same_kind(chat) && matches!(chat.phase, Phase::Ended(_) | Phase::Failed(_))
+        }) else {
             break;
         };
         state.chats.remove(at);

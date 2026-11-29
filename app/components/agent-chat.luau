@@ -538,8 +538,9 @@ local function composer(props: Props, state: State, view: any, chat: any, servic
 	local agent = state.agent or props.agent or (service and service.default) or "claude"
 	local agent_event = "pick_agent"
 	local agent_name: string? = nil
-	if chat == nil and service and #(service.agents or {}) > 1 then
-		for _, name in service.agents do
+	local choices = if service then service.agents or {} else {}
+	if chat == nil and (#choices > 1 or (#choices == 1 and choices[1] ~= agent)) then
+		for _, name in choices do
 			table.insert(agents, { id = name, label = name, icon = agent_icon(name) })
 		end
 	elseif view and #(view.agents or {}) > 1 then
