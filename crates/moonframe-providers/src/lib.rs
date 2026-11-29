@@ -55,6 +55,7 @@ mod json;
 mod kept;
 pub mod lines;
 mod manifest;
+pub mod mcp;
 mod mods;
 pub mod native;
 mod options;

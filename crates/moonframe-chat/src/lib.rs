@@ -537,6 +537,8 @@ impl Chats {
                         load: load.as_deref(),
                         path: &path,
                         log: log.as_deref(),
+                        // No run of the app's: the server stamps its own.
+                        mcp_servers: &moonframe_providers::mcp::servers("", &agent),
                     },
                     || fixture.is_some() && lock(&shared).detached,
                 );

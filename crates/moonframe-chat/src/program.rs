@@ -24,6 +24,9 @@ use {
 const PROGRAMS: &[&str] = &["sheprd-acp", "herdr-acp"];
 /// How long a new chat may take to start listening.
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(20);
+/// The option that gives a chat's agent an MCP server of the app's. An
+/// older program lacks it and would refuse to start a chat given it.
+const MCP_OPTION: &str = "--mcp-server";
 
 /// The apps that bundle the program, in the order they are tried.
 const BUNDLES: &[&str] = &[
@@ -99,6 +102,24 @@ pub(crate) fn agents(program: &Path, path: &OsStr) -> Vec<String> {
     }
 }
 
+/// Whether `program` takes [`MCP_OPTION`], as its help names it.
+pub(crate) fn takes_mcp_servers(program: &Path) -> bool {
+    let output = Command::new(program)
+        .arg("--help")
+        .stdin(Stdio::null())
+        .stderr(Stdio::null())
+        .output();
+    output.is_ok_and(|output| {
+        output.status.success() && help_names_mcp_option(&String::from_utf8_lossy(&output.stdout))
+    })
+}
+
+/// Whether help text lists [`MCP_OPTION`] as one of its options.
+pub(crate) fn help_names_mcp_option(help: &str) -> bool {
+    help.lines()
+        .any(|line| line.trim_start().split_whitespace().next() == Some(MCP_OPTION))
+}
+
 /// What starts one chat.
 pub(crate) struct Spawn<'a> {
     pub program: &'a Path,
@@ -112,6 +133,9 @@ pub(crate) struct Spawn<'a> {
     pub path: &'a OsStr,
     /// Where the program's errors go.
     pub log: Option<&'a Path>,
+    /// MCP servers for the agent, each as ACP's `McpServerStdio`; given
+    /// only to a program that takes them (`takes_mcp_servers`).
+    pub mcp_servers: &'a [serde_json::Value],
 }
 
 /// Starts the chat program with no view, in a process group of its own so
@@ -128,6 +152,18 @@ pub(crate) fn spawn(
         command.args(["mockup", "--headless"]).arg(path);
     } else {
         command.arg("--headless").arg("--cwd").arg(spawn.cwd);
+        if !spawn.mcp_servers.is_empty() {
+            if takes_mcp_servers(spawn.program) {
+                for server in spawn.mcp_servers {
+                    command.arg(MCP_OPTION).arg(server.to_string());
+                }
+            } else {
+                tracing::info!(
+                    "chat: {} takes no {MCP_OPTION}; its agent starts without the app's MCP servers",
+                    spawn.program.display()
+                );
+            }
+        }
         match spawn.load {
             Some(session) => command.arg("--load").arg(session),
             None => command.arg("--choose"),
@@ -212,3 +248,7 @@ pub(crate) fn end(pid: u32) {
         .args(["/T", "/F", "/PID", &pid.to_string()])
         .status();
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;

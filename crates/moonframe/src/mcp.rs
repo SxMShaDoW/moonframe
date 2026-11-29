@@ -56,12 +56,12 @@ fn run(words: &[String]) -> ExitCode {
     }
 }
 
-/// The MCP servers to offer each agent session: this executable serving
-/// `diagrams` into the folder the `diagrams` provider reads, as ACP's
-/// `mcpServers` lists a stdio server.
-#[cfg(all(feature = "diagram", feature = "acp"))]
+/// The MCP servers to offer each agent session, `acp`'s runs and `chat`'s
+/// chats alike: this executable serving `diagrams` into the folder the
+/// `diagrams` provider reads, as ACP's `mcpServers` lists a stdio server.
+#[cfg(all(feature = "diagram", any(feature = "acp", feature = "chat")))]
 pub(crate) fn offer() {
-    moonframe_acp::offer_mcp_servers(|| {
+    moonframe_providers::mcp::offer(|| {
         let Ok(exe) = std::env::current_exe() else {
             return Vec::new();
         };
