@@ -92,6 +92,7 @@ const COMPILED: &[(&str, bool)] = &[
     ("chat", true),
     ("chat-ui", cfg!(feature = "chat-ui")),
     ("chat-ui-composer", cfg!(feature = "chat-ui-composer")),
+    ("chat-ui-embeds", cfg!(feature = "chat-ui-embeds")),
     ("chat-ui-messages", cfg!(feature = "chat-ui-messages")),
     ("chat-ui-nav", cfg!(feature = "chat-ui-nav")),
     ("chat-ui-people", cfg!(feature = "chat-ui-people")),

@@ -16,12 +16,14 @@ workspace = true
 chat-ui = [
   # keep-sorted start
   "chat-ui-composer",
+  "chat-ui-embeds",
   "chat-ui-messages",
   "chat-ui-nav",
   "chat-ui-people",
   # keep-sorted end
 ]
 chat-ui-composer = []
+chat-ui-embeds = []
 chat-ui-messages = []
 chat-ui-nav = []
 chat-ui-people = []

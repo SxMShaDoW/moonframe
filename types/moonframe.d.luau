@@ -2984,6 +2984,24 @@ type UseAheadBehindProps = {
 	read synced: boolean?,
 	read tooltip: string?,
 }
+type UseAudioClipProps = {
+	read peaks: { number }?,
+	read progress: number?,
+	read duration: number?,
+	read elapsed: number?,
+	read playing: boolean?,
+	read speed: number?,
+	read speeds: { number }?,
+	read transcript: string?,
+	read transcript_open: boolean?,
+	read label: string?,
+	read toggle: any,
+	read seek: any,
+	read speed_msg: any,
+	read transcript_msg: any,
+	read width: number?,
+	read to: string?,
+}
 type UseAudioMeterChannel = any
 type UseAudioMeterProps = {
 	read channels: { UseAudioMeterChannel },
@@ -3729,6 +3747,28 @@ type UseDropzoneProps = {
 	read width: number?,
 	read height: number?,
 }
+type UseEmbedCardSite = any
+type UseEmbedCardAuthor = any
+type UseEmbedCardField = any
+type UseEmbedCardProps = {
+	read color: string?,
+	read site: (string | UseEmbedCardSite)?,
+	read author: UseEmbedCardAuthor?,
+	read title: string?,
+	read url: string?,
+	read msg: any,
+	read description: string?,
+	read thumbnail: string?,
+	read image: string?,
+	read image_height: number?,
+	read fields: { UseEmbedCardField }?,
+	read footer: string?,
+	read timestamp: string?,
+	read dismiss: any,
+	read width: number?,
+	read to: string?,
+	read [number]: any,
+}
 type UseEmojiPickerCustomEmoji = any
 type UseEmojiPickerProps = {
 	read recent: { string }?,
@@ -4213,6 +4253,17 @@ type UseMarkdownProps = {
 	read scrolled: any,
 	read scroll_at: { read fraction: number, read seq: number? }?,
 }
+type UseMediaGridMediaItem = any
+type UseMediaGridProps = {
+	read items: { UseMediaGridMediaItem },
+	read width: number?,
+	read height: number?,
+	read gap: number?,
+	read msg: any,
+	read reveal: any,
+	read revealed: { [number]: boolean }?,
+	read to: string?,
+}
 type UseMemberListMember = any
 type UseMemberListGroup = any
 type UseMemberListProps = {
@@ -4259,6 +4310,17 @@ type UseMemberRowProps = {
 	read to: string?,
 	read tooltip: string?,
 	read actions: { any }?,
+}
+type UseMentionChipProps = {
+	read kind: string?,
+	read label: string,
+	read highlight: boolean?,
+	read icon: string?,
+	read avatar: string?,
+	read prefix: boolean?,
+	read msg: any,
+	read tooltip: string?,
+	read to: string?,
 }
 type UseMentionFieldPerson = any
 type UseMentionFieldProps = {
@@ -4649,6 +4711,24 @@ type UsePixelIconProps = {
 	read size: number?,
 	read mirror: boolean?,
 	read tooltip: string?,
+}
+type UsePollCardVoter = any
+type UsePollCardOption = any
+type UsePollCardProps = {
+	read question: string,
+	read subtitle: string?,
+	read options: { UsePollCardOption },
+	read multiple: boolean?,
+	read anonymous: boolean?,
+	read closed: boolean?,
+	read show_results: boolean?,
+	read total_votes: number?,
+	read remaining: string?,
+	read event: string?,
+	read end_poll: any,
+	read toggle_results: any,
+	read width: number?,
+	read to: string?,
 }
 type UsePrBadgeProps = {
 	read number: number | string,
@@ -5741,6 +5821,7 @@ type UseProps = {
 	["agent-chat"]: UseAgentChatProps,
 	["agent-run"]: UseAgentRunProps,
 	["ahead-behind"]: UseAheadBehindProps,
+	["audio-clip"]: UseAudioClipProps,
 	["audio-meter"]: UseAudioMeterProps,
 	["avatar-stack"]: UseAvatarStackProps,
 	["avatar"]: UseAvatarProps,
@@ -5797,6 +5878,7 @@ type UseProps = {
 	["dot-chart"]: UseDotChartProps,
 	["dropdown"]: UseDropdownProps,
 	["dropzone"]: UseDropzoneProps,
+	["embed-card"]: UseEmbedCardProps,
 	["emoji-picker"]: UseEmojiPickerProps,
 	["empty-state"]: UseEmptyStateProps,
 	["error-state"]: UseErrorStateProps,
@@ -5836,8 +5918,10 @@ type UseProps = {
 	["mail-row"]: UseMailRowProps,
 	["markdown-editor"]: UseMarkdownEditorProps,
 	["markdown"]: UseMarkdownProps,
+	["media-grid"]: UseMediaGridProps,
 	["member-list"]: UseMemberListProps,
 	["member-row"]: UseMemberRowProps,
+	["mention-chip"]: UseMentionChipProps,
 	["mention-field"]: UseMentionFieldProps,
 	["menu"]: UseMenuProps,
 	["message-actions"]: UseMessageActionsProps,
@@ -5865,6 +5949,7 @@ type UseProps = {
 	["pill-tabs"]: UsePillTabsProps,
 	["pill"]: UsePillProps,
 	["pixel-icon"]: UsePixelIconProps,
+	["poll-card"]: UsePollCardProps,
 	["pr-badge"]: UsePrBadgeProps,
 	["pr-row"]: UsePrRowProps,
 	["presence-dot"]: UsePresenceDotProps,

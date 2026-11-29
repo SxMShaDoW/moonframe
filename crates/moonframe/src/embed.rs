@@ -100,6 +100,15 @@ define_toolbox! {
         "components/**/chat-composer.luau",
         // keep-sorted end
     ],
+    "chat-ui-embeds" => CHAT_UI_EMBEDS_EXCLUDES: [
+        // keep-sorted start
+        "components/**/audio-clip.luau",
+        "components/**/embed-card.luau",
+        "components/**/media-grid.luau",
+        "components/**/mention-chip.luau",
+        "components/**/poll-card.luau",
+        // keep-sorted end
+    ],
     "chat-ui-messages" => CHAT_UI_MESSAGES_EXCLUDES: [
         // keep-sorted start
         "components/**/date-divider.luau",
@@ -361,6 +370,32 @@ mod tests {
         assert!(safe("../evil").is_err());
         assert!(safe("/etc/passwd").is_err());
     }
+    #[cfg(not(feature = "sealed"))]
+    #[test]
+    fn chat_embed_components_follow_chat_ui_embeds_feature() {
+        let expected = cfg!(feature = "chat-ui-embeds");
+        if cfg!(feature = "chat-ui") {
+            assert!(expected, "chat-ui umbrella must enable chat-ui-embeds");
+        }
+        for pattern in CHAT_UI_EMBEDS_EXCLUDES {
+            let file = pattern
+                .strip_prefix("components/**/")
+                .expect("expected components/**/ prefix");
+            let component = format!("components/{file}");
+            let demo = format!("components/demos/{file}");
+            assert_eq!(
+                Toolbox::get(&component).is_some(),
+                expected,
+                "{component} embedded state mismatch"
+            );
+            assert_eq!(
+                Toolbox::get(&demo).is_some(),
+                expected,
+                "{demo} embedded state mismatch"
+            );
+        }
+    }
+
     #[cfg(not(feature = "sealed"))]
     #[test]
     fn chat_ui_messages_components_follow_their_feature_flag() {
