@@ -124,6 +124,7 @@ ship only their selected components.
 | `chat-ui` | Umbrella opt-in feature for chat UI components in the embedded toolbox (enables `chat-ui-activity`). Off by default; the starter turns it on. |
 | `chat-ui-activity` | Embeds the chat activity, search & channel details components (`activity-feed`, `search-results`, `channel-details`) and their demos in the toolbox. Off by default; enabled by `chat-ui`. |
 | `speech` | The `speech` native provider: dictation from the microphone (`use "dictation"`), through Apple's on-device recognizer, a local program or a remote service. Opt-in. |
+| `terminals` | The `terminals` native provider: every terminal herdr-core and tmux run, the coding agents in them and what each is doing, for an agent workspace such as Moonmux. Opt-in. |
 | `tokio` | Async native-provider support. |
 | `wasm` | Wasmtime and building/running Wasm providers. |
 
