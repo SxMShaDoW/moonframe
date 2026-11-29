@@ -92,7 +92,28 @@ pub(super) fn ends(
     place: &Place<'_>,
     cx: Cx,
 ) -> Option<AnyElement> {
-    let axes = axes(direction, frame);
+    ends_on_axes(ends, axes(direction, frame), handle, painter, place, cx)
+}
+
+/// As [`ends`], for a vertically scrolling `ui.list`.
+pub(super) fn vertical(
+    ends: &Ends,
+    handle: &ScrollHandle,
+    painter: &Painter<'_, '_>,
+    place: &Place<'_>,
+    cx: Cx,
+) -> Option<AnyElement> {
+    ends_on_axes(ends, (false, true), handle, painter, place, cx)
+}
+
+fn ends_on_axes(
+    ends: &Ends,
+    axes: (bool, bool),
+    handle: &ScrollHandle,
+    painter: &Painter<'_, '_>,
+    place: &Place<'_>,
+    cx: Cx,
+) -> Option<AnyElement> {
     let key = format!("{:?}/{}", painter.window, place.path);
     if ends.scroll_end.is_none() {
         not_asked(painter, place);

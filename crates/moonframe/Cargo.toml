@@ -32,15 +32,20 @@ capture = ["dep:gpui-apple-capture", "dep:gpui-capture", "dep:gpui-platform-capt
 chat = ["dep:moonframe-chat"]
 # Test builds only: scripted ACP sessions for native recordings.
 chat-recording = ["chat", "moonframe-chat/chat-recording"]
-# Chat UI component sets: opt-in umbrella enabling every chat component group.
+# Umbrella opt-in for chat UI components and icons (Slack/Discord/Teams style).
+# Off by default; the starter turns it on.
 chat-ui = [
   # keep-sorted start
   "chat-ui-people",
+  "chat-ui-primitives",
   # keep-sorted end
 ]
 # People, presence and profile chat components (`presence-dot`, `member-row`,
 # `member-list`, `profile-card`, `self-dock`, `status-editor`, `people-picker`).
 chat-ui-people = []
+# Chat & call Lucide icons bundled for chat UI primitives. Off by default;
+# enabled by `chat-ui`.
+chat-ui-primitives = []
 default = [
   # keep-sorted start
   "acp",

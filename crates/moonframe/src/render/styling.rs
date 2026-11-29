@@ -362,24 +362,29 @@ pub(super) trait FrameExt: StyleExt + StatefulInteractiveElement {
 
 impl<E: StyleExt + StatefulInteractiveElement> FrameExt for E {}
 
+/// How near the end still counts as there, for the last line's rounding.
+const FOLLOW_SLACK: f32 = 24.;
+
+/// Whether `handle` is currently at (or within [`FOLLOW_SLACK`] of) its
+/// vertical end; a handle laid out for the first time (`0`, `0`) is at it.
+pub(super) fn at_vertical_end(handle: &ScrollHandle) -> bool {
+    -handle.offset().y >= handle.max_offset().y - px(FOLLOW_SLACK)
+}
+
 /// Keeps a frame with `follow` at its end while it is there: as the content
 /// grows, it scrolls along. Where the handle last laid out says whether the
 /// user is at the end; a frame laid out for the first time starts there.
 fn follow(handle: &ScrollHandle, axis: ScrollbarAxis) {
-    /// How near the end still counts as there, for the last line's rounding.
-    const SLACK: f32 = 24.;
     let offset = handle.offset();
     let max = handle.max_offset();
     if matches!(axis, ScrollbarAxis::Horizontal | ScrollbarAxis::Both)
-        && -offset.x >= max.x - px(SLACK)
+        && -offset.x >= max.x - px(FOLLOW_SLACK)
     {
         // GPUI clamps this to the newly laid-out content's right edge in
         // prepaint. scroll_to_bottom only changes y.
         handle.set_offset(point(-Pixels::MAX, offset.y));
     }
-    if matches!(axis, ScrollbarAxis::Vertical | ScrollbarAxis::Both)
-        && -offset.y >= max.y - px(SLACK)
-    {
+    if matches!(axis, ScrollbarAxis::Vertical | ScrollbarAxis::Both) && at_vertical_end(handle) {
         handle.scroll_to_bottom();
     }
 }
