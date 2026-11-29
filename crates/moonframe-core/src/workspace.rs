@@ -215,6 +215,11 @@ struct Mounted {
     of: InstanceOf,
     /// The module that drew it, which `to = "parent"` reaches.
     owner: String,
+    /// The mod whose own window it draws in, as its view last did (it
+    /// inherits the window of whoever draws it); `None` in the main window.
+    home: Option<String>,
+    /// Its window changed as it was drawn: it hears `app/window` once.
+    rehomed: bool,
 }
 
 /// Why a module's state was not kept: it holds what cannot be saved.

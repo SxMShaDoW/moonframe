@@ -6,61 +6,77 @@ impl Workspace {
     /// Shares a mod's own window state with its view and the instances it
     /// draws, and tells those that subscribe to `app/window`. `None` closes
     /// that context, returning them to the main window's state, which they
-    /// are told. Like its state, a mod's view is shared wherever it is
-    /// mounted.
+    /// are told (its instances as they are drawn again there). Like its
+    /// state, a mod's view is shared wherever it is mounted.
     pub fn set_mod_window(&mut self, name: &str, window: Option<WindowState>) {
         if name == SHELL || self.mod_windows.get(name).copied() == window {
             return;
         }
-        let (owned, value) = match window {
+        let value = match window {
             Some(window) => {
                 self.mod_windows.insert(name.to_owned(), window);
-                (None, window.data())
+                window.data()
             },
             None => {
-                // Who drew in it, before it goes: they are in the main
-                // window's now.
-                let owned: BTreeSet<String> = self
-                    .window_subscribers()
-                    .into_iter()
-                    .filter(|key| self.window_owner(key) == Some(name))
-                    .collect();
                 self.mod_windows.remove(name);
-                (Some(owned), self.window.data())
+                self.window.data()
             },
         };
+        // Those drawing in it now; instances that come to it or leave it
+        // hear as they are drawn again (`rehomed`).
         let deliveries: VecDeque<_> = self
             .deliveries(&format!("{APP_TOPIC}window"), &value)
             .into_iter()
-            .filter(|(_, key, _)| match &owned {
-                Some(owned) => owned.contains(key),
-                None => self.window_owner(key) == Some(name),
+            .filter(|(_, key, _)| {
+                key == name
+                    || self.instances.get(key).is_some_and(|mounted| {
+                        window.is_some() && mounted.home.as_deref() == Some(name)
+                    })
             })
             .collect();
         self.process(deliveries);
         self.settle();
     }
 
-    /// The mod whose own window the module `key` draws in: itself, or the
-    /// module that drew it (an instance inherits its owner's window), as
-    /// views take `app.window`; `None` in the main window.
+    /// The mod whose own window the module `key` draws in: itself, or for
+    /// an instance the one its view last drew in (that of the module that
+    /// draws it), as views take `app.window`; `None` in the main window.
     pub(crate) fn window_owner<'a>(&'a self, key: &'a str) -> Option<&'a str> {
-        let mut key = key;
-        // Owners nest no deeper than instances may.
-        for _ in 0..=MAX_INSTANCES {
-            if self.mod_windows.contains_key(key) {
-                return Some(key);
-            }
-            key = &self.instances.get(key)?.owner;
+        if self.mod_windows.contains_key(key) {
+            return Some(key);
         }
-        None
+        self.instances.get(key)?.home.as_deref()
     }
 
-    /// The modules that subscribe to `app/window`.
-    fn window_subscribers(&self) -> Vec<String> {
-        self.deliveries(&format!("{APP_TOPIC}window"), &Data::Nil)
+    /// `app/window` for each instance whose window changed as it was drawn
+    /// (now drawn by a module in another window), with that window's state.
+    pub(super) fn rehomed(&mut self) -> Vec<(String, String, Data)> {
+        let moved: BTreeSet<String> = self
+            .instances
+            .iter_mut()
+            .filter_map(|(key, mounted)| std::mem::take(&mut mounted.rehomed).then(|| key.clone()))
+            .collect();
+        if moved.is_empty() {
+            return Vec::new();
+        }
+        let main = self.window.data();
+        let homes: BTreeMap<String, Data> = moved
+            .iter()
+            .map(|key| {
+                let state = self
+                    .window_owner(key)
+                    .and_then(|home| self.mod_windows.get(home))
+                    .map_or_else(|| main.clone(), WindowState::data);
+                (key.clone(), state)
+            })
+            .collect();
+        let name = format!("{APP_TOPIC}window");
+        self.deliveries(&name, &Data::Nil)
             .into_iter()
-            .map(|(_, key, _)| key)
+            .filter_map(|(topic, key, _)| {
+                let value = homes.get(&key)?;
+                Some((topic, key.clone(), messages::topic_message(&name, value)))
+            })
             .collect()
     }
 }

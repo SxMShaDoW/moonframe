@@ -311,3 +311,44 @@ fn an_instance_hears_the_window_its_owner_draws_in_and_the_main_one_once_closed(
     workspace.set_mod_window("host", None);
     assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
 }
+
+#[test]
+fn an_instance_drawn_by_a_module_in_another_window_hears_that_one() {
+    // `away` draws the instance in its own window until told to stop, and
+    // hands it to `home`, in the main window, in the same turn.
+    let away = r#"return mod {
+  init = function() return { on = true } end,
+  update = function(state, msg)
+    state.on = false
+    return state, { { to = "home", msg = "on" } }
+  end,
+  view = function(state)
+    if state.on then return ui.mount { "looks", id = "one" } end
+    return ui.text("")
+  end,
+}"#;
+    let home = r#"return mod {
+  init = function() return { on = false } end,
+  update = function(state) state.on = true end,
+  view = function(state)
+    if state.on then return ui.mount { "looks", id = "one" } end
+    return ui.text("")
+  end,
+}"#;
+    let dir = app(&[("away", away), ("home", home), ("looks", LOOKS)]);
+    let mut workspace = Workspace::open(dir.path(), false);
+    let window = crate::WindowState::default();
+    let inactive = crate::WindowState {
+        active: false,
+        ..window
+    };
+    workspace.set_mod_window("away", Some(inactive));
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;");
+    // Drawn now in the main window, which is active: told so, once.
+    workspace.send("test", "away", Data::from("hand over"));
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
+    // The window it left goes on changing: none of its business now.
+    workspace.set_mod_window("away", Some(window));
+    workspace.set_mod_window("away", Some(inactive));
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
+}

@@ -62,6 +62,7 @@ impl Workspace {
             }
             // What modules sent from `init`, after the catch-up.
             let mut catch_up = catch_up;
+            catch_up.extend(self.rehomed());
             catch_up.extend(self.take_pending());
             if catch_up.is_empty() {
                 break;
@@ -304,6 +305,12 @@ impl Workspace {
     /// state stays saved, so they resume where they were if drawn again.
     fn render_instances(&mut self, app: &Rc<AppData>) {
         let mut windows = self.mod_windows.clone();
+        // Which mod's own window each draws in, as `windows` holds its state.
+        let mut homes: BTreeMap<String, String> = self
+            .mod_windows
+            .keys()
+            .map(|name| (name.clone(), name.clone()))
+            .collect();
         let mut queue: Vec<(String, Instance)> = Vec::new();
         let collect = |owner: &str, view: Option<&Node>, queue: &mut Vec<(String, Instance)>| {
             if let Some(view) = view {
@@ -333,6 +340,10 @@ impl Workspace {
             if let Some(window) = window {
                 windows.insert(key.clone(), window);
             }
+            let home = homes.get(&key).or_else(|| homes.get(&owner)).cloned();
+            if let Some(home) = &home {
+                homes.insert(key.clone(), home.clone());
+            }
             if !self.instances.contains_key(&key) {
                 let restored = if owner.starts_with(DEMO) {
                     None
@@ -348,12 +359,18 @@ impl Workspace {
                     slot,
                     of: instance.of.clone(),
                     owner: owner.clone(),
+                    home: home.clone(),
+                    rehomed: false,
                 });
                 self.load_instance(&key);
             }
             let Some(mounted) = self.instances.get_mut(&key) else {
                 continue;
             };
+            if mounted.home != home {
+                mounted.home = home;
+                mounted.rehomed = true;
+            }
             mounted.slot.set_props(&instance.props);
             mounted.slot.strict = self.strict;
             if mounted.slot.render(
