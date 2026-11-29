@@ -602,15 +602,15 @@ impl Workspace {
     /// Shares the main window's state with the views as `app.window`, and
     /// lets what they mount for it (a narrow layout's drawer) start in step.
     /// Each change is told to the modules that subscribe to `app/window`
-    /// (but a mod in a window of its own, which hears that window's), so one
-    /// can act as the window comes to the front, not only draw it.
+    /// (but those drawn in a mod's own window, which hear that window's),
+    /// so one can act as the window comes to the front, not only draw it.
     pub fn set_window(&mut self, window: WindowState) {
         if self.window != window {
             self.window = window;
             let deliveries: VecDeque<_> = self
                 .deliveries(&format!("{APP_TOPIC}window"), &window.data())
                 .into_iter()
-                .filter(|(_, key, _)| !self.mod_windows.contains_key(key))
+                .filter(|(_, key, _)| self.window_owner(key).is_none())
                 .collect();
             self.process(deliveries);
             self.settle();

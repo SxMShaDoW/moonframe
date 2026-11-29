@@ -827,8 +827,9 @@ return mod {
 - `app/window` tells each change of the window's state, with what views
   read as `app.window` (`active`, `maximized`, `fullscreen`, `display`,
   `size`, ...): a mod acts as the window comes to the front (marks what it
-  shows as seen) rather than only drawing it. A mod in a window of its own
-  hears that window. It is news, not kept: read `app.window` for now.
+  shows as seen) rather than only drawing it. A mod in a window of its own,
+  and what it mounts, hears that window, and the main window's state once
+  that window closes. It is news, not kept: read `app.window` for now.
 - Use a topic when several modules share a value; use `to = "<mod>"` when
   one module tells another.
 

@@ -290,3 +290,24 @@ fn a_mod_in_a_window_of_its_own_hears_that_window() {
     assert_eq!(heard(&workspace, "looks"), "inactive;active;");
     assert_eq!(heard(&workspace, "other"), "inactive;");
 }
+
+#[test]
+fn an_instance_hears_the_window_its_owner_draws_in_and_the_main_one_once_closed() {
+    let host = r#"return mod { view = function() return ui.mount { "looks", id = "one" } end }"#;
+    let dir = app(&[("host", host), ("looks", LOOKS)]);
+    let mut workspace = Workspace::open(dir.path(), false);
+    let window = crate::WindowState::default();
+    let inactive = crate::WindowState {
+        active: false,
+        ..window
+    };
+    workspace.set_mod_window("host", Some(inactive));
+    // The main window going is not the instance's: it draws in `host`'s.
+    workspace.set_window(inactive);
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;");
+    workspace.set_window(window);
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;");
+    // Closed, it is back in the main window, and told so.
+    workspace.set_mod_window("host", None);
+    assert_eq!(heard(&workspace, "looks#one"), "inactive;active;");
+}
