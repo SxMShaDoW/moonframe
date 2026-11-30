@@ -355,7 +355,7 @@ impl Projects {
     ) {
         match self.open_tree() {
             Some(dir) => self.write(from, name, id, move || work(&dir)),
-            None => self.finish(
+            None => self.record_action(
                 name,
                 id,
                 json!({ "ok": false, "error": "No work tree open" }),

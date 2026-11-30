@@ -440,3 +440,25 @@ fn a_work_tree_past_those_listed_can_be_opened() {
         last.to_str().unwrap()
     );
 }
+
+#[test]
+fn rejected_writes_never_clear_running_write_lock() {
+    let fixture = Fixture::new();
+    let mut projects = fixture.projects();
+    // Simulate a write already in flight.
+    projects.running = Some("commit".to_owned());
+
+    // 1. Unauthorized mod rejection must keep `running` intact.
+    projects.receive("untrusted", &json!({ "push": true }));
+    assert_eq!(projects.running.as_deref(), Some("commit"));
+
+    // 2. Busy rejection from authorized writer must keep `running` intact.
+    projects.receive("writer", &json!({ "pull": true }));
+    assert_eq!(projects.running.as_deref(), Some("commit"));
+
+    // 3. Validation rejections (empty commit / bad worktree) must keep `running` intact.
+    projects.receive("writer", &json!({ "commit": "   " }));
+    assert_eq!(projects.running.as_deref(), Some("commit"));
+    projects.receive("writer", &json!({ "worktree": "bad name!" }));
+    assert_eq!(projects.running.as_deref(), Some("commit"));
+}

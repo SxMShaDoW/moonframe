@@ -72,3 +72,45 @@ impl PostRun {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn post_run_undo_claim_enforces_single_execution_across_all_transitions() {
+        let mut state = PostRun::Unkept;
+        assert!(!state.is_kept());
+        assert!(!state.claim_undo());
+
+        // Kept without changes cannot be undone.
+        state = PostRun::Kept {
+            changed: false,
+            checking: false,
+            undo: UndoState::Ready,
+        };
+        assert!(!state.claim_undo());
+
+        // Kept with changes: first claim wins, second fails until cancel_undo.
+        state = PostRun::Kept {
+            changed: true,
+            checking: true,
+            undo: UndoState::Ready,
+        };
+        assert!(state.claim_undo());
+        assert!(!state.claim_undo(), "concurrent second claim must fail");
+        assert!(!state.undone());
+
+        // Failed undo releases the claim so user can retry.
+        state.cancel_undo();
+        assert!(state.claim_undo());
+
+        // Completed undo is terminal: neither claim_undo nor cancel_undo can reopen it.
+        state.set_undone();
+        assert!(state.undone());
+        assert!(!state.claim_undo());
+        state.cancel_undo();
+        assert!(state.undone());
+        assert!(!state.claim_undo());
+    }
+}

@@ -224,11 +224,7 @@ impl Library {
                 && on_disk != digest_text(body)
             {
                 let disk_text = read(path);
-                let stem = path
-                    .file_name()
-                    .and_then(|name| name.to_str())
-                    .unwrap_or("note.md");
-                let conflict = self.folder.free(stem, false);
+                let conflict = self.folder.free(&current.id, false);
                 let _ = atomic_write(&self.folder.path_of(&conflict, false), &disk_text);
             }
             atomic_write(path, body)?;
