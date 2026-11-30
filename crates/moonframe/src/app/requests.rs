@@ -4,7 +4,7 @@
 use super::*;
 
 impl MoonframeApp {
-    pub(super) fn play(&mut self, from: &str, sound: &Sound) {
+    fn play(&mut self, from: &str, sound: &Sound) {
         let file = match sound {
             Sound::Chime => None,
             Sound::File(src) => {
