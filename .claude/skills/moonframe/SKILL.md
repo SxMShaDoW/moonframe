@@ -2759,14 +2759,16 @@ reply, action = "transcript", ok, text | error, engine }`), `{ release = true
 `{ cancel = true }` (answered as a transcript with `cancelled = true`). Any other message
 checks the engines again. It publishes `{ available, reason?, engine?,
 engines, state ("idle" "recording" "transcribing"), owner?, level, seconds
-}`, each engine `{ name, title, kind ("apple" "command" "remote"), remote,
-ready, reason? }`; what was said goes only to the mod that asked. Engines are
+}`, each engine `{ name, title, kind ("apple" "command" "remote" "host"),
+remote, ready, reason? }`; what was said goes only to the mod that asked. Engines are
 `[settings.engines.<name>]`: `kind = "apple"` (macOS, on device, the bundled
 app only), `"command"` (`command = { ..., "{file}" }`, run without a shell,
 its output is the text), `"remote"` (`url`, `model`, `key_env`: OpenAI's
 `audio/transcriptions` request, https or http on this machine). `prefer`
 lists those picked by themselves, best first; a remote one is used by default
-only if the user lists it there. A mod that stops drawing `dictation` while
+only if the user lists it there. An app on the library adds its own engine
+in Rust (`Moonframe::speech_engine`, kind `host`, see docs/library.md): a
+ready one goes first unless `prefer` orders it. A mod that stops drawing `dictation` while
 listening (a closing dialog) sends `{ cancel = true }` itself, or the
 microphone stays on until `max_seconds`. `mods/feedback` is the example.
 

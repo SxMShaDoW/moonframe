@@ -2264,7 +2264,7 @@ export type Acp = {
 export type SpeechEngine = {
 	name: string,
 	title: string,
-	kind: "apple" | "command" | "remote",
+	kind: "apple" | "command" | "remote" | "host",
 	-- Whether the user's voice leaves this machine.
 	remote: boolean,
 	ready: boolean,
