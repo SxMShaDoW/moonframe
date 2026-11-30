@@ -51,6 +51,7 @@ mod doctor;
 #[cfg(all(test, unix, feature = "markdown"))]
 mod e2e;
 mod embed;
+mod front_selection;
 mod gallery;
 pub mod gestures;
 mod history;

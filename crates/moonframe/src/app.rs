@@ -74,6 +74,7 @@ mod picking;
 mod problems;
 mod quick_inspect;
 mod requests;
+mod selecting;
 mod sharing;
 mod text;
 mod toasts;
@@ -498,18 +499,7 @@ impl MoonframeApp {
             ),
         ]);
         self.workspace.set_appearance(self.look.appearance, fields);
-        // Drawn again in the new look, a view may have moved an instance
-        // to another window, which heard it and sent on: pass that on once
-        // this update is over.
-        if self.workspace.has_outgoing() {
-            let id = self.id;
-            cx.defer(move |cx| {
-                let app = hub::every(cx).into_iter().find(|app| app.read(cx).id == id);
-                if let Some(app) = app {
-                    app.update(cx, |app, cx| app.flush("theme", cx));
-                }
-            });
-        }
+        self.flush_after_look(cx);
     }
 
     /// Makes the window light, dark, or follow the system, keeping the
