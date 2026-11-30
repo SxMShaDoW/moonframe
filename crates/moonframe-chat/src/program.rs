@@ -12,8 +12,10 @@ use {
     std::{
         ffi::OsStr,
         fs::File,
+        io::{self, Read},
         path::{Path, PathBuf},
-        process::{Command, Stdio},
+        process::{Child, Command, Stdio},
+        sync::mpsc,
         thread,
         time::{Duration, Instant},
     },
@@ -24,6 +26,13 @@ use {
 const PROGRAMS: &[&str] = &["sheprd-acp", "herdr-acp"];
 /// How long a new chat may take to start listening.
 const LISTEN_TIMEOUT: Duration = Duration::from_secs(20);
+/// How long `--help` may take before giving up on app-provided MCP servers.
+const HELP_TIMEOUT: Duration = Duration::from_secs(5);
+/// How much of `--help` output to keep in memory; the rest is drained.
+const HELP_MAX_BYTES: u64 = 256 << 10;
+/// The option that gives a chat's agent an MCP server of the app's. An
+/// older program lacks it and would refuse to start a chat given it.
+const MCP_OPTION: &str = "--mcp-server";
 
 /// The apps that bundle the program, in the order they are tried.
 const BUNDLES: &[&str] = &[
@@ -99,6 +108,108 @@ pub(crate) fn agents(program: &Path, path: &OsStr) -> Vec<String> {
     }
 }
 
+/// Whether `program` takes [`MCP_OPTION`], as its help names it.
+pub(crate) fn takes_mcp_servers(program: &Path, path: &OsStr) -> bool {
+    takes_mcp_servers_within(program, path, HELP_TIMEOUT)
+}
+
+fn takes_mcp_servers_within(program: &Path, path: &OsStr, timeout: Duration) -> bool {
+    let mut command = Command::new(program);
+    command
+        .arg("--help")
+        .env("PATH", path)
+        .stdin(Stdio::null())
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    #[cfg(unix)]
+    {
+        use std::os::unix::process::CommandExt;
+        command.process_group(0);
+    }
+    let Ok(mut child) = command.spawn() else {
+        return false;
+    };
+    let Some(mut stdout) = child.stdout.take() else {
+        kill_and_reap(&mut child);
+        return false;
+    };
+    let (tx, rx) = mpsc::channel();
+    let Ok(reader) = thread::Builder::new()
+        .name("chat-help".to_owned())
+        .spawn(move || {
+            let mut output = Vec::new();
+            let _ = (&mut stdout).take(HELP_MAX_BYTES).read_to_end(&mut output);
+            let _ = io::copy(&mut stdout, &mut io::sink());
+            let _ = tx.send(output);
+        })
+    else {
+        kill_and_reap(&mut child);
+        return false;
+    };
+    let deadline = Instant::now() + timeout;
+    let status = loop {
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => {
+                let remaining = deadline.saturating_duration_since(Instant::now());
+                if remaining.is_zero() {
+                    tracing::warn!(
+                        "chat: {} --help did not finish within {timeout:?}; skipping {MCP_OPTION}",
+                        program.display()
+                    );
+                    kill_and_reap(&mut child);
+                    return false;
+                }
+                thread::sleep(remaining.min(Duration::from_millis(10)));
+            },
+            Err(_) => {
+                kill_and_reap(&mut child);
+                return false;
+            },
+        }
+    };
+    if !status.success() {
+        return false;
+    }
+    let remaining = deadline.saturating_duration_since(Instant::now());
+    match rx.recv_timeout(remaining) {
+        Ok(output) => {
+            let _ = reader.join();
+            help_names_mcp_option(&String::from_utf8_lossy(&output))
+        },
+        Err(_) => {
+            tracing::warn!(
+                "chat: {} --help did not close stdout within {timeout:?}; skipping {MCP_OPTION}",
+                program.display()
+            );
+            false
+        },
+    }
+}
+
+/// Forcefully ends a spawned child (and its process group) and reaps it.
+fn kill_and_reap(child: &mut Child) {
+    #[cfg(unix)]
+    {
+        use rustix::process::{Pid, Signal, kill_process_group};
+        if let Some(pid) = i32::try_from(child.id()).ok().and_then(Pid::from_raw) {
+            let _ = kill_process_group(pid, Signal::KILL);
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        end(child.id());
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
+/// Whether help text lists [`MCP_OPTION`] as one of its options.
+pub(crate) fn help_names_mcp_option(help: &str) -> bool {
+    help.lines()
+        .any(|line| line.split_whitespace().next() == Some(MCP_OPTION))
+}
+
 /// What starts one chat.
 pub(crate) struct Spawn<'a> {
     pub program: &'a Path,
@@ -112,6 +223,9 @@ pub(crate) struct Spawn<'a> {
     pub path: &'a OsStr,
     /// Where the program's errors go.
     pub log: Option<&'a Path>,
+    /// MCP servers for the agent, each as ACP's `McpServerStdio`; given
+    /// only to a program that takes them (`takes_mcp_servers`).
+    pub mcp_servers: &'a [serde_json::Value],
 }
 
 /// Starts the chat program with no view, in a process group of its own so
@@ -128,6 +242,18 @@ pub(crate) fn spawn(
         command.args(["mockup", "--headless"]).arg(path);
     } else {
         command.arg("--headless").arg("--cwd").arg(spawn.cwd);
+        if !spawn.mcp_servers.is_empty() {
+            if takes_mcp_servers(spawn.program, spawn.path) {
+                for server in spawn.mcp_servers {
+                    command.arg(MCP_OPTION).arg(server.to_string());
+                }
+            } else {
+                tracing::info!(
+                    "chat: {} takes no {MCP_OPTION}; its agent starts without the app's MCP servers",
+                    spawn.program.display()
+                );
+            }
+        }
         match spawn.load {
             Some(session) => command.arg("--load").arg(session),
             None => command.arg("--choose"),
@@ -212,3 +338,7 @@ pub(crate) fn end(pid: u32) {
         .args(["/T", "/F", "/PID", &pid.to_string()])
         .status();
 }
+
+#[cfg(test)]
+#[allow(clippy::unwrap_used)]
+mod tests;
