@@ -2430,6 +2430,16 @@ export type PickMsg = {
 	folder: string?,
 }
 
+-- What `{ to = "app:capture", msg = ... }` asks: the area of the screen the
+-- user picks with the system's crosshair (macOS), kept as a PNG in the image
+-- cache, and with `text` the words read in it on this machine. The mod hears
+-- `reply` back with `path`, `width`, `height` and `text`, with `cancelled =
+-- true` (Escape), or with `error`.
+export type CaptureMsg = {
+	text: boolean?,
+	reply: Data,
+}
+
 -- What `{ to = "app:share", msg = ... }` offers to the system's share menu
 -- (macOS), at the pointer. Files must be the app's (its folders, the image
 -- cache `~/.cache/<app>/images` or the share cache `~/.cache/<app>/share`)
@@ -2565,7 +2575,7 @@ export type DevtoolsMsg =
 -- in the Dock, changed at once until the app quits; macOS only),
 -- `"app:notify"` (`msg` a `NotifyMsg`), `"app:pick"` (`msg` a `PickMsg`),
 -- `"app:edit"` (`msg` an `EditMsg`), `"app:window"` (`msg` a `WindowMsg`),
--- `"app:devtools"` (`msg` a `DevtoolsMsg`), `"app:share"` (`msg` a `ShareMsg`), `"app:status-item"` (`msg` a
+-- `"app:devtools"` (`msg` a `DevtoolsMsg`), `"app:capture"` (`msg` a `CaptureMsg`), `"app:share"` (`msg` a `ShareMsg`), `"app:status-item"` (`msg` a
 -- `StatusItemMsg`), `"app:hotkey"` (`msg` a `HotkeyMsg`), `"app:pdf"` (`msg` a `PdfMsg`), `"app:text"` (`msg` a `TextMsg`) and `"app:open"` (`msg` a web address, opened in the system's browser, or one `mailto:` address without headers, opened in its mail app).
 export type Send = {
 	to: string,
