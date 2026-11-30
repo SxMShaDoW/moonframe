@@ -136,15 +136,21 @@ fn failure(status: u16, answer: Option<&Value>) -> String {
 
 /// Voice and key go in the clear over plain http, so only to this machine.
 fn secure(url: &str) -> bool {
-    if url.starts_with("https://") {
-        return true;
-    }
-    let Some(rest) = url.strip_prefix("http://") else {
+    let Ok(uri) = url.parse::<ureq::http::Uri>() else {
         return false;
     };
-    let host = rest.split('/').next().unwrap_or_default();
-    let host = host.rsplit_once(':').map_or(host, |(host, _)| host);
-    matches!(host, "localhost" | "127.0.0.1" | "[::1]")
+    let Some(authority) = uri.authority() else {
+        return false;
+    };
+    // Reject embedded credentials/userinfo (`http://127.0.0.1:80@evil.com`).
+    if authority.as_str().contains('@') {
+        return false;
+    }
+    match uri.scheme_str() {
+        Some("https") => true,
+        Some("http") => matches!(authority.host(), "localhost" | "127.0.0.1" | "[::1]"),
+        _ => false,
+    }
 }
 
 fn variable(name: &str) -> bool {

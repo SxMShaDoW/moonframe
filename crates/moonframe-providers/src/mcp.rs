@@ -1,0 +1,65 @@
+//! The MCP servers the app offers every agent session its native providers
+//! start, `acp`'s runs and `chat`'s chats alike: the app's own tools for
+//! its agents, such as `moonframe mcp diagrams`. One list, set once at
+//! launch, read as each session starts.
+
+use {serde_json::Value, std::sync::Mutex};
+
+/// What lists the servers, as ACP's `session/new` lists them
+/// (`{ name, command, args, env }`).
+static OFFERED: Mutex<Option<fn() -> Vec<Value>>> = Mutex::new(None);
+
+/// Offers what `servers` lists, asked again as each session starts (so a
+/// setting changed since is followed), to every session from now on;
+/// `{run}` and `{agent}` in their `args` are filled in per session.
+pub fn offer(servers: fn() -> Vec<Value>) {
+    if let Ok(mut offered) = OFFERED.lock() {
+        *offered = Some(servers);
+    }
+}
+
+/// The servers offered to the session of `run`, by `agent`: `{run}` and
+/// `{agent}` in their arguments become those, so a server can tell whose
+/// work it does. `run` is empty for a session the app keeps no run of.
+pub fn servers(run: &str, agent: &str) -> Vec<Value> {
+    let offered = OFFERED.lock().ok().and_then(|offered| *offered);
+    let mut servers = offered.map(|list| list()).unwrap_or_default();
+    fill(&mut servers, run, agent);
+    servers
+}
+
+fn fill(servers: &mut [Value], run: &str, agent: &str) {
+    for server in servers {
+        if let Some(Value::Array(args)) = server.get_mut("args") {
+            for arg in args {
+                if let Value::String(text) = arg {
+                    *text = text.replace("{run}", run).replace("{agent}", agent);
+                }
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use {super::*, serde_json::json};
+
+    #[test]
+    fn run_and_agent_are_filled_in_each_server_s_arguments() {
+        let mut servers = vec![
+            json!({"name": "a", "command": "/bin/a", "args": ["--run", "{run}", "--agent", "{agent}"], "env": []}),
+            json!({"name": "b", "command": "/bin/b", "args": ["x{agent}y"], "env": []}),
+        ];
+        fill(&mut servers, "r1", "codex");
+        assert_eq!(
+            servers[0]["args"],
+            json!(["--run", "r1", "--agent", "codex"])
+        );
+        assert_eq!(servers[1]["args"], json!(["xcodexy"]));
+        // A session with no run gets an empty one.
+        let mut servers =
+            vec![json!({"name": "a", "command": "/bin/a", "args": ["{run}"], "env": []})];
+        fill(&mut servers, "", "claude");
+        assert_eq!(servers[0]["args"], json!([""]));
+    }
+}

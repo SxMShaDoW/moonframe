@@ -81,38 +81,6 @@ const QUIT_WAIT: Duration = Duration::from_millis(1500);
 /// The longest request, instructions and context a mod may send.
 const MAX_TEXT: usize = 64 << 10;
 
-/// What lists the MCP servers every agent session is offered, as ACP's
-/// `session/new` lists them (`{ name, command, args, env }`): the app's
-/// own tools for its agents, such as `moonframe mcp diagrams`.
-static MCP_SERVERS: Mutex<Option<fn() -> Vec<Value>>> = Mutex::new(None);
-
-/// Offers what `servers` lists, asked again as each session starts (so a
-/// setting changed since is followed), to every session from now on;
-/// `{run}` and `{agent}` in their `args` are filled in per session.
-pub fn offer_mcp_servers(servers: fn() -> Vec<Value>) {
-    if let Ok(mut offered) = MCP_SERVERS.lock() {
-        *offered = Some(servers);
-    }
-}
-
-/// The servers offered to the session of `run`, by `agent`: `{run}` and
-/// `{agent}` in their arguments become those, so a server can tell whose
-/// work it does.
-pub(crate) fn mcp_servers(run: &str, agent: &str) -> Vec<Value> {
-    let offered = MCP_SERVERS.lock().ok().and_then(|offered| *offered);
-    let mut servers = offered.map(|list| list()).unwrap_or_default();
-    for server in &mut servers {
-        if let Some(Value::Array(args)) = server.get_mut("args") {
-            for arg in args {
-                if let Value::String(text) = arg {
-                    *text = text.replace("{run}", run).replace("{agent}", agent);
-                }
-            }
-        }
-    }
-    servers
-}
-
 /// Makes the provider, for the app's registry.
 pub fn native() -> Box<dyn Native> {
     Box::new(Acp::default())
@@ -243,13 +211,19 @@ impl Native for Acp {
         let now = now();
         {
             let mut state = lock(&self.state);
+            let mut timed_out = false;
             for run in &mut state.runs {
                 if run.status == Status::Starting
                     && now.saturating_sub(run.started()) > START_TIMEOUT.as_secs()
                 {
                     let why = format!("{} did not start in time", run.agent.title);
                     run.fail(why, now);
+                    timed_out = true;
                 }
+            }
+            if timed_out {
+                state.dirty = true;
+                state.unsaved = true;
             }
         }
         self.check_seal();
@@ -279,8 +253,9 @@ impl Native for Acp {
             self.with_own_run(from, id, |run, now| run.cancel(now));
         } else if let Some(id) = text("answer") {
             let option = text("option");
+            let question_id = message.get("question");
             self.with_own_run(from, id, |run, _| {
-                run.answer(option);
+                run.answer(option, question_id);
             });
         } else if let Some(id) = text("undo") {
             self.undo_run(from, id);
@@ -291,6 +266,7 @@ impl Native for Acp {
                 .runs
                 .retain(|run| !(run.id == id && run.owner == from && run.status.finished()));
             if state.runs.len() != before {
+                state.baselines.remove(id);
                 state.unsaved = true;
             }
             state.dirty = true;
@@ -331,8 +307,10 @@ impl Drop for Acp {
         {
             std::thread::sleep(Duration::from_millis(20));
         }
-        for (pid, _) in &leaving {
-            tree::signal(*pid, true);
+        for (pid, exited) in &leaving {
+            if !exited.load(Ordering::Acquire) {
+                tree::signal(*pid, true);
+            }
         }
     }
 }
@@ -361,7 +339,7 @@ impl Acp {
                 run.set_changed(changed);
                 if let (true, Some(baseline), Some(editable)) = (changed, baseline, &self.editable)
                 {
-                    run.checking = true;
+                    run.set_checking(true);
                     self.verify(&id, baseline, editable, &keeper);
                 }
             }
@@ -379,7 +357,7 @@ impl Acp {
         editable: &Editable,
         keeper: &Arc<dyn Keeper>,
     ) {
-        let (shared, keeper, id) = (Arc::clone(&self.state), Arc::clone(keeper), id.to_owned());
+        let (shared, keeper, run_id) = (Arc::clone(&self.state), Arc::clone(keeper), id.to_owned());
         let (command, cwd) = (editable.check.clone(), self.cwd.clone());
         let checking = std::thread::Builder::new()
             .name("acp-verify".to_owned())
@@ -387,14 +365,21 @@ impl Acp {
                 let before = baseline.wait();
                 let after = verify::run(&command, &cwd);
                 let added = before.as_ref().map(|before| after.added(before));
-                // Undone under the lock, so the user's Undo can't come
-                // between: one or the other takes the app back.
+                // Claim the undo under the lock so verify() and undo_run()
+                // cannot both run keeper.undo() for the same run.
                 let mut state = lock(&shared);
                 let broke = added.as_ref().is_some_and(|added| !added.is_empty());
-                let undoable = state.runs.iter().any(|run| run.id == id && run.undoable());
-                let undone = (broke && undoable).then(|| keeper.undo(&id));
-                if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
-                    run.checking = false;
+                let claimed = broke
+                    && state
+                        .runs
+                        .iter_mut()
+                        .find(|run| run.id == run_id)
+                        .is_some_and(Run::claim_undo);
+                drop(state);
+                let undone = claimed.then(|| keeper.undo(&run_id));
+                let mut state = lock(&shared);
+                if let Some(run) = state.runs.iter_mut().find(|run| run.id == run_id) {
+                    run.set_checking(false);
                     run.timing.check = Some(after.ms);
                     run.timing.baseline = before.as_ref().map(|before| before.ms);
                     let first = added
@@ -408,9 +393,12 @@ impl Acp {
                                 "The change broke the app, so it was undone: {first}"
                             ));
                         },
-                        Some(Err(error)) => run.warn(format!(
-                            "The change broke the app ({first}), and undoing it failed: {error}"
-                        )),
+                        Some(Err(error)) => {
+                            run.cancel_undo();
+                            run.warn(format!(
+                                "The change broke the app ({first}), and undoing it failed: {error}"
+                            ));
+                        },
                         None => {},
                     }
                 }
@@ -418,6 +406,10 @@ impl Acp {
                 state.unsaved = true;
             });
         if let Err(error) = checking {
+            let mut state = lock(&self.state);
+            if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
+                run.set_checking(false);
+            }
             tracing::warn!(
                 provider = "acp",
                 "cannot check the app after a run: {error}"
@@ -430,11 +422,12 @@ impl Acp {
         let Some(keeper) = self.keeper() else {
             return;
         };
-        let known = lock(&self.state)
+        let claimed = lock(&self.state)
             .runs
-            .iter()
-            .any(|run| run.id == id && run.owner == from && run.undoable());
-        if !known {
+            .iter_mut()
+            .find(|run| run.id == id && run.owner == from)
+            .is_some_and(Run::claim_undo);
+        if !claimed {
             return;
         }
         let undone = keeper.undo(id);
@@ -442,7 +435,10 @@ impl Acp {
         if let Some(run) = state.runs.iter_mut().find(|run| run.id == id) {
             match undone {
                 Ok(()) => run.set_undone(),
-                Err(error) => run.warn(format!("Could not undo this run: {error}")),
+                Err(error) => {
+                    run.cancel_undo();
+                    run.warn(format!("Could not undo this run: {error}"));
+                },
             }
         }
         state.dirty = true;
@@ -607,7 +603,7 @@ impl Acp {
             state.baselines.remove(&id);
             return Err(error);
         }
-        prune(&mut state.runs);
+        prune(&mut state);
         state.dirty = true;
         Ok(id)
     }
@@ -804,7 +800,7 @@ impl Acp {
             .flatten()
             .filter_map(Run::restore)
             .collect();
-        prune(&mut state.runs);
+        prune(&mut state);
         state.dirty = true;
     }
 }
@@ -856,12 +852,13 @@ fn run_id(serial: u64) -> String {
 }
 
 /// Keeps the newest runs, never dropping one that is going.
-fn prune(runs: &mut Vec<Run>) {
-    while runs.len() > MAX_RUNS {
-        let Some(oldest) = runs.iter().position(|run| run.status.finished()) else {
+fn prune(state: &mut State) {
+    while state.runs.len() > MAX_RUNS {
+        let Some(oldest) = state.runs.iter().position(|run| run.status.finished()) else {
             return;
         };
-        runs.remove(oldest);
+        let removed = state.runs.remove(oldest);
+        state.baselines.remove(&removed.id);
     }
 }
 

@@ -215,7 +215,7 @@ impl Vault {
             return Err(Error::Exists(path.to_string()));
         }
         let text = parse::with_id(text, &ulid());
-        write::write_journaled(&self.root, &self.journal, path, &text)?;
+        write::write_journaled(&self.root, &self.journal, path, &text, None)?;
         scan::refresh(&self.root, &mut self.index, path)?;
         Ok(text)
     }
@@ -327,7 +327,17 @@ impl Vault {
         }
         for pending in self.journal.pending() {
             if self.file(&pending.path).is_ok() {
-                write::atomic_write(&self.root.join(&pending.path), pending.text.as_bytes())?;
+                let target = self.root.join(&pending.path);
+                let unchanged = match (&pending.base, fs::read_to_string(&target)) {
+                    (Some(expected), Ok(current)) => {
+                        let current_digest = digest(&current);
+                        current_digest == *expected || current_digest == digest(&pending.text)
+                    },
+                    _ => true,
+                };
+                if unchanged {
+                    write::atomic_write(&target, pending.text.as_bytes())?;
+                }
             }
             self.journal.clear(&pending.path);
         }

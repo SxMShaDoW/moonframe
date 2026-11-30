@@ -417,11 +417,16 @@ impl Forge {
                         self.credential = None;
                         self.login = None;
                         self.data = Value::Null;
-                        self.status = Status::SignedOut;
-                        self.error = Some(format!(
-                            "{} refused the sign-in; sign in again",
-                            self.kind.title()
-                        ));
+                        // Do not clobber an active sign-in flow already under way.
+                        if !matches!(self.status, Status::Pending | Status::Verifying)
+                            && self.waiting.is_none()
+                        {
+                            self.status = Status::SignedOut;
+                            self.error = Some(format!(
+                                "{} refused the sign-in; sign in again",
+                                self.kind.title()
+                            ));
+                        }
                     },
                     Err(failure) => {
                         self.error = Some(failure.to_string());

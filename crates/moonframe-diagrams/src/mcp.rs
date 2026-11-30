@@ -112,13 +112,42 @@ impl Server {
     }
 
     /// Serves requests from `input` until it ends.
-    pub fn serve(&mut self, input: impl BufRead, mut output: impl Write) -> std::io::Result<()> {
-        for line in input.lines() {
-            let line = line?;
+    pub fn serve(
+        &mut self,
+        mut input: impl BufRead,
+        mut output: impl Write,
+    ) -> std::io::Result<()> {
+        use std::io::Read as _;
+        let mut raw = Vec::new();
+        loop {
+            raw.clear();
+            let mut limited = input.by_ref().take((MOST_LINE + 2) as u64);
+            let read = limited.read_until(b'\n', &mut raw)?;
+            if read == 0 {
+                break;
+            }
+            if raw.len() > MOST_LINE && !raw.ends_with(b"\n") {
+                // Drain the rest of the oversized line without allocating it.
+                let mut discard = Vec::new();
+                loop {
+                    discard.clear();
+                    let n = input.by_ref().take(8192).read_until(b'\n', &mut discard)?;
+                    if n == 0 || discard.ends_with(b"\n") {
+                        break;
+                    }
+                }
+                let answer = error(Value::Null, -32600, "request too large");
+                writeln!(output, "{answer}")?;
+                output.flush()?;
+                continue;
+            }
+            let line = String::from_utf8(raw.clone())
+                .map_err(|e| std::io::Error::new(std::io::ErrorKind::InvalidData, e))?;
+            let line = line.trim_end_matches(['\r', '\n']);
             if line.trim().is_empty() {
                 continue;
             }
-            if let Some(answer) = self.answer(&line) {
+            if let Some(answer) = self.answer(line) {
                 writeln!(output, "{answer}")?;
                 output.flush()?;
             }

@@ -272,8 +272,7 @@ impl Projects {
         }
     }
 
-    fn finish(&mut self, name: &str, id: Option<Value>, result: Value) {
-        self.running = None;
+    fn record_action(&mut self, name: &str, id: Option<Value>, result: Value) {
         let mut action = match result {
             Value::Object(map) => map,
             _ => Map::new(),
@@ -285,6 +284,11 @@ impl Projects {
         self.action = Some(Value::Object(action));
         // Look again: a commit or a work tree changes what shows.
         self.rescan = true;
+    }
+
+    fn finish(&mut self, name: &str, id: Option<Value>, result: Value) {
+        self.running = None;
+        self.record_action(name, id, result);
     }
 
     /// Picks up what finished; whether anything did.
@@ -313,10 +317,10 @@ impl Projects {
     ) {
         if !self.config.writers.iter().any(|writer| writer == from) {
             let error = format!("`{from}` may not write; see MOONFRAME_PROJECTS_WRITERS");
-            self.finish(name, id, json!({ "ok": false, "error": error }));
+            self.record_action(name, id, json!({ "ok": false, "error": error }));
         } else if let Some(running) = &self.running {
             let error = format!("{running} is still running");
-            self.finish(name, id, json!({ "ok": false, "error": error }));
+            self.record_action(name, id, json!({ "ok": false, "error": error }));
         } else {
             self.running = Some(name.to_owned());
             let name = name.to_owned();
@@ -351,7 +355,7 @@ impl Projects {
     ) {
         match self.open_tree() {
             Some(dir) => self.write(from, name, id, move || work(&dir)),
-            None => self.finish(
+            None => self.record_action(
                 name,
                 id,
                 json!({ "ok": false, "error": "No work tree open" }),
@@ -402,7 +406,7 @@ impl Projects {
         if let Some(message) = text_of(msg.get("commit")) {
             if self.open_tree().is_some() && message.trim().is_empty() {
                 let error = "Write a message to commit with";
-                self.finish("commit", id.clone(), json!({ "ok": false, "error": error }));
+                self.record_action("commit", id.clone(), json!({ "ok": false, "error": error }));
             } else {
                 self.write_or_refuse(from, "commit", id.clone(), move |dir| {
                     jobs::commit(dir, &message)
@@ -424,7 +428,7 @@ impl Projects {
                 });
             } else {
                 let error = "A branch name (letters, digits, . _ / -) in a repository";
-                self.finish("worktree", id, json!({ "ok": false, "error": error }));
+                self.record_action("worktree", id, json!({ "ok": false, "error": error }));
             }
         }
         self.state.keep(&self.config.kept);

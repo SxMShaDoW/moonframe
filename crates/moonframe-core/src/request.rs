@@ -9,6 +9,7 @@ use crate::{Command, Data, Error};
 
 // keep-sorted start
 mod awake;
+mod capture;
 mod corner;
 mod devtools;
 mod dock;
@@ -19,6 +20,7 @@ mod icon;
 mod mailto;
 mod pdf;
 mod pick;
+mod selection;
 mod share;
 mod status_item;
 mod text;
@@ -27,6 +29,7 @@ mod window;
 
 pub use {
     awake::Awake,
+    capture::{Capture, Captured},
     corner::{CornerAt, CornerRequest},
     devtools::{Devtools, DevtoolsPlace, MAX_SOURCE},
     dock::Dock,
@@ -36,6 +39,7 @@ pub use {
     icon::{AppIcon, ICON_TYPES},
     pdf::{Paper, Pdf, PdfSource, public_address},
     pick::{Pick, PickKind},
+    selection::{AccessibilityRequest, FrontApp, FrontSelection, MAX_SELECTION, SelectionRequest},
     share::Share,
     status_item::{StatusEntry, StatusIcon, StatusItem, StatusLook},
     text::{Selected, TextOf, TextRequest},
@@ -87,6 +91,9 @@ pub enum Request {
     /// `app:awake`: keeps the machine, and by default the display, from
     /// sleeping until this mod lets go; `app.awake` says how that stands.
     Awake(Awake),
+    /// `app:capture`: an area of the screen the user picks, kept as a
+    /// picture, with its text when asked; it goes back to the mod.
+    Capture(Capture),
     /// `app:dock`: a badge or a progress bar on the app's Dock icon.
     Dock(Dock),
     /// `app:restart`: starts a provider again, by name.
@@ -98,6 +105,12 @@ pub enum Request {
     /// `app:devtools`: where the Developer tools show, and a mod's source
     /// and state for them.
     Devtools(Devtools),
+    /// `app:selection`: what the app in front has selected, with where it
+    /// was, back to the mod that asked.
+    Selection(SelectionRequest),
+    /// `app:accessibility`: whether the app may read other apps (macOS's
+    /// Accessibility permission), asking the user when told to.
+    Accessibility(AccessibilityRequest),
     /// `app:open`: opens a web address (`https://` or `http://`) in the
     /// system's browser: a pull request, a sign-in page.
     Open(String),
@@ -181,66 +194,67 @@ impl Appearance {
 impl Request {
     /// The request a message to `app:<what>` makes.
     pub fn parse(what: &str, msg: &Data) -> Result<Self, Error> {
-        match what {
-            "command" => token(what, msg, Command::parse, Command::NAMES).map(Self::Command),
-            "appearance" => {
-                token(what, msg, Appearance::parse, Appearance::NAMES).map(Self::Appearance)
-            },
-            "theme" => theme(msg),
-            "sound" => sound(msg).map(Self::Sound),
-            "notify" => notify(msg),
-            "pick" => pick::pick(msg).map(Self::Pick),
-            "edit" => edit::edit(msg).map(Self::Edit),
-            "window" => window::window(msg).map(Self::Window),
-            "guard" => guard::guard(msg).map(Self::Guard),
-            "awake" => awake::awake(msg).map(Self::Awake),
-            "dock" => dock::dock(msg).map(Self::Dock),
-            "restart" => restart(msg).map(Self::Restart),
-            "open" => open(msg).map(Self::Open),
-            "icon" => icon::icon(msg).map(Self::Icon),
-            "devtools" => devtools::devtools(msg).map(Self::Devtools),
-            "share" => share::share(msg).map(Self::Share),
-            "status-item" => status_item::status_item(msg).map(Self::StatusItem),
-            "hotkey" => hotkey::hotkey(msg).map(Self::Hotkey),
-            "corner" => corner::corner(msg).map(Self::Corner),
-            "pdf" => pdf::pdf(msg).map(Self::Pdf),
-            "text" => text::text(msg).map(Self::Text),
-            _ => Err(Error::new(format!(
+        let Some(parse) = parser(what) else {
+            return Err(Error::new(format!(
                 "no `{APP}{what}`; the app takes {}",
                 NAMES
                     .iter()
                     .map(|name| format!("`{APP}{name}`"))
                     .collect::<Vec<_>>()
                     .join(", ")
-            ))),
-        }
+            )));
+        };
+        parse(msg)
     }
 }
 
-/// What a module can send to, after `app:`.
-pub const NAMES: &[&str] = &[
-    "command",
-    "appearance",
-    "theme",
-    "sound",
-    "notify",
-    "pick",
-    "edit",
-    "window",
-    "guard",
-    "awake",
-    "dock",
-    "restart",
-    "open",
-    "icon",
-    "devtools",
-    "share",
-    "status-item",
-    "hotkey",
-    "corner",
-    "pdf",
-    "text",
-];
+/// Reads a request's `msg`.
+type Parser = fn(&Data) -> Result<Request, Error>;
+
+/// Each request's name after `app:` and how its `msg` is read, declared
+/// once: they make [`NAMES`] and what [`Request::parse`] looks up.
+macro_rules! requests {
+    ($($name:literal => $parse:expr,)*) => {
+        /// What a module can send to, after `app:`.
+        pub const NAMES: &[&str] = &[$($name),*];
+
+        fn parser(what: &str) -> Option<Parser> {
+            match what {
+                $($name => Some($parse),)*
+                _ => None,
+            }
+        }
+    };
+}
+
+requests! {
+    "command" => |msg| token("command", msg, Command::parse, Command::NAMES).map(Request::Command),
+    "appearance" => |msg| {
+        token("appearance", msg, Appearance::parse, Appearance::NAMES).map(Request::Appearance)
+    },
+    "theme" => theme,
+    "sound" => |msg| sound(msg).map(Request::Sound),
+    "notify" => notify,
+    "pick" => |msg| pick::pick(msg).map(Request::Pick),
+    "edit" => |msg| edit::edit(msg).map(Request::Edit),
+    "window" => |msg| window::window(msg).map(Request::Window),
+    "guard" => |msg| guard::guard(msg).map(Request::Guard),
+    "awake" => |msg| awake::awake(msg).map(Request::Awake),
+    "capture" => |msg| capture::capture(msg).map(Request::Capture),
+    "dock" => |msg| dock::dock(msg).map(Request::Dock),
+    "restart" => |msg| restart(msg).map(Request::Restart),
+    "open" => |msg| open(msg).map(Request::Open),
+    "selection" => |msg| selection::selection(msg).map(Request::Selection),
+    "accessibility" => |msg| selection::accessibility(msg).map(Request::Accessibility),
+    "icon" => |msg| icon::icon(msg).map(Request::Icon),
+    "devtools" => |msg| devtools::devtools(msg).map(Request::Devtools),
+    "share" => |msg| share::share(msg).map(Request::Share),
+    "status-item" => |msg| status_item::status_item(msg).map(Request::StatusItem),
+    "hotkey" => |msg| hotkey::hotkey(msg).map(Request::Hotkey),
+    "corner" => |msg| corner::corner(msg).map(Request::Corner),
+    "pdf" => |msg| pdf::pdf(msg).map(Request::Pdf),
+    "text" => |msg| text::text(msg).map(Request::Text),
+}
 
 /// Longest address `app:open` opens.
 const MAX_URL: usize = 2048;

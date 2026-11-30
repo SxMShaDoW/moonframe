@@ -25,6 +25,8 @@ pub(crate) struct Inspecting {
     pub(crate) asker: Option<String>,
     /// Where the click landed, and the frames left until the layer is gone.
     click: Option<((f32, f32), u8)>,
+    /// Monotonic generation so cancelled or superseded picks never hijack a new one.
+    generation: u64,
 }
 
 impl Inspecting {
@@ -41,6 +43,11 @@ impl Ui {
         if from.starts_with(DEMO) {
             return;
         }
+        if self.inspecting.asker.is_some() {
+            self.answer_pick(None);
+        }
+        self.inspecting.generation = self.inspecting.generation.wrapping_add(1);
+        self.inspecting.click = None;
         self.inspecting.asker = Some(from.to_owned());
         let started = BTreeMap::from([
             ("asker".to_owned(), Data::String(from.to_owned())),
@@ -52,6 +59,9 @@ impl Ui {
 
     /// The click that ends the pick, at `(x, y)` in the window.
     pub(crate) fn pick_at(&mut self, at: (f32, f32)) {
+        if self.inspecting.asker.is_none() {
+            return;
+        }
         self.inspecting.click = Some((at, 2));
         if let Some(wake) = &self.waker {
             wake();
@@ -60,16 +70,23 @@ impl Ui {
 
     /// Each frame: asks what is under the click, once the layer has gone.
     pub(crate) fn settle_pick(&mut self, tx: &mut Tx) {
+        if self.inspecting.asker.is_none() {
+            self.inspecting.click = None;
+            return;
+        }
         match self.inspecting.click {
             Some(((x, y), 0)) => {
                 self.inspecting.click = None;
+                let generation = self.inspecting.generation;
                 let any = rune::Pick::new().transparent(true);
                 tx.element_at_with(
                     x,
                     y,
                     any,
-                    |ui: &mut Ui, picked: Option<Picked>, _: &mut Tx| {
-                        ui.answer_pick(picked.as_ref());
+                    move |ui: &mut Ui, picked: Option<Picked>, _: &mut Tx| {
+                        if ui.inspecting.generation == generation {
+                            ui.answer_pick(picked.as_ref());
+                        }
                     },
                 );
             },
@@ -86,6 +103,8 @@ impl Ui {
     /// Tells the mod that asked what was picked, if anything: `{ asker,
     /// picking = false, picked, element?, mod?, at?, report? }`.
     pub(crate) fn answer_pick(&mut self, picked: Option<&Picked>) {
+        self.inspecting.click = None;
+        self.inspecting.generation = self.inspecting.generation.wrapping_add(1);
         let Some(asker) = self.inspecting.asker.take() else {
             return;
         };

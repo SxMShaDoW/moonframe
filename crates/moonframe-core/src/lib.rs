@@ -66,9 +66,10 @@ pub use {
     pick_report::{PickReport, Sends},
     read::MAX_DOCUMENT,
     request::{
-        APP, AppIcon, Appearance, Awake, CornerAt, CornerRequest, Devtools, DevtoolsPlace, Dock,
-        Edit, EditChange, Guard, Hotkey, ICON_TYPES, MAX_SOURCE, Notification, Paper, Pdf,
-        PdfSource, Pick, PickKind, Request, SOUND_TYPES, Selected, Share, Sound, Splice,
+        APP, AccessibilityRequest, AppIcon, Appearance, Awake, Capture, Captured, CornerAt,
+        CornerRequest, Devtools, DevtoolsPlace, Dock, Edit, EditChange, FrontApp, FrontSelection,
+        Guard, Hotkey, ICON_TYPES, MAX_SELECTION, MAX_SOURCE, Notification, Paper, Pdf, PdfSource,
+        Pick, PickKind, Request, SOUND_TYPES, Selected, SelectionRequest, Share, Sound, Splice,
         StatusEntry, StatusIcon, StatusItem, StatusLook, TextOf, TextRequest, WindowRequest,
         public_address,
     },

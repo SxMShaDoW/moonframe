@@ -98,7 +98,9 @@ impl Slot {
         match fs::read_to_string(path) {
             Ok(source) => self.load_source(name, &source, Some(path), library),
             Err(error) => {
-                self.source = Some(path.to_owned());
+                if self.module.is_none() {
+                    self.source = Some(path.to_owned());
+                }
                 self.load_error = Some(Error::new(format!(
                     "cannot read {}: {error}",
                     path.display()
@@ -115,50 +117,64 @@ impl Slot {
         path: Option<&Path>,
         library: &Library,
     ) {
-        self.source = path.map(Path::to_owned);
         let (previous, restored, lost) = self.previous();
         let props = (self.props != Data::Nil).then_some(&self.props);
         let loaded = Module::load(name, source, previous.as_ref(), restored, props, library);
-        self.loaded(loaded, lost);
+        self.loaded(loaded, path.map(Path::to_owned), lost);
     }
 
     /// Loads an instance of the component `component`, keeping its state
     /// across reloads like a mod's.
     pub(super) fn load_component(&mut self, key: &str, component: &str, library: &Library) {
-        self.source = library.path(component);
         let (previous, restored, lost) = self.previous();
         let props = (self.props != Data::Nil).then_some(&self.props);
         let loaded =
             Module::load_component(key, component, previous.as_ref(), restored, props, library);
-        self.loaded(loaded, lost);
+        self.loaded(loaded, library.path(component), lost);
     }
 
     /// The state a load starts from: a reload keeps the running state, a
-    /// first load takes the saved one. With whether it is the saved one,
-    /// and why the running state could not be kept, when it could not.
-    fn previous(&mut self) -> (Option<Data>, bool, Option<Error>) {
+    /// first load borrows the saved one (kept until a load succeeds so a
+    /// broken top layer or first edit does not drop persisted state).
+    fn previous(&self) -> (Option<Data>, bool, Option<Error>) {
         match self.module.as_ref().map(Module::state) {
             Some(Ok(state)) => (Some(state), false, None),
             Some(Err(error)) => (None, false, Some(lost_state(error))),
             None => {
-                let saved = self.restored.take();
+                let saved = self.restored.clone();
                 let restored = saved.is_some();
                 (saved, restored, None)
             },
         }
     }
 
-    fn loaded(&mut self, loaded: Result<Module, Error>, lost: Option<Error>) {
+    fn loaded(
+        &mut self,
+        loaded: Result<Module, Error>,
+        source: Option<PathBuf>,
+        lost: Option<Error>,
+    ) {
         match loaded {
             Ok(module) => {
-                self.rollback = self.module.replace(module);
+                let previous_source = self.source.take();
+                self.source = source;
+                self.rollback = self
+                    .module
+                    .replace(module)
+                    .map(|previous| (previous, previous_source));
+                self.restored = None;
                 self.loads += 1;
                 self.fresh = true;
                 self.dirty = true;
                 self.load_error = None;
                 self.update_error = lost;
             },
-            Err(error) => self.load_error = Some(error),
+            Err(error) => {
+                if self.module.is_none() {
+                    self.source = source;
+                }
+                self.load_error = Some(error);
+            },
         }
     }
 
@@ -249,8 +265,12 @@ impl Slot {
                 });
             },
             Err(error) => {
-                if let Some(previous) = self.rollback.take() {
+                if let Some((mut previous, previous_source)) = self.rollback.take() {
+                    if self.props != Data::Nil {
+                        let _ = previous.set_props(&self.props);
+                    }
                     self.module = Some(previous);
+                    self.source = previous_source;
                     self.load_error = Some(error.clone());
                     self.fresh = false;
                 }

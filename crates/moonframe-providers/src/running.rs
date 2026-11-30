@@ -59,23 +59,35 @@ impl Running {
         }
     }
 
-    /// Remove finished failed candidates from the chain when retrying. Live
-    /// candidates must remain until cancelled so their original worker stops.
+    /// Remove finished or superseded unready candidates from the chain when
+    /// retrying, cancelling any unready build so it cannot race or activate
+    /// over a newer reload while preserving the healthy fallback underneath.
     pub(super) fn live(mut previous: Option<Self>) -> Option<Self> {
         while previous.as_ref().is_some_and(|old| {
-            old.leaving
+            let left = old
+                .leaving
                 .as_ref()
-                .is_some_and(|(_, left)| left.load(Ordering::Acquire))
+                .is_some_and(|(_, left)| left.load(Ordering::Acquire));
+            let superseded_unready = !old.ready.load(Ordering::Acquire)
+                && old
+                    .fallback
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .is_some();
+            left || superseded_unready
         }) {
-            let next = previous
-                .as_ref()
-                .and_then(|old| {
-                    old.fallback
-                        .lock()
-                        .unwrap_or_else(PoisonError::into_inner)
-                        .take()
-                })
-                .map(|old| *old);
+            let Some(old) = previous.take() else {
+                break;
+            };
+            // Take fallback before dropping `old` so `old.drop()` signals
+            // `old.stop = true` without stopping the healthy fallback underneath.
+            let next = old
+                .fallback
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take()
+                .map(|inner| *inner);
+            drop(old);
             previous = next;
         }
         previous

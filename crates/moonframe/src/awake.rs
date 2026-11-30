@@ -95,6 +95,11 @@ impl Awake {
         }
     }
 
+    /// Every mod or instance currently holding keep-awake.
+    pub(crate) fn owners(&self) -> Vec<String> {
+        self.holds.keys().cloned().collect()
+    }
+
     /// Takes `request` from `owner`; what to wait on, if the system has to
     /// be asked. A failed start shows in [`Self::data`].
     pub(crate) fn change(&mut self, owner: &str, request: Request) -> Option<Reply> {

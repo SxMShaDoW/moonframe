@@ -404,9 +404,9 @@ impl Terminals {
         sent
     }
 
-    /// Puts `text` in the terminal last used, if there is one.
+    /// Puts `text` in the terminal currently in use on screen, if there is one.
     pub(crate) fn paste(&self, text: &str) -> bool {
-        let Some(key) = self.current.borrow().clone() else {
+        let Some(key) = self.in_use() else {
             return false;
         };
         self.with(&key, |session| {
@@ -711,16 +711,25 @@ impl Ui {
                 told.push((view.owner.clone(), msg));
             }
         }
-        // A shell its mod has heard of goes once nothing draws it: a tab's is
-        // replaced under a new id, and must not hold a slot for ever.
+        // A shell its mod has heard of (or one that failed to start) goes once
+        // nothing draws it: it must not hold a slot for ever.
         let shown = self.terminals.shown.borrow();
         self.terminals
             .views
             .get_mut()
-            .retain(|key, view| !view.told || shown.contains(key));
+            .retain(|key, view| (!view.told && view.session.is_ok()) || shown.contains(key));
         let boxes = self.terminals.boxes.get_mut();
         let views = self.terminals.views.get_mut();
         boxes.retain(|key, _| views.contains_key(key));
+        if self
+            .terminals
+            .current
+            .borrow()
+            .as_ref()
+            .is_some_and(|key| !views.contains_key(key))
+        {
+            *self.terminals.current.borrow_mut() = None;
+        }
         drop(shown);
         for (owner, msg) in told {
             let exited = match msg {

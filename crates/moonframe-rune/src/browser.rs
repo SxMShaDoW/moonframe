@@ -204,8 +204,9 @@ impl Browsers {
                 if page.asked != want.url {
                     page.asked.clone_from(&want.url);
                     if let Some(url) = &want.url {
-                        page.local.store(is_file_url(url), Ordering::Relaxed);
+                        let was_local = page.local.swap(is_file_url(url), Ordering::AcqRel);
                         if let Err(problem) = page.view.load_url(url) {
+                            page.local.store(was_local, Ordering::Release);
                             tracing::warn!("cannot load {url}: {problem}");
                         }
                     }
@@ -276,10 +277,14 @@ impl Browsers {
         let mut pages = self.pages.borrow_mut();
         let mut messages = Vec::new();
         for (key, page) in pages.iter_mut() {
-            let Some(want) = wanted.get(key) else {
-                continue;
-            };
+            let want = wanted.get(key);
             for report in page.reports.try_iter() {
+                if let Report::Started(at) | Report::Finished(at) = &report {
+                    page.url = Some(at.clone());
+                }
+                let Some(want) = want else {
+                    continue;
+                };
                 let url = |at: &str| Data::String(at.to_owned());
                 match &report {
                     Report::Title(title) => {
@@ -290,7 +295,6 @@ impl Browsers {
                         }
                     },
                     Report::Started(at) | Report::Finished(at) => {
-                        page.url = Some(at.clone());
                         let loading = matches!(report, Report::Started(_));
                         if let Some(msg) = &want.loading {
                             let note = [("loading", Data::from(loading)), ("url", url(at))];
@@ -365,8 +369,9 @@ impl Ui {
         let Some(page) = pages.get(&format!("{owner}/{id}")) else {
             return false;
         };
-        page.local.store(is_file_url(&url), Ordering::Relaxed);
+        let was_local = page.local.swap(is_file_url(&url), Ordering::AcqRel);
         if let Err(problem) = page.view.load_url(&url) {
+            page.local.store(was_local, Ordering::Release);
             tracing::warn!("cannot load {url}: {problem}");
         }
         true

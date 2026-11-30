@@ -19,6 +19,18 @@ impl Workspace {
     /// Draws everything, hands each module loaded since the last time the
     /// current value of the topics it hears (so one that joins late starts
     /// in step), draws again if that changed anything, and saves state.
+    /// Draws the views again, as [`Workspace::settle`] does without running
+    /// what modules sent: only telling an instance now drawn in another
+    /// window (`app/window`), and settling after that.
+    pub(super) fn redraw(&mut self) {
+        self.render();
+        let moved: VecDeque<_> = self.rehomed().into();
+        if !moved.is_empty() {
+            self.process(moved);
+            self.settle();
+        }
+    }
+
     pub(super) fn settle(&mut self) {
         // Each round can mount instances, which then hear their topics.
         for _ in 0..4 {
@@ -62,6 +74,7 @@ impl Workspace {
             }
             // What modules sent from `init`, after the catch-up.
             let mut catch_up = catch_up;
+            catch_up.extend(self.rehomed());
             catch_up.extend(self.take_pending());
             if catch_up.is_empty() {
                 break;
@@ -304,6 +317,12 @@ impl Workspace {
     /// state stays saved, so they resume where they were if drawn again.
     fn render_instances(&mut self, app: &Rc<AppData>) {
         let mut windows = self.mod_windows.clone();
+        // Which mod's own window each draws in, as `windows` holds its state.
+        let mut homes: BTreeMap<String, String> = self
+            .mod_windows
+            .keys()
+            .map(|name| (name.clone(), name.clone()))
+            .collect();
         let mut queue: Vec<(String, Instance)> = Vec::new();
         let collect = |owner: &str, view: Option<&Node>, queue: &mut Vec<(String, Instance)>| {
             if let Some(view) = view {
@@ -311,8 +330,13 @@ impl Workspace {
             }
         };
         collect(SHELL, self.shell.view(), &mut queue);
-        for (name, slot) in self.mods.iter().chain(&self.demos) {
+        for (name, slot) in &self.mods {
             collect(name, slot.view(), &mut queue);
+        }
+        if self.demos_shown {
+            for (name, slot) in &self.demos {
+                collect(name, slot.view(), &mut queue);
+            }
         }
         let mut drawn = BTreeSet::new();
         while let Some((owner, instance)) = queue.pop() {
@@ -333,6 +357,10 @@ impl Workspace {
             if let Some(window) = window {
                 windows.insert(key.clone(), window);
             }
+            let home = homes.get(&key).or_else(|| homes.get(&owner)).cloned();
+            if let Some(home) = &home {
+                homes.insert(key.clone(), home.clone());
+            }
             if !self.instances.contains_key(&key) {
                 let restored = if owner.starts_with(DEMO) {
                     None
@@ -348,12 +376,18 @@ impl Workspace {
                     slot,
                     of: instance.of.clone(),
                     owner: owner.clone(),
+                    home: home.clone(),
+                    rehomed: false,
                 });
                 self.load_instance(&key);
             }
             let Some(mounted) = self.instances.get_mut(&key) else {
                 continue;
             };
+            if mounted.home != home {
+                mounted.home = home;
+                mounted.rehomed = true;
+            }
             mounted.slot.set_props(&instance.props);
             mounted.slot.strict = self.strict;
             if mounted.slot.render(
@@ -376,8 +410,13 @@ impl Workspace {
             }
         };
         doze(SHELL, self.shell.view(), &mut asleep);
-        for (name, slot) in self.mods.iter().chain(&self.demos) {
+        for (name, slot) in &self.mods {
             doze(name, slot.view(), &mut asleep);
+        }
+        if self.demos_shown {
+            for (name, slot) in &self.demos {
+                doze(name, slot.view(), &mut asleep);
+            }
         }
         for (key, mounted) in &self.instances {
             if drawn.contains(key) {
