@@ -2513,6 +2513,17 @@ export type HotkeyMsg = {
 	release: boolean?,
 }
 
+-- What `{ to = "app:corner", msg = ... }` claims (macOS): a screen corner
+-- that opens the mod `window` there when the pointer rests in it a moment or
+-- a drag (a file, some text) reaches it. `at` is "top-left", "top-right",
+-- "bottom-left", "bottom-right" or "auto" (the first Hot Corners and other
+-- mods leave free). `{ release = true }` gives it back.
+export type CornerMsg = {
+	at: ("top-left" | "top-right" | "bottom-left" | "bottom-right" | "auto")?,
+	window: string?,
+	release: boolean?,
+}
+
 -- What `{ to = "app:pdf", msg = ... }` makes: a page as a PDF file (macOS).
 -- One of `html`, `html_file` and `url`. With `reply`, the mod hears it back
 -- with `path` (the file written) or `error`.
@@ -2596,7 +2607,7 @@ export type DevtoolsMsg =
 -- `"app:notify"` (`msg` a `NotifyMsg`), `"app:pick"` (`msg` a `PickMsg`),
 -- `"app:edit"` (`msg` an `EditMsg`), `"app:window"` (`msg` a `WindowMsg`),
 -- `"app:devtools"` (`msg` a `DevtoolsMsg`), `"app:capture"` (`msg` a `CaptureMsg`), `"app:share"` (`msg` a `ShareMsg`), `"app:selection"` (`msg` a `SelectionMsg`), `"app:accessibility"` (`msg` an `AccessibilityMsg`), `"app:status-item"` (`msg` a
--- `StatusItemMsg`), `"app:hotkey"` (`msg` a `HotkeyMsg`), `"app:pdf"` (`msg` a `PdfMsg`), `"app:text"` (`msg` a `TextMsg`) and `"app:open"` (`msg` a web address, opened in the system's browser, or one `mailto:` address without headers, opened in its mail app).
+-- `StatusItemMsg`), `"app:hotkey"` (`msg` a `HotkeyMsg`), `"app:corner"` (`msg` a `CornerMsg`), `"app:pdf"` (`msg` a `PdfMsg`), `"app:text"` (`msg` a `TextMsg`) and `"app:open"` (`msg` a web address, opened in the system's browser, or one `mailto:` address without headers, opened in its mail app).
 export type Send = {
 	to: string,
 	msg: Data,

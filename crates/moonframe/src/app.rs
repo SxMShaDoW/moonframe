@@ -49,6 +49,7 @@ use {crate::terminal::Terminals, listeners::wake_on_output};
 mod acting;
 mod appearance;
 mod capturing;
+mod corners;
 mod devtools;
 mod dialogs;
 mod entries;

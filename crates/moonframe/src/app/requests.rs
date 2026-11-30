@@ -71,6 +71,7 @@ impl MoonframeApp {
             Request::Selection(request) => self.selection_request(from, request, cx),
             Request::Accessibility(request) => self.accessibility_request(from, request, cx),
             Request::Capture(request) => self.capture_request(from, request, cx),
+            Request::Corner(request) => self.corner_request(from, request, cx),
             Request::StatusItem(request) => self.status_item_request(from, request, cx),
             Request::Hotkey(request) => self.hotkey_request(from, request, cx),
             Request::Pdf(request) => self.pdf_request(from, request, cx),

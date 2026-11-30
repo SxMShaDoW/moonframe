@@ -1087,6 +1087,18 @@ ui.button { icon = "share", tooltip = "Share", to = "app:share",
   hotkey's action has nothing to work on. Elsewhere than macOS it does
   nothing. What it sends goes to the front main window's mod, and the app
   does not come forward: send `app:command` `"activate"` for that.
+- `app:corner`, `msg` `{ at, window }`: a screen corner for a drop target
+  (macOS). Once the pointer rests in that corner of any screen for about
+  300 ms, or a drag (files from Finder, text) reaches it, the mod `window`
+  opens in its own window at that corner, without the menu bar and Dock,
+  where its `drop = <msg>` takes the files; it fires once until the
+  pointer leaves. `at` is `"top-left"`, `"top-right"`, `"bottom-left"`,
+  `"bottom-right"` or `"auto"`: the first of bottom-right, bottom-left,
+  top-right and top-left that no Hot Corner (System Settings, Desktop &
+  Dock) and no other mod uses. One corner per mod (a new claim moves it),
+  one mod per corner; `{ release = true }` gives it back, as does the mod
+  going or loading again without asking: claim it from `init`. Off macOS,
+  and with every corner taken, the claim is the sender's error.
 - `app:hotkey`, `msg` `{ keys, msg, to? }`: claims `keys` (`ctrl-alt-l`,
   named as `keys` are, with two modifiers, not both shift, or a function
   key: one alone would take ⌘C, Ctrl-A or ⌥E from every app) system-wide
