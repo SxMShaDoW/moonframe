@@ -2,7 +2,8 @@
 //! user talks, and the words come back to that mod. The microphone is
 //! read here; turning sound into text is an engine's job, chosen in
 //! provider.toml: Apple's on-device recognizer, a local program, or a
-//! remote service (see `engine`).
+//! remote service (see `engine`), or one the app answers in its own Rust
+//! ([`SpeechEngine`], `Moonframe::speech_engine`).
 //!
 //! Messages (only from mods in `[settings] recorders`; a take obeys only
 //! the mod that started it):
@@ -37,16 +38,20 @@ mod tests;
 
 pub use {
     audio::Audio,
+    engine::{Cancel, HostEngine, SpeechEngine},
     mic::{Microphone, System, Take},
 };
 use {
-    engine::{Cancel, Engine, Engines, Status},
+    engine::{Engine, Engines, Status},
     moonframe_core::Data,
     moonframe_providers::{Handle, Mods, Native, from_json, owner, to_json},
     serde_json::{Value, json},
     std::{
         io::Write,
-        sync::{Arc, Mutex, MutexGuard, PoisonError},
+        sync::{
+            Arc, Mutex, MutexGuard, PoisonError,
+            atomic::{AtomicBool, Ordering},
+        },
         thread,
         time::{Duration, Instant},
     },
@@ -63,7 +68,13 @@ const MIN_SECONDS: f32 = 0.2;
 
 /// Makes the provider, for the app's registry.
 pub fn native() -> Box<dyn Native> {
-    Box::new(Speech::new(Box::new(System)))
+    native_with(Vec::new())
+}
+
+/// The provider with the app's own engines, `hosts`, besides those its
+/// settings name: a ready one is chosen first unless `prefer` orders it.
+pub fn native_with(hosts: Vec<HostEngine>) -> Box<dyn Native> {
+    Box::new(Speech::new(Box::new(System)).with_hosts(hosts))
 }
 
 /// Who asked for what's under way.
@@ -95,11 +106,15 @@ fn lock<T>(shared: &Mutex<T>) -> MutexGuard<'_, T> {
 
 pub struct Speech {
     microphone: Box<dyn Microphone>,
+    /// The app's own engines, in the order it registered them.
+    hosts: Vec<HostEngine>,
     recorders: Mods,
     engines: Engines,
     max_seconds: u32,
     /// What the last check found; `None` while it runs for the first time.
     statuses: Shared<Option<Vec<Status>>>,
+    /// Single-flight guard so concurrent refreshes cannot spawn unbounded threads.
+    checking: Arc<AtomicBool>,
     phase: Phase,
     last: Option<Value>,
 }
@@ -109,27 +124,53 @@ impl Speech {
     pub fn new(microphone: Box<dyn Microphone>) -> Self {
         Self {
             microphone,
+            hosts: Vec::new(),
             recorders: Mods::default(),
             engines: Engines::default(),
             max_seconds: MAX_SECONDS,
             statuses: Arc::default(),
+            checking: Arc::new(AtomicBool::new(false)),
             phase: Phase::Idle,
             last: None,
         }
     }
 
-    /// Looks at the engines off this thread: one may ask the login shell.
-    fn check_engines(&self) {
-        let engines = self.engines.all.clone();
-        let statuses = Arc::clone(&self.statuses);
-        thread::spawn(move || {
-            let found = engines.iter().map(Engine::check).collect();
-            *lock(&statuses) = Some(found);
-        });
+    /// With the app's own engines, `hosts`.
+    pub fn with_hosts(mut self, hosts: Vec<HostEngine>) -> Self {
+        self.hosts = hosts;
+        self
     }
 
-    fn statuses(&self) -> Vec<Status> {
-        lock(&self.statuses).clone().unwrap_or_default()
+    /// Looks at the engines off this thread: one may ask the login shell.
+    /// Single-flight so bursts of messages cannot spawn unbounded threads or
+    /// let an older check overwrite a newer one.
+    fn check_engines(&self) {
+        if self
+            .checking
+            .compare_exchange(false, true, Ordering::AcqRel, Ordering::Acquire)
+            .is_err()
+        {
+            return;
+        }
+        let engines = self.engines.all.clone();
+        let statuses = Arc::clone(&self.statuses);
+        let checking = Arc::clone(&self.checking);
+        let spawned = thread::Builder::new()
+            .name("speech-check".to_owned())
+            .spawn(move || {
+                struct Reset(Arc<AtomicBool>);
+                impl Drop for Reset {
+                    fn drop(&mut self) {
+                        self.0.store(false, Ordering::Release);
+                    }
+                }
+                let _reset = Reset(checking);
+                let found = engines.iter().map(Engine::check).collect();
+                *lock(&statuses) = Some(found);
+            });
+        if spawned.is_err() {
+            self.checking.store(false, Ordering::Release);
+        }
     }
 
     fn begin(&mut self, from: &str, wanted: Option<&str>) -> Result<Asker, String> {
@@ -142,7 +183,9 @@ impl Speech {
         if !matches!(self.phase, Phase::Idle) {
             return Err("Already listening".into());
         }
-        let statuses = self.statuses();
+        let Some(statuses) = lock(&self.statuses).clone() else {
+            return Err("Looking for speech engines".into());
+        };
         let engine = match wanted {
             Some(name) => {
                 let engine = self
@@ -296,7 +339,7 @@ impl Native for Speech {
     fn start(&mut self, host: &Handle) -> Result<(), String> {
         let settings = to_json(host.settings());
         self.recorders = Mods::from_settings(host.settings(), "recorders");
-        self.engines = Engines::read(host.settings());
+        self.engines = Engines::read_with(host.settings(), &self.hosts);
         for problem in &self.engines.problems {
             tracing::warn!(target: "moonframe::speech", "{problem}");
         }
@@ -344,7 +387,12 @@ impl Native for Speech {
     fn receive(&mut self, host: &Handle, from: &str, message: Data) {
         let message = to_json(&message);
         let id = |fallback: &str| message.get("id").cloned().unwrap_or(json!(fallback));
-        if message.get("start").is_some() {
+        let flag = |key: &str| {
+            message
+                .get(key)
+                .is_some_and(|value| !matches!(value, Value::Null | Value::Bool(false)))
+        };
+        if flag("start") {
             let wanted = message.get("engine").and_then(Value::as_str);
             let reply = id("start");
             let opened = self.begin(from, wanted).and_then(|mut asker| {
@@ -375,16 +423,16 @@ impl Native for Speech {
                     &json!({ "reply": reply, "action": "start", "ok": false, "error": error }),
                 ),
             }
-        } else if message.get("stop").is_some() {
+        } else if flag("stop") {
             if self.owns(from) {
                 self.transcribe(host);
             }
-        } else if message.get("release").is_some() {
+        } else if flag("release") {
             let held = matches!(&self.phase, Phase::Recording { started, .. } if started.elapsed() >= HOLD);
             if held && self.owns(from) {
                 self.transcribe(host);
             }
-        } else if message.get("cancel").is_some() {
+        } else if flag("cancel") {
             if self.owns(from) {
                 self.cancel(host);
             }

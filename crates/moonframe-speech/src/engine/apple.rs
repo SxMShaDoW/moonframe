@@ -76,7 +76,10 @@ pub(super) fn check(language: Option<&str>) -> Option<String> {
 }
 
 /// Asks the user the first time; later answers are the system's memory.
-fn authorize() -> Result<(), String> {
+fn authorize(cancel: &Cancel) -> Result<(), String> {
+    if cancel.is_set() {
+        return Err("Cancelled".into());
+    }
     // SAFETY: only reached after `declared`, by way of `transcribe`.
     let status = unsafe { SFSpeechRecognizer::authorizationStatus() };
     if status == SFSpeechRecognizerAuthorizationStatus::Authorized {
@@ -89,10 +92,28 @@ fn authorize() -> Result<(), String> {
     // SAFETY: the block is retained by the call and may run on any thread;
     // the channel it holds is `Send`.
     unsafe { SFSpeechRecognizer::requestAuthorization(&handler) };
-    match answer.recv_timeout(ASKING) {
-        Ok(SFSpeechRecognizerAuthorizationStatus::Authorized) => Ok(()),
-        Ok(_) => Err("Speech recognition isn't allowed".into()),
-        Err(_) => Err("No answer about speech recognition".into()),
+    let started = Instant::now();
+    loop {
+        match answer.recv_timeout(POLL) {
+            Ok(SFSpeechRecognizerAuthorizationStatus::Authorized) => {
+                return if cancel.is_set() {
+                    Err("Cancelled".into())
+                } else {
+                    Ok(())
+                };
+            },
+            Ok(_) => return Err("Speech recognition isn't allowed".into()),
+            Err(RecvTimeoutError::Timeout) if cancel.is_set() => {
+                return Err("Cancelled".into());
+            },
+            Err(RecvTimeoutError::Timeout) if started.elapsed() >= ASKING => {
+                return Err("No answer about speech recognition".into());
+            },
+            Err(RecvTimeoutError::Timeout) => {},
+            Err(RecvTimeoutError::Disconnected) => {
+                return Err("No answer about speech recognition".into());
+            },
+        }
     }
 }
 
@@ -104,7 +125,10 @@ pub(super) fn transcribe(
     if !declared() {
         return Err("Apple dictation needs the installed app, not a run from source".into());
     }
-    authorize()?;
+    authorize(cancel)?;
+    if cancel.is_set() {
+        return Err("Cancelled".into());
+    }
     let recognizer = recognizer(language).ok_or("Apple dictation doesn't support this language")?;
     let url = NSURL::from_file_path(file).ok_or("The take has no usable path")?;
     let (finished, result) = mpsc::channel::<Result<String, String>>();

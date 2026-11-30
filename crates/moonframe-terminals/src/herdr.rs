@@ -267,8 +267,9 @@ impl Backend for HerdrCore {
     }
 
     fn owns(&self, address: &str) -> bool {
-        // tmux's addresses are `server:%id`; herdr-core's never hold a `%`.
-        !address.is_empty() && !address.contains('%')
+        // tmux's addresses are `server:%id`; herdr-core's never hold `%` or
+        // start with `-` (which would be parsed as an `hc` CLI option).
+        !address.is_empty() && !address.contains('%') && !address.starts_with('-')
     }
 
     fn read(&mut self, address: &str) -> Result<String, String> {

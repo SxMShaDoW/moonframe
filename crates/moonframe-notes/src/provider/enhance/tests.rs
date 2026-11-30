@@ -206,3 +206,20 @@ fn hosts_are_found_after_any_character() {
     let found: Vec<String> = hosts("café:https://example.com — éhttps://b.org/x").collect();
     assert_eq!(found, ["example.com", "b.org"]);
 }
+
+#[test]
+fn enhance_blocks_loopback_private_and_metadata_urls() {
+    use super::fetch::is_public_web;
+    for blocked in [
+        "http://127.0.0.1/secret",
+        "http://localhost:8080/admin",
+        "http://169.254.169.254/latest/meta-data/",
+        "http://10.0.0.1/",
+        "http://192.168.1.1/",
+        "http://[::1]/",
+        "http://[::ffff:127.0.0.1]/",
+        "file:///etc/passwd",
+    ] {
+        assert!(!is_public_web(blocked), "{blocked} must be blocked");
+    }
+}

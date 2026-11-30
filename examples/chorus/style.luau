@@ -1,0 +1,203 @@
+-- Chorus's look: full light and dark parity on Moonframe's semantic tokens.
+-- Deep charcoal rail/sidebar and soft indigo accents in dark mode; crisp
+-- neutral surfaces and vibrant indigo accents in light mode.
+-- App-local classes start with `ch-`.
+return style {
+	font_size = 14,
+	radius = 8,
+
+	colors = {
+		rail = { light = "#ebebef", dark = "#111114" },
+		sidebar = { light = "#f4f4f6", dark = "#141417" },
+		background = { light = "#ffffff", dark = "#1c1c21" },
+		card = { light = "#f8f8fa", dark = "#23232a" },
+		drawer = { light = "#f8f8fa", dark = "#17171b" },
+		border = { light = "#e4e4e8", dark = "#2c2c34" },
+		accent = { light = "#4f46e5", dark = "#818cf8" },
+		["accent-foreground"] = { light = "#ffffff", dark = "#ffffff" },
+		["list-hover"] = { light = "#0000000a", dark = "#ffffff0d" },
+		["demo-bg"] = { light = "#4f46e51a", dark = "#818cf826" },
+		["demo-border"] = { light = "#4f46e555", dark = "#818cf866" },
+	},
+
+	rules = {
+		pane = { transition = "slide-fade fast ease-out" },
+		tooltip = {
+			radius = 6,
+			shadow = "0 6px 16px -4px #00000033, 0 1px 3px #0000001a",
+			transition = "slide-fade fast ease-out 350ms",
+		},
+		popover = {
+			background = "card",
+			radius = 12,
+			border = true,
+			border_color = "border",
+			padding = 12,
+			shadow = "0 16px 36px -8px #0000004d, 0 2px 6px #0000001f",
+			transition = "slide-fade fast ease-out",
+		},
+		overlay = {
+			background = "card",
+			radius = 14,
+			border = true,
+			border_color = "border",
+			shadow = "0 24px 48px -12px #00000066, 0 2px 6px #00000024",
+			transition = "slide-fade fast ease-out",
+		},
+		["overlay-backdrop"] = { background = "#000000/45" },
+
+		-- Unified macOS titlebar across the top.
+		[".ch-titlebar"] = {
+			background = "rail",
+			border = "bottom",
+			border_color = "border",
+			padding = { 0, 12, 0, 0 },
+		},
+		[".ch-brand"] = { size = "small", weight = "semibold", color = "foreground" },
+		[".ch-brand-sep"] = { size = "small", color = "muted-foreground" },
+		[".ch-brand-ws"] = { size = "small", color = "muted-foreground" },
+		[".ch-search-pill"] = {
+			background = "background",
+			border = "all",
+			border_color = "border",
+			radius = 8,
+			padding = { 4, 10 },
+			gap = 8,
+			color = "muted-foreground",
+		},
+		[".ch-search-pill:hover"] = { border_color = "accent/55", color = "foreground" },
+		[".ch-kbd"] = {
+			background = "sidebar",
+			border = "all",
+			border_color = "border",
+			radius = 4,
+			padding = { 1, 5 },
+			size = "small",
+			color = "muted-foreground",
+		},
+
+		-- Demo Mode pill & interactive simulator popover.
+		[".ch-demo-pill"] = {
+			background = "demo-bg",
+			border = "all",
+			border_color = "demo-border",
+			radius = 999,
+			padding = { 4, 10 },
+			gap = 6,
+			color = "accent",
+		},
+		[".ch-demo-pill:hover"] = { background = "accent/25" },
+		[".ch-demo-pill-off"] = {
+			background = "card",
+			border = "all",
+			border_color = "border",
+			radius = 999,
+			padding = { 4, 10 },
+			gap = 6,
+			color = "muted-foreground",
+		},
+		[".ch-demo-pill-off:hover"] = { border_color = "muted-foreground/50", color = "foreground" },
+		[".ch-demo-dot"] = { width = 7, height = 7, radius = 999, background = "success" },
+		[".ch-demo-dot-off"] = { width = 7, height = 7, radius = 999, background = "muted-foreground/50" },
+		[".ch-demo-section"] = { size = "small", weight = "semibold", color = "muted-foreground", padding = { top = 6, bottom = 2 } },
+		[".ch-demo-action"] = {
+			background = "background",
+			border = "all",
+			border_color = "border",
+			radius = 8,
+			padding = { 7, 10 },
+			gap = 8,
+		},
+		[".ch-demo-action:hover"] = { border_color = "accent/60", background = "accent/10" },
+		[".ch-demo-chip"] = {
+			background = "background",
+			border = "all",
+			border_color = "border",
+			radius = 999,
+			padding = { 3, 10 },
+			color = "muted-foreground",
+		},
+		[".ch-demo-chip:hover"] = { border_color = "accent/50", color = "foreground" },
+		[".ch-demo-chip-active"] = {
+			background = "accent",
+			border = "all",
+			border_color = "accent",
+			radius = 999,
+			padding = { 3, 10 },
+			color = "accent-foreground",
+		},
+
+		-- Layout surfaces.
+		[".ch-rail"] = { background = "rail", border = "right", border_color = "border" },
+		[".ch-sidebar"] = { background = "sidebar", border = "right", border_color = "border" },
+		[".ch-sidebar-head"] = {
+			padding = { 10, 12 },
+			border = "bottom",
+			border_color = "border",
+		},
+		[".ch-sidebar-section"] = {
+			padding = { 10, 10, 3, 10 },
+			color = "muted-foreground",
+		},
+		[".ch-sidebar-section:hover"] = { color = "foreground" },
+		[".ch-sidebar-foot"] = {
+			border = "top",
+			border_color = "border",
+			background = "rail",
+		},
+		[".ch-main"] = { background = "background" },
+		[".ch-drawer"] = { background = "drawer", border = "left", border_color = "border" },
+		[".ch-bar-btn"] = { padding = 6, radius = 7, color = "muted-foreground" },
+		[".ch-bar-btn:hover"] = { background = "list-hover", color = "foreground" },
+
+		-- Rich screen-share preview card inside call-stage.
+		[".ch-share-canvas"] = {
+			background = "rail",
+			border = "all",
+			border_color = "border",
+			radius = 10,
+			padding = 16,
+			gap = 12,
+		},
+		[".ch-share-node"] = {
+			background = "card",
+			border = "all",
+			border_color = "accent/45",
+			radius = 8,
+			padding = { 8, 12 },
+		},
+		[".ch-share-badge"] = {
+			background = "accent/15",
+			border = "all",
+			border_color = "accent/45",
+			radius = 999,
+			padding = { 2, 8 },
+			color = "accent",
+		},
+
+		-- Demo Mode off / connect backend card.
+		[".ch-connect-card"] = {
+			background = "card",
+			border = "all",
+			border_color = "border",
+			radius = 14,
+			padding = 24,
+			gap = 14,
+		},
+		[".ch-toast"] = {
+			background = "card",
+			border = "all",
+			border_color = "accent/55",
+			radius = 10,
+			padding = { 8, 14 },
+			gap = 10,
+			shadow = "0 12px 28px -8px #00000055",
+		},
+		[".ch-modal"] = {
+			background = "card",
+			radius = 14,
+			padding = 16,
+			gap = 12,
+		},
+	},
+}

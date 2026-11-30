@@ -163,12 +163,27 @@ impl State {
         self.chats.iter().find(|chat| chat.id == id)
     }
 
-    /// Answers, with `why`, every command `chat` never acknowledged.
-    pub(crate) fn settle(&mut self, host: &Handle, chat: &str, why: &str) {
+    /// Answers, with `why`, every command `chat` never acknowledged, keeping
+    /// commands still buffered in `chat.held` when `include_held` is false so
+    /// a reconnect cannot execute a command the caller was already told failed.
+    pub(crate) fn settle_with_held(
+        &mut self,
+        host: &Handle,
+        chat: &str,
+        why: &str,
+        include_held: bool,
+    ) {
+        let held_ids: Vec<CommandId> = if include_held {
+            Vec::new()
+        } else {
+            self.chat(chat)
+                .map(|c| c.held.iter().map(|(id, _)| *id).collect())
+                .unwrap_or_default()
+        };
         let unanswered: Vec<CommandId> = self
             .pending
             .iter()
-            .filter(|(_, pending)| pending.chat == chat)
+            .filter(|(id, pending)| pending.chat == chat && !held_ids.contains(id))
             .map(|(id, _)| *id)
             .collect();
         for id in unanswered {
@@ -179,6 +194,11 @@ impl State {
                 send(host, &pending.to, &answer);
             }
         }
+    }
+
+    /// Answers, with `why`, every command `chat` never acknowledged.
+    pub(crate) fn settle(&mut self, host: &Handle, chat: &str, why: &str) {
+        self.settle_with_held(host, chat, why, true);
     }
 
     pub(crate) fn chat_mut(&mut self, id: &str) -> Option<&mut Chat> {
@@ -537,6 +557,8 @@ impl Chats {
                         load: load.as_deref(),
                         path: &path,
                         log: log.as_deref(),
+                        // No run of the app's: the server stamps its own.
+                        mcp_servers: &moonframe_providers::mcp::servers("", &agent),
                     },
                     || fixture.is_some() && lock(&shared).detached,
                 );

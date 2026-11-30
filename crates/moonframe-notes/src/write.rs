@@ -38,6 +38,9 @@ pub enum Saved {
 #[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
 pub(crate) struct Pending {
     pub path: String,
+    /// The digest of the file on disk when the write was planned, if it existed.
+    #[serde(default)]
+    pub base: Option<String>,
     pub text: String,
 }
 
@@ -201,10 +204,11 @@ pub(crate) fn save(
     let mut copy = None;
     if let Some(theirs) = conflict {
         let name = conflict_name(relative, stamp, |candidate| root.join(candidate).exists());
-        write_journaled(root, journal, &name, &theirs)?;
+        write_journaled(root, journal, &name, &theirs, None)?;
         copy = Some(name);
     }
-    write_journaled(root, journal, relative, &to_write)?;
+    let disk_base = disk.as_deref().map(text::digest);
+    write_journaled(root, journal, relative, &to_write, disk_base)?;
     let hash = text::digest(&to_write);
     Ok(match (copy, outcome_text) {
         (Some(copy), _) => Saved::Conflict { hash, copy },
@@ -218,9 +222,11 @@ pub(crate) fn write_journaled(
     journal: &Journal,
     relative: &str,
     text_in: &str,
+    base: Option<String>,
 ) -> Result<(), Error> {
     let pending = Pending {
         path: relative.to_string(),
+        base,
         text: text_in.to_string(),
     };
     journal.record(&pending)?;

@@ -189,6 +189,9 @@ pub(crate) fn list_dir(root: &str, rel: &str) -> Option<Vec<String>> {
     } else {
         format!("{root}/{rel}")
     };
+    if !contained(root, &base) {
+        return None;
+    }
     let (mut dirs, mut files) = (Vec::new(), Vec::new());
     for entry in fs::read_dir(&base).ok()?.flatten() {
         let name = entry.file_name().to_string_lossy().into_owned();
@@ -304,7 +307,12 @@ impl Reader {
 /// The last [`MAX_LOG`] commits of the open project.
 pub(crate) fn commit_log(dir: &str) -> Vec<Value> {
     let count = format!("-{MAX_LOG}");
-    let args = ["log", count.as_str(), "--format=%h%x09%ct%x09%an%x09%s"];
+    let args = [
+        "log",
+        count.as_str(),
+        "--no-show-signature",
+        "--format=%h%x09%ct%x09%an%x09%s",
+    ];
     let text = git(dir, &args).unwrap_or_default();
     text.lines()
         .filter_map(|line| {
@@ -348,6 +356,19 @@ mod tests {
         for rel in ["/etc", "..", "../a", "a/../b", "a/.."] {
             assert!(!inside(rel), "{rel}");
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn list_dir_refuses_symlinks_escaping_the_project() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = dir.path().join("repo");
+        let outside = dir.path().join("outside");
+        fs::create_dir_all(&repo).unwrap();
+        fs::create_dir_all(&outside).unwrap();
+        fs::write(outside.join("secret.txt"), "top secret").unwrap();
+        std::os::unix::fs::symlink(&outside, repo.join("escape")).unwrap();
+        assert_eq!(list_dir(repo.to_str().unwrap(), "escape"), None);
     }
 
     #[test]

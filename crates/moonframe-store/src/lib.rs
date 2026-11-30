@@ -96,6 +96,7 @@ enum Write {
 pub struct Store {
     reader: Mutex<Connection>,
     writer: Option<Sender<Write>>,
+    thread: Option<thread::JoinHandle<()>>,
 }
 
 impl Store {
@@ -124,6 +125,7 @@ impl Store {
             return Ok(Self {
                 reader: Mutex::new(connection),
                 writer: None,
+                thread: None,
             });
         }
         let writer = open(OpenFlags::default())?;
@@ -150,14 +152,18 @@ impl Store {
     }
 
     fn start(reader: Connection, writer: Connection) -> Result<Self, Error> {
+        writer
+            .busy_timeout(std::time::Duration::from_secs(5))
+            .map_err(|source| Error::Migration { step: 0, source })?;
         let (sender, writes) = mpsc::channel();
-        thread::Builder::new()
+        let handle = thread::Builder::new()
             .name("state-writer".into())
             .spawn(move || write(writer, &writes))
             .map_err(Error::Thread)?;
         Ok(Self {
             reader: Mutex::new(reader),
             writer: Some(sender),
+            thread: Some(handle),
         })
     }
 
@@ -251,16 +257,21 @@ impl Store {
     }
 }
 
+impl Drop for Store {
+    fn drop(&mut self) {
+        self.writer.take();
+        if let Some(handle) = self.thread.take() {
+            let _ = handle.join();
+        }
+    }
+}
+
 static NEXT: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
 
 /// Sets the connection up and runs the migrations it lacks. Returns whether
 /// the file is from a newer app, which it leaves as it is.
 fn prepare(connection: &mut Connection) -> Result<bool, Error> {
     let migration = |step: usize| move |source| Error::Migration { step, source };
-    // Writes from the writer and reads here can overlap.
-    connection
-        .pragma_update(None, "journal_mode", "WAL")
-        .map_err(migration(0))?;
     connection
         .busy_timeout(std::time::Duration::from_secs(5))
         .map_err(migration(0))?;
@@ -271,6 +282,10 @@ fn prepare(connection: &mut Connection) -> Result<bool, Error> {
     if version > MIGRATIONS.len() {
         return Ok(true);
     }
+    // Writes from the writer and reads here can overlap.
+    connection
+        .pragma_update(None, "journal_mode", "WAL")
+        .map_err(migration(0))?;
     for (index, sql) in MIGRATIONS.iter().enumerate().skip(version) {
         let step = index + 1;
         let transaction = connection.transaction().map_err(migration(step))?;

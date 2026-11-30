@@ -234,7 +234,7 @@ impl Core {
             let idle: Vec<String> = engine
                 .live
                 .values()
-                .filter(|live| !live.running && live.sending.is_none())
+                .filter(|live| live.is_evictable())
                 .map(|live| live.id.clone())
                 .collect();
             for id in idle {
@@ -256,8 +256,7 @@ impl Core {
         let mut engine = self.lock();
         let quiet = |live: &Live| {
             now.duration_since(live.rpc.touched()) > IDLE_LIMIT
-                && !live.running
-                && live.dialogs.is_empty()
+                && live.is_evictable()
                 && Some(live.id.as_str()) != selected
         };
         let idle: Vec<String> = engine
@@ -417,7 +416,19 @@ impl Core {
             .insert(id.to_owned(), Arc::clone(&rpc));
         let (loading, latch, thread) = (Arc::clone(&rpc), Arc::clone(&ready), id.to_owned());
         self.work(move |core| {
-            latch.finish(core.load_live(&thread, &loading));
+            struct LatchGuard(Option<Arc<Latch>>);
+            impl Drop for LatchGuard {
+                fn drop(&mut self) {
+                    if let Some(latch) = self.0.take() {
+                        latch.finish(Err("loading thread aborted unexpectedly".to_owned()));
+                    }
+                }
+            }
+            let mut guard = LatchGuard(Some(latch));
+            let result = core.load_live(&thread, &loading);
+            if let Some(latch) = guard.0.take() {
+                latch.finish(result);
+            }
             Ok(())
         });
         Ok((rpc, ready))
@@ -431,7 +442,7 @@ impl Core {
         let idle = engine
             .live
             .values()
-            .filter(|live| !live.running && live.dialogs.is_empty())
+            .filter(|live| live.is_evictable())
             .filter(|live| Some(&live.id) != selected.as_ref())
             .min_by_key(|live| live.rpc.touched())
             .map(|live| live.id.clone());

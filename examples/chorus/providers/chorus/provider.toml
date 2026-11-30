@@ -1,0 +1,6 @@
+# Chorus's team chat state and scripted Demo Mode engine, shared as
+# `app.chorus`. A Python process provider: keeps demo state in a JSON file
+# under ~/.local/share/moonframe/chorus/state.json. Swap this provider to
+# connect Chorus to a real chat backend without changing any UI code.
+command = ["python3", "chorus.py"]
+kind    = "process"

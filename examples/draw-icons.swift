@@ -658,3 +658,27 @@ do {
     }
     save(cx, "examples/strata/icon.png")
 }
+
+// Chorus: a team chat app with workspace rail, channels, messages, and a live huddle dot.
+do {
+    let cx = body([0x818cf8, 0x4f46e5, 0x312e81])
+    // Far-left workspace rail squircles.
+    for (row, alpha) in [0.95, 0.45, 0.35].enumerated() {
+        let y = 688 - CGFloat(row) * 116
+        fill(cx, CGRect(x: 176, y: y, width: 84, height: 84), 24, color(0xffffff, alpha))
+    }
+    // Live voice huddle green pill at bottom left.
+    fill(cx, CGRect(x: 176, y: 220, width: 84, height: 84), 42, color(0x4ade80))
+    // Main message card on the right.
+    card(cx, CGRect(x: 292, y: 196, width: 556, height: 632), 0x1e1b4b)
+    // Message rows with colored avatars and reaction pills.
+    let avatars: [UInt32] = [0x8b7cf6, 0x22a99a, 0xd9649a]
+    for row in 0..<3 {
+        let y = 686 - CGFloat(row) * 184
+        fill(cx, CGRect(x: 332, y: y + 18, width: 72, height: 72), 20, color(avatars[row]))
+        fill(cx, CGRect(x: 428, y: y + 66, width: 170, height: 22), 11, color(0x312e81, 0.8))
+        fill(cx, CGRect(x: 428, y: y + 26, width: row == 1 ? 340 : 380, height: 18), 9, color(0x312e81, 0.28))
+        fill(cx, CGRect(x: 428, y: y - 10, width: 92, height: 24), 12, color(0x6366f1, 0.2))
+    }
+    save(cx, "examples/chorus/icon.png")
+}

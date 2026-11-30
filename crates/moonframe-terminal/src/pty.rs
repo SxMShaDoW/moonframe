@@ -44,13 +44,24 @@ impl Backend for Pty {
         } else if let Some(home) = std::env::var_os("HOME") {
             command.cwd(home);
         }
-        let mut child = pair
+        let child = pair
             .slave
             .spawn_command(command)
             .map_err(|error| format!("cannot start the shell: {error}"))?;
         let killer = Mutex::new(child.clone_killer());
         let exited = Arc::new(AtomicBool::new(false));
         let pid = child.process_id();
+        // Ensure any early setup error kills and reaps the spawned shell.
+        struct ChildGuard(Option<Box<dyn portable_pty::Child + Send + Sync>>);
+        impl Drop for ChildGuard {
+            fn drop(&mut self) {
+                if let Some(mut child) = self.0.take() {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                }
+            }
+        }
+        let mut child_guard = ChildGuard(Some(child));
         drop(pair.slave);
         let reader = pair
             .master
@@ -63,10 +74,17 @@ impl Backend for Pty {
         let master = Arc::new(Mutex::new(Some(pair.master)));
         let closing = master.clone();
         let (finished, status) = mpsc::channel();
+        let child_slot = Arc::new(Mutex::new(child_guard.0.take()));
+        let worker_child = Arc::clone(&child_slot);
         thread::Builder::new()
             .name("terminal-wait".into())
             .spawn(move || {
-                let _ = finished.send(child.wait().is_ok());
+                let waited = worker_child
+                    .lock()
+                    .ok()
+                    .and_then(|mut slot| slot.take())
+                    .is_some_and(|mut child| child.wait().is_ok());
+                let _ = finished.send(waited);
                 // ConPTY keeps output open after the child exits. Closing it
                 // can itself wait for output to drain, so the reader must run
                 // independently, and resize must not hold up that reader.
@@ -74,7 +92,12 @@ impl Backend for Pty {
                 drop(master);
             })
             .map_err(|error| {
-                if let Ok(mut killer) = killer.lock() {
+                if let Ok(mut slot) = child_slot.lock()
+                    && let Some(mut child) = slot.take()
+                {
+                    let _ = child.kill();
+                    let _ = child.wait();
+                } else if let Ok(mut killer) = killer.lock() {
                     let _ = killer.kill();
                 }
                 format!("cannot wait for the shell: {error}")

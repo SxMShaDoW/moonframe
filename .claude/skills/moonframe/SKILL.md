@@ -823,7 +823,13 @@ return mod {
   mod that must react (not only redraw); views still read `app.<name>`.
 - Names are 1 to 128 of `a-z A-Z 0-9 - _ . / :`; `provider/` is the
   providers', and `app/` the app's own (`app/inspect`, `app/notification`,
-  `app/url`). Previews (the Components window) hear nothing.
+  `app/url`, `app/window`). Previews (the Components window) hear nothing.
+- `app/window` tells each change of the window's state, with what views
+  read as `app.window` (`active`, `maximized`, `fullscreen`, `display`,
+  `size`, ...): a mod acts as the window comes to the front (marks what it
+  shows as seen) rather than only drawing it. A mod in a window of its own,
+  and what it mounts, hears that window, and the main window's state once
+  that window closes. It is news, not kept: read `app.window` for now.
 - Use a topic when several modules share a value; use `to = "<mod>"` when
   one module tells another.
 
@@ -1008,6 +1014,34 @@ update = function(state, msg)
 end,
 ```
 
+- `app:capture`, `msg` `{ text?, reply }`: the system's crosshair (macOS),
+  for the user to pick an area of the screen (a capture tool, a note
+  that quotes what was on screen). The picture is kept as a PNG in the
+  image cache (`~/.cache/moonframe/images/captures`, where `ui.image`
+  shows it), and with `text = true` the words in it are read on this
+  machine (Apple's Vision), a line each. The mod hears `reply` back with
+  `path`, `width` and `height` (and `text`), with `cancelled = true` when
+  the user pressed Escape, or with `error`. One capture at a time; macOS
+  asks for the Screen Recording permission the first time.
+- `app:selection`, `msg` `{ reply }`: what the app in front has selected
+  (macOS), for a capture from a hotkey or the menu bar: the app is sent
+  ⌘C, its rich copy is read (HTML, RTF, Safari's web archive, text) and
+  the pasteboard put back exactly as it was; when it copies nothing, its
+  selected text is read through Accessibility. The mod hears `reply` back
+  with `app = { name, bundle, pid }`, `title` (its window's), `url` (a
+  browser's page, a document's file), `text`, `html`, `rtf` (up to 1 MB
+  each) and `via` (`"copy"` or `"accessibility"`, none when nothing was
+  selected), or with `error` (no permission, this app in front, another
+  read under way, the app in front changed). A copy is taken only when
+  the app vouches for it (it holds the selection Accessibility reads from
+  the app, or carries the app's own nspasteboard.org source): macOS names
+  no pasteboard's writer, so an app that tells neither gives no rich copy.
+  Nothing a password manager marks secret is read, and a copy another app
+  marks as its own is left to it.
+- `app:accessibility`, `msg` `{ prompt?, reply }`: whether this app may
+  read other apps (macOS's Accessibility permission, which
+  `app:selection` needs), heard back as `trusted`; with `prompt = true`
+  macOS asks the user (the app may need opening again once allowed).
 - `app:share`, `msg` `{ url?, text?, files?, reply? }`: the system's share
   menu (macOS's share picker: Mail, Messages, AirDrop, Notes, Copy...) at
   the pointer, so send it from the click that asks. `url` is a web address
@@ -1053,6 +1087,18 @@ ui.button { icon = "share", tooltip = "Share", to = "app:share",
   hotkey's action has nothing to work on. Elsewhere than macOS it does
   nothing. What it sends goes to the front main window's mod, and the app
   does not come forward: send `app:command` `"activate"` for that.
+- `app:corner`, `msg` `{ at, window }`: a screen corner for a drop target
+  (macOS). Once the pointer rests in that corner of any screen for about
+  300 ms, or a drag (files from Finder, text) reaches it, the mod `window`
+  opens in its own window at that corner, without the menu bar and Dock,
+  where its `drop = <msg>` takes the files; it fires once until the
+  pointer leaves. `at` is `"top-left"`, `"top-right"`, `"bottom-left"`,
+  `"bottom-right"` or `"auto"`: the first of bottom-right, bottom-left,
+  top-right and top-left that no Hot Corner (System Settings, Desktop &
+  Dock) and no other mod uses. One corner per mod (a new claim moves it),
+  one mod per corner; `{ release = true }` gives it back, as does the mod
+  going or loading again without asking: claim it from `init`. Off macOS,
+  and with every corner taken, the claim is the sender's error.
 - `app:hotkey`, `msg` `{ keys, msg, to? }`: claims `keys` (`ctrl-alt-l`,
   named as `keys` are, with two modifiers, not both shift, or a function
   key: one alone would take ⌘C, Ctrl-A or ⌥E from every app) system-wide
@@ -2753,14 +2799,16 @@ reply, action = "transcript", ok, text | error, engine }`), `{ release = true
 `{ cancel = true }` (answered as a transcript with `cancelled = true`). Any other message
 checks the engines again. It publishes `{ available, reason?, engine?,
 engines, state ("idle" "recording" "transcribing"), owner?, level, seconds
-}`, each engine `{ name, title, kind ("apple" "command" "remote"), remote,
-ready, reason? }`; what was said goes only to the mod that asked. Engines are
+}`, each engine `{ name, title, kind ("apple" "command" "remote" "host"),
+remote, ready, reason? }`; what was said goes only to the mod that asked. Engines are
 `[settings.engines.<name>]`: `kind = "apple"` (macOS, on device, the bundled
 app only), `"command"` (`command = { ..., "{file}" }`, run without a shell,
 its output is the text), `"remote"` (`url`, `model`, `key_env`: OpenAI's
 `audio/transcriptions` request, https or http on this machine). `prefer`
 lists those picked by themselves, best first; a remote one is used by default
-only if the user lists it there. A mod that stops drawing `dictation` while
+only if the user lists it there. An app on the library adds its own engine
+in Rust (`Moonframe::speech_engine`, kind `host`, see docs/library.md): a
+ready one goes first unless `prefer` orders it. A mod that stops drawing `dictation` while
 listening (a closing dialog) sends `{ cancel = true }` itself, or the
 microphone stays on until `max_seconds`. `mods/feedback` is the example.
 

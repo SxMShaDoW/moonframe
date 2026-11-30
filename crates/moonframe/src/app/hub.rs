@@ -310,13 +310,13 @@ impl Hub {
                     to: to.clone(),
                     msg: msg.clone(),
                 };
-                let asker = origin.and_then(|origin| {
-                    self.windows
+                match origin {
+                    Some(origin) => self
+                        .windows
                         .iter()
                         .find(|member| member.id == origin && member.app.upgrade().is_some())
-                });
-                match asker {
-                    Some(member) => vec![(member.app.clone(), send())],
+                        .map(|member| vec![(member.app.clone(), send())])
+                        .unwrap_or_default(),
                     None => self.to_each(send),
                 }
             },
@@ -349,7 +349,9 @@ fn deliver(deliveries: Vec<(WeakEntity<MoonframeApp>, Delivery)>, cx: &mut App) 
             Delivery::Share(key, data) => app.published(&key, data, cx),
             Delivery::Failed(provider, problem) => {
                 app.workspace.clear_host(&provider, Some(problem));
-                cx.notify();
+                // The views drawn without it may have run mods: pass on
+                // what they sent.
+                app.flush("provider", cx);
             },
             Delivery::Send { from, to, msg } => {
                 app.workspace.send(&from, &to, msg);

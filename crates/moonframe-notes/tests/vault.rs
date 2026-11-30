@@ -516,3 +516,34 @@ fn a_case_only_rename_never_replaces_another_note() {
         );
     }
 }
+
+#[test]
+fn journal_recovery_does_not_overwrite_newer_external_edit() {
+    let (temp, vault) = vault();
+    let root = temp.path();
+    let rel = "notes/Anki workflow.md";
+    drop(vault);
+
+    // Simulate a crash after recording a pending write against an older base
+    // while an external editor subsequently wrote V2 to disk.
+    let journal_dir = root.join(".commonplace/journal");
+    fs::create_dir_all(&journal_dir).unwrap();
+    fs::write(
+        journal_dir.join("stale.json"),
+        serde_json::json!({
+            "path": rel,
+            "base": "0000000000000000000000000000000000000000000000000000000000000000",
+            "text": "stale V1 from journal\n"
+        })
+        .to_string(),
+    )
+    .unwrap();
+    fs::write(root.join(rel), "external V2 edit\n").unwrap();
+
+    let _reopened = Vault::open(root).unwrap();
+    assert_eq!(
+        fs::read_to_string(root.join(rel)).unwrap(),
+        "external V2 edit\n",
+        "recovery must not overwrite external edits whose digest differs from base"
+    );
+}

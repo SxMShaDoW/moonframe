@@ -55,13 +55,11 @@ type State = {
 	seen: number,
 	-- The main tab's title, from `tabs/main`: what they are looking at.
 	tab: string?,
-	-- The reply being written under the open conversation, and the
-	-- conversation a follow-up being started goes in.
+	-- The reply being written under the open conversation, and per-request
+	-- correlation state for overlapping `provider:acp` start requests.
 	reply: string,
-	following: string?,
-	-- The last request came from the Developer tools (`quiet`): a failure
-	-- shows there, not by opening the window.
-	quiet: boolean?,
+	next_req: number,
+	pending: { [string]: { following: string?, quiet: boolean? } },
 	-- From `app.acp`: our runs (newest first), and this window's process,
 	-- to screenshot.
 	runs: { any },
@@ -279,14 +277,15 @@ local function handle(state: State, msg: any): { any }?
 		end
 		state.reply = ""
 		state.error = nil
-		state.following = msg.follow
-		state.quiet = msg.quiet
+		state.next_req += 1
+		local req_id = `feedback:{state.next_req}`
+		state.pending[req_id] = { following = msg.follow, quiet = msg.quiet }
 		return {
 			{
 				to = "provider:acp",
 				msg = {
 					start = text,
-					id = "feedback",
+					id = req_id,
 					thread = msg.follow,
 					agent = state.agent,
 					app = true,
@@ -313,13 +312,15 @@ local function handle(state: State, msg: any): { any }?
 		state.error = nil
 		state.attached = nil
 		state.copied = false
-		state.quiet = msg.quiet
+		state.next_req += 1
+		local req_id = `feedback:{state.next_req}`
+		state.pending[req_id] = { following = nil :: string?, quiet = msg.quiet == true }
 		local sends: { any } = {
 			{
 				to = "provider:acp",
 				msg = {
 					start = text,
-					id = "feedback",
+					id = req_id,
 					agent = state.agent,
 					app = true,
 					instructions = instructions(state.pid, false),
@@ -337,16 +338,16 @@ local function handle(state: State, msg: any): { any }?
 			table.insert(sends, { to = "app:window", msg = { open = WINDOW, size = LISTING } })
 		end
 		return sends
-	elseif msg.reply == "feedback" and msg.action == "finished" then
+	elseif type(msg.reply) == "string" and string.sub(msg.reply, 1, 9) == "feedback:" and msg.action == "finished" then
 		-- Ready for a follow-up while the window is open.
 		if state.open then
 			return { warm(state.agent) }
 		end
-	elseif msg.reply == "feedback" and msg.action == "start" then
-		local following = state.following
-		state.following = nil
-		local quiet = state.quiet
-		state.quiet = nil
+	elseif type(msg.reply) == "string" and string.sub(msg.reply, 1, 9) == "feedback:" and msg.action == "start" then
+		local entry = state.pending[msg.reply]
+		state.pending[msg.reply] = nil
+		local following = entry and entry.following or nil
+		local quiet = entry and entry.quiet or nil
 		if msg.ok then
 			state.expanded = following or msg.run
 		else
@@ -381,7 +382,8 @@ return mod {
 			seen = seen,
 			tab = nil,
 			reply = "",
-			following = nil,
+			next_req = 0,
+			pending = {},
 			runs = {},
 			pid = nil,
 		}

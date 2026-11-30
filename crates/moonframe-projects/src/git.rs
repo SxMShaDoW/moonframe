@@ -21,6 +21,7 @@ pub(crate) fn command(program: &str) -> Command {
 /// not be UTF-8; they print with a replacement character.
 pub(crate) fn git(dir: &str, args: &[&str]) -> Option<String> {
     let done = command("git")
+        .args(["-c", "core.fsmonitor=false"])
         .arg("-C")
         .arg(dir)
         .args(args)

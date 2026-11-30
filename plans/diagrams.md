@@ -319,8 +319,10 @@ before the app, outlive it, or belong to an agent the app didn't start.
   remove nodes, edges, groups; set fields), `diagram_highlight` (ids and
   a note), `diagram_close`. A restarted server picks diagrams up from
   their files.
-- moonframe-acp offers it in every `session/new` (`offer_mcp_servers`,
-  set by Moonframe at launch to its own executable). Agents in a
+- moonframe-acp offers it in every `session/new`
+  (`moonframe_providers::mcp::offer`, set by Moonframe at launch to its
+  own executable), and the `chat` provider gives it to `agent-chat`'s
+  agents (below). Agents in a
   terminal can add the same command to their MCP settings.
 - The `diagrams` native provider (`provider.rs`) reads that folder and
   the project's `.moonframe/diagrams` (`.mmd`, `.dot`, `.json`) each
@@ -339,9 +341,13 @@ Checked end to end: the release binary driven over stdio like an agent
 writes the file, and the app (captured with a driver mod picking it)
 draws it with its highlight.
 
-- Not yet: agents in `agent-chat` run through herdr-acp, which takes no
-  MCP servers yet, so only `acp` runs (and agents told the command) get
-  the tools. "Send to agent" for a user's edits waits on phase 6.
+- Agents in `agent-chat` get the tools too: the `chat` provider passes
+  the same list to Sheprd's `sheprd-acp` with `--mcp-server`, which hands
+  them on as it does its own thread server (ACP sessions, Claude's
+  `--mcp-config`, Codex's `-c mcp_servers.*`, every agent `--choose`
+  switches to; Pi takes none). A `sheprd-acp` whose `--help` lacks the
+  option starts the chat without them.
+- Not yet: "Send to agent" for a user's edits waits on phase 6.
 
 The plan as first written:
 
@@ -384,9 +390,11 @@ As built:
   own session last wrote it, never another chat's of the same id; this
   works for any agent given the server.
 - `tool-group` lost a `state` no rule styled, which redrew it each frame.
-- Not yet: herdr-acp (`agent-chat`'s agents) takes no MCP servers, so
-  its agents get the tools only when the user adds `moonframe mcp
-  diagrams` to their own settings; "Send to agent" of a user's edits.
+- `agent-chat`'s agents get the server from the `chat` provider with no
+  `{run}` (so each stamps its own session) and the agent the chat
+  started with as `{agent}`; with an older Sheprd they get it only when
+  the user adds `moonframe mcp diagrams` to their own settings.
+- Not yet: "Send to agent" of a user's edits.
 
 The plan as first written:
 

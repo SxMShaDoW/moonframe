@@ -399,3 +399,19 @@ fn names_that_could_leave_the_folder_are_refused() {
     send(&mut run, json!({ "trash": "../secret" }));
     assert!(Path::new(&outside).exists());
 }
+
+#[test]
+fn flush_preserves_external_disk_edit_as_conflict_copy() {
+    let fixture = Fixture::new();
+    let mut run = fixture.run();
+    let token = opened(&out(&mut run));
+    send(
+        &mut run,
+        json!({ "save": { "id": "Draft", "opened": token, "text": "Editor version" } }),
+    );
+    // An external tool edits the file before this session flushes.
+    fixture.write("Draft", "External version");
+    drop(run);
+    assert_eq!(fixture.text("Draft"), "Editor version");
+    assert_eq!(fixture.text("Draft (2)"), "External version");
+}

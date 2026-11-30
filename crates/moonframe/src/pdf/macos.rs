@@ -454,6 +454,9 @@ define_class!(
 
         #[unsafe(method(webView:didFailNavigation:withError:))]
         fn did_fail(&self, _view: &WKWebView, _navigation: Option<&WKNavigation>, error: &NSError) {
+            if self.ivars().printing.get() {
+                return;
+            }
             self.answer(Err(format!("the page did not load: {}", error.localizedDescription())));
         }
 
@@ -464,6 +467,9 @@ define_class!(
             _navigation: Option<&WKNavigation>,
             error: &NSError,
         ) {
+            if self.ivars().printing.get() {
+                return;
+            }
             self.answer(Err(format!("the page did not load: {}", error.localizedDescription())));
         }
     }

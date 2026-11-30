@@ -46,9 +46,14 @@ pub fn install(folder: &Path) -> io::Result<Vec<(String, String)>> {
             fs::create_dir_all(parent)?;
         }
         // Whole or not at all: another window may be starting a shell.
-        let partial = path.with_extension(format!("{}.partial", std::process::id()));
-        fs::write(&partial, text)?;
-        fs::rename(&partial, &path)?;
+        use std::sync::atomic::{AtomicU64, Ordering};
+        static NEXT_PARTIAL: AtomicU64 = AtomicU64::new(0);
+        let seq = NEXT_PARTIAL.fetch_add(1, Ordering::Relaxed);
+        let partial = path.with_extension(format!("{}-{seq}.partial", std::process::id()));
+        if let Err(error) = fs::write(&partial, text).and_then(|()| fs::rename(&partial, &path)) {
+            let _ = fs::remove_file(&partial);
+            return Err(error);
+        }
     }
     let shell = read("SHELL").unwrap_or_default();
     Ok(environment(&shell, folder, read))
