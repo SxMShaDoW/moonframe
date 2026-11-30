@@ -9,6 +9,7 @@ use crate::{Command, Data, Error};
 
 // keep-sorted start
 mod awake;
+mod capture;
 mod devtools;
 mod dock;
 mod edit;
@@ -27,6 +28,7 @@ mod window;
 
 pub use {
     awake::Awake,
+    capture::{Capture, Captured},
     devtools::{Devtools, DevtoolsPlace, MAX_SOURCE},
     dock::Dock,
     edit::{Edit, EditChange, Splice},
@@ -87,6 +89,9 @@ pub enum Request {
     /// `app:awake`: keeps the machine, and by default the display, from
     /// sleeping until this mod lets go; `app.awake` says how that stands.
     Awake(Awake),
+    /// `app:capture`: an area of the screen the user picks, kept as a
+    /// picture, with its text when asked; it goes back to the mod.
+    Capture(Capture),
     /// `app:dock`: a badge or a progress bar on the app's Dock icon.
     Dock(Dock),
     /// `app:restart`: starts a provider again, by name.
@@ -230,6 +235,7 @@ requests! {
     "window" => |msg| window::window(msg).map(Request::Window),
     "guard" => |msg| guard::guard(msg).map(Request::Guard),
     "awake" => |msg| awake::awake(msg).map(Request::Awake),
+    "capture" => |msg| capture::capture(msg).map(Request::Capture),
     "dock" => |msg| dock::dock(msg).map(Request::Dock),
     "restart" => |msg| restart(msg).map(Request::Restart),
     "open" => |msg| open(msg).map(Request::Open),

@@ -223,6 +223,15 @@ impl MoonframeApp {
             match staged {
                 Ok(()) => {
                     tracing::info!("installing {} and starting again", release.version);
+                    // Clear updating state & toast so if a close guard holds
+                    // back quit, the UI does not remain permanently locked.
+                    let _ = this.update(cx, |this, cx| {
+                        this.updating = false;
+                        if this.toast.as_ref().is_some_and(|(shown, _)| *shown == id) {
+                            this.toast = None;
+                        }
+                        cx.notify();
+                    });
                     // A mod may have started holding since: the installer
                     // waits for the app to go, whenever that is.
                     cx.update(guard::quit);

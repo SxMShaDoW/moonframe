@@ -354,6 +354,11 @@ impl Live {
         }
     }
 
+    /// Whether this live process is truly idle and safe to evict/stop.
+    pub(crate) fn is_evictable(&self) -> bool {
+        !self.running && self.sending.is_none() && self.dialogs.is_empty() && !self.compacting
+    }
+
     /// Drops the questions that stopped waiting; whether any did.
     pub(crate) fn expire_dialogs(&mut self, now: Instant) -> bool {
         let before = self.dialogs.len();
@@ -362,8 +367,11 @@ impl Live {
         self.dialogs.len() != before
     }
 
-    /// Sends the user's answer to a question.
+    /// Sends the user's answer to a waiting question, ignoring unknown/stale IDs.
     pub(crate) fn answer(&mut self, id: &Value, fields: serde_json::Map<String, Value>) {
+        if !self.dialogs.iter().any(|dialog| dialog.id == *id) {
+            return;
+        }
         let mut record = fields;
         record.insert("type".to_owned(), json!("extension_ui_response"));
         record.insert("id".to_owned(), id.clone());

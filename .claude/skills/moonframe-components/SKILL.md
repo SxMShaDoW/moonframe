@@ -341,11 +341,13 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`feedback`](#feedback) | Agents | Let the user ask for a change to the app itself, from inside it, and follow what the agent does (`app.acp`). For one run on its own use `agent-run`; for a plain form use `dialog`; for chatting with an agent use `composer`. |
 | [`accordion`](#accordion) | Containers | A stack of foldable sections of the same kind: a merge request's checks, files and activity, or groups of settings. The mod decides whether opening one closes the others. For one foldable block use `collapsible`; for sidebar groups use `sidebar-section`; for switching between views use `tabs`. |
 | [`card`](#card) | Containers | A titled box around related content inside a panel or page; for a whole sidebar section use `ui.panel`, for a plain heading use `section`. |
+| [`channel-details`](#channel-details) | Containers | Inspecting a chat channel or direct message beside a conversation: topic, description, notification level, pinned messages, shared files, and member directory. For a generic sliding side drawer use `sheet`; for message search use `search-results`; for an activity inbox use `activity-feed`. |
 | [`collapsible`](#collapsible) | Containers | One foldable block of content, such as "No agent yet" or advanced options. For several of them stacked use `accordion`; for a titled sidebar group with a count and actions use `sidebar-section`; for a plain heading use `section`. |
 | [`dashboard-card`](#dashboard-card) | Containers | Each block of a dashboard or overview (a chart, a list of things waiting, a table). For a titled box inside a page use `card`; for a sidebar panel use `ui.panel`; for a tiled pane with controls use `pane-frame`. |
 | [`section`](#section) | Containers | A small muted heading over a group of content inside a panel or settings page. |
 | [`swap-view`](#swap-view) | Containers | The body under a view switcher (`pill-tabs`, `segmented`, `tabs`) whose content is replaced, such as a list's header and rows per filter. Give `width` so the pages can be measured while they move. For panels that open and close use `side-panels`; for items joining a list give the rows a `key` and a transition instead. |
 | [`browser`](#browser) | Content | A web page in a pane, with browser chrome. Keep the page's `navigate` messages in state and pass the latest as `page`; the address bar navigates on its own. For a bare page without a bar use `ui.browser`. |
+| [`call-stage`](#call-stage) | Content | Main stage for a live voice/video call, team meeting or Slack huddle. Supports Grid and Spotlight layouts, video or screen-share slots, pinning participants, and a floating control dock. Pair with `voice-channel-item` and `huddle-bar`. |
 | [`chat-markdown`](#chat-markdown) | Content | A chat answer in markdown, including one still streaming in (pass `cursor` while it grows) or citing its sources with `[label](cite:source)` chips. For a whole document, a note or a README use `markdown` (drawn by the host, with links the mod handles); for a file to edit use `markdown-editor`; for plain text use `ui.text`; for a file's source use `code-view`; for ordered steps alone use `numbered-list`. |
 | [`image-viewer`](#image-viewer) | Content | Looking at a picture closely: a scan, a photo, a screenshot, a render, with tools drawn over it (a crop frame, picked spots). The mod keeps `zoom` and `center`. For a picture at a fixed size use `ui.image`; for an avatar use `avatar`. |
 | [`markdown`](#markdown) | Content | Show markdown read-only: a README, notes, an agent's answer, release notes written in markdown. For editing a file use `markdown-editor`; for a chat answer streaming in, or one with source chips, use `chat-markdown`; for code alone use `code-view`; for one line of text use `ui.text`. |
@@ -358,12 +360,14 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`copy-field`](#copy-field) | Controls | Text the user will paste elsewhere: an install command, a token, a URL, a path. For read-only label/value pairs use `key-values`; for an editable field wait for `ui.input`. |
 | [`dropdown`](#dropdown) | Controls | Pick one of many options that do not fit a `segmented` control (more than 3 or 4, or long labels), or a button that opens a menu of actions. For 2 to 4 short choices use `segmented`; for a menu on right-click use `context-menu`; for the menu rows alone use `menu`. |
 | [`filter-dropdown`](#filter-dropdown) | Controls | Filters in a row over a table or list (activity type, author, date range), each narrowing it to one or a few values. For toggles that are each on or off use `chips`; for a setting rather than a filter use `dropdown`; for a free-text filter use `search-field`. |
+| [`huddle-bar`](#huddle-bar) | Controls | Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`. |
 | [`icon-button`](#icon-button) | Controls | An action or toggle shown only as an icon: in a title bar, a panel header, a toolbar. Always give a `tooltip`. For buttons with words use `ui.button` or `toolbar`; for back/forward use `nav-buttons`; for joined icon choices use `button-group`. |
 | [`picker`](#picker) | Controls | A property of a record set from many options: assignee, labels, project, status, priority, "blocked by", in a task's detail panel or a row. For a setting in a form use `dropdown`; for a filter over a list use `filter-dropdown`; for 2 to 4 short choices use `segmented`; for addresses use `recipient-field`. |
 | [`segmented`](#segmented) | Controls | A setting with 2 to 4 short, mutually exclusive values (Light / Dark / System, All / Mine). For more or longer options use `dropdown`; for a vertical list with descriptions use `radio-group`; for switching documents or views use `tabs`; for actions rather than a choice use `button-group`. |
 | [`t3-composer`](#t3-composer) | Controls | Draw inside the mod enabled as the T3 writer. Handle project, draft, picker and cancel messages locally and observe app.t3.results[id] for delivery. |
 | [`toolbar`](#toolbar) | Controls | A row of small quiet buttons above a panel or list. For icon-only buttons use `icon-button`; for one-of-many choices use `segmented`. |
 | [`agent-chat`](#agent-chat) | Data | Give an app a chat with Claude, Codex, OpenCode, pi or Gemini on the `chat` provider (crates/moonframe-chat) in a few lines; the mod must be in providers/chat's `starters`. For one run of an agent the app starts itself use `agent-run`; for a static message use `chat-message`; for a send box alone use `composer`. |
+| [`audio-clip`](#audio-clip) | Data | Voice notes, recorded clips, or inline audio attachments inside a chat stream. For live recording input levels use `audio-meter`; for image channel scopes use `waveform`. |
 | [`audio-meter`](#audio-meter) | Data | Sound levels while recording or playing, from values an engine published. For a fraction that isn't sound use `vertical-bar` or `meter`. |
 | [`avatar`](#avatar) | Data | Stand for a person, space, project or agent by its name: comment authors, chat members, workspace switchers, people lists. Use `comment-card` for an authored message (it draws one), `status-dot` for a state alone. |
 | [`avatar-stack`](#avatar-stack) | Data | Who is in a group, in a card or a row (38 investors, 3 reviewers), when their names matter less than how many. For one person use `avatar`; for a list of people use `list` or `table`. |
@@ -382,6 +386,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`diagram`](#diagram) | Data | An editable diagram the user draws: flows, architecture sketches, mind maps. The parent keeps `shapes`, `links` and `selected` and applies the edits it is sent. For a fixed system diagram on a grid use `flow-diagram`; for dependency arrows between dated bars use `gantt`. |
 | [`document-card`](#document-card) | Data | A home screen or a folder of notes shown as a grid. For a list beside an editor use `document-row`; for attached files use `file-card`; for reading material with progress use `guide-card`. |
 | [`dot-chart`](#dot-chart) | Data | A daily or weekly count compared with the period before (signups, orders), where the squares' rhythm reads better than smooth bars. For stacked counts by kind use `bar-chart`; for a balance against a floor use `forecast-chart`; for a trend line use `ui.line`. |
+| [`embed-card`](#embed-card) | Data | Unfurled links, bot notifications, or structured attachment summaries inside a chat message. For a compact single-line linked record use `record-card`; for an attached file use `file-card`; for a gallery of photos or videos use `media-grid`. |
 | [`file-card`](#file-card) | Data | Attachments on a task, a comment or a message, in a grid of tiles or a list of rows, while they upload and after. For the area files are dropped on use `dropzone`; for a file in a tree use `tree` with `file-icon`; for a picture to look at closely use `image-viewer`. |
 | [`file-icon`](#file-icon) | Data | Beside a file name in a tree, a tab or a list of changes. For a generic icon use `ui.icon`. |
 | [`flow-diagram`](#flow-diagram) | Data | Explain how the parts of a system talk to each other, and what moves between them now: a request path, a cache miss, a retry, a pipeline. The caller places each node in a grid cell, so the same diagram fits a side panel and a full pane. Pass a growing `time` to move the tokens; leave it out for a still diagram. For a line of commits use `commit-graph`; for a tree use `tree`; for places on a map use `route-map`. |
@@ -395,6 +400,8 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`kpi-cell`](#kpi-cell) | Data | A row of three to five headline figures across the top of a dashboard (readers, signups, churn), set side by side in a bordered strip. For a figure inside a card's text use `metric`; for a standalone tile with a sparkline use `stat-tile`. |
 | [`kpi-meter`](#kpi-meter) | Data | A strip of headline figures where each one is a part of a whole (on time / late, fixed / open, one segment per notice). For a figure with a change pill use `kpi-cell`; for one fraction use `meter`; for a whole split into labelled parts in a card use `share-bar`. |
 | [`line-chart`](#line-chart) | Data | A measure over days or weeks compared with a forecast or a target (actual against predicted, this year against last), where the user picks a day to read its figures. For several readings on one scale with a legend and a crosshair use `series-chart`; for bars against a floor use `forecast-chart`; for stacked counts use `bar-chart`; for a bare trend use `ui.line` or `sparkline`. |
+| [`media-grid`](#media-grid) | Data | Inline photo or video attachments inside a chat message, opening a `lightbox` on click. For a single zoomed image with pan controls use `image-viewer`; for generic file downloads use `file-card`. |
+| [`mention-chip`](#mention-chip) | Data | Inline references to people, channels, broadcasts, or message links inside a message, thread header, or activity row. For general status or category tags use `pill`; for editable filter chips use `chips`. |
 | [`message-header`](#message-header) | Data | Above the body of an email or a thread's message in a reading pane. For a row in the message list use `mail-row`; for a comment in a review use `comment-card`; for a chat turn use `chat-message`. |
 | [`meter`](#meter) | Data | A fraction (0 to 1) as a bar with its percentage: memory, quota, progress of a known size. For work with no known size use `progress` with `busy`; for a narrow upright bar in a tight row use `vertical-bar`. |
 | [`metric`](#metric) | Data | Headline figures across the top of a dashboard card: cash today, the lowest week, a total. For a figure in its own tile with a trend use `stat-tile`; for a status bar reading use `stat`; for a fraction use `meter`. |
@@ -403,6 +410,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`numbered-list`](#numbered-list) | Data | Ordered steps or suggestions in a message, a note or a help page. For a checklist use `task-row`; for events in time use `timeline`. |
 | [`pill`](#pill) | Data | A tag on a row ("Work", "Health") or a count inside a sentence ("2 events"), where colour carries meaning. For several read-only labels use `tags`; for filters the user toggles use `chips`; for a plain status word use `ui.badge`. |
 | [`pixel-icon`](#pixel-icon) | Data | A playful, recognisable mark for an agent, a bot, a project or a workspace, at any size from a list row (18 px) to a header (64 px). For a person's initial use `avatar`; for a generic glyph use `ui.icon`. |
+| [`poll-card`](#poll-card) | Data | In-channel voting or quick team decisions inside a chat message. For a form setting with one choice use `radio-group`; for independent form toggles use `checkbox`. |
 | [`priority-icon`](#priority-icon) | Data | Beside a task's title in a list, a board card or a detail panel, and in the menu that changes it. For a task's status use `status-icon`; for a coloured label use `pill`. |
 | [`profile-card`](#profile-card) | Data | Inspect a person on avatar/name click inside a `ui.popover` (with `class = "profile-card-popover"` and `bordered = false`) or in a right-hand detail inspector. Use `member-row` for list items and `self-dock` for the current user's footer bar. |
 | [`progress`](#progress) | Data | Progress of a task: a download, an index, a build step. Use `busy = true` when the size is unknown. For a reading such as memory use `meter`; for a quota with a reset use `usage-bar`; for a spinner alone use `ui.icon { name = "loader-circle", spin = true }`. |
@@ -445,6 +453,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`toast`](#toast) | Feedback | A single transient notification, usually inside `toasts`, which stacks them in a window corner. For a message that stays in the page use `notice`; for a blocking question use `confirm`; for an app update use `update-pill`. |
 | [`toasts`](#toasts) | Feedback | The app's notifications: keep a list in the mod's state, push to it, remove on `dismiss` (or after a timer). For one card inline use `toast`; for a persistent callout in a page use `notice`; for an update offer use `update-pill`. |
 | [`update-pill`](#update-pill) | Feedback | Tell the user an update is downloaded and ready to install, without interrupting. For the changelog itself use `release-notes`; for other notifications use `toast`/`toasts`; for a lasting in-page message use `notice`. |
+| [`chat-composer`](#chat-composer) | Forms | The bottom of a team channel, group chat or thread (Slack, Discord, Teams style). For a simple 1-on-1 or agent prompt box use `composer`; for a standalone mention box use `mention-field`; for long-form descriptions use `text-editor`. |
 | [`checkbox`](#checkbox) | Forms | An option that is on or off among others in a form or list, or a "select all" (indeterminate when some are). For a setting that applies at once use `switch`; for one of many use `radio-group`; for filter toggles use `chips`. |
 | [`choice-cards`](#choice-cards) | Forms | Pick one of several options that are best seen: a theme, a layout, a template, an agent. For short text options use `segmented` or `radio-group`; for a colour use `swatches`; for a menu use `dropdown`. |
 | [`composer`](#composer) | Forms | The bottom of a chat with an agent or a person. For a search box use `search-field`; for a longer form field use `ui.input` with `multiline`. |
@@ -487,6 +496,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`settings-page`](#settings-page) | Layout | A whole preferences window or settings tab. It is made of `settings-nav` (the page list) and `settings-row` (each setting); use those directly for a different arrangement, `section` for a plain heading, `card` to box a group. |
 | [`side-panels`](#side-panels) | Layout | A three-column app (notes, mail, writing) whose sidebar and list the user hides to focus on the main area. The mod keeps `left` and `middle` and flips them from buttons in the panes' headers. For resizable panes, an inspector or a bottom panel use `split-view`; for a switcher over the list use `pill-tabs`. |
 | [`split-view`](#split-view) | Layout | The body of a shell or a large mod: a sidebar, the main content and optional inspector and bottom panes the user can resize and toggle. It is plain `ui.hsplit`/`ui.vsplit` with `ui.pane` children; write those directly for any other arrangement. For framing each pane use `pane-frame`; for a scrolling page inside the main area use `page`. |
+| [`activity-feed`](#activity-feed) | Lists | An inbox of conversation activity (mentions, thread replies, reactions, invites, pins) in a chat or workspace app. For system error/success/info alerts use `notification-drawer`; for email rows use `mail-row`; for chronological audit events use `timeline`. |
 | [`board-card`](#board-card) | Lists | Items in a `kanban-column`: deals, tickets, tasks, candidates. For a row in a list use `task-row` or `list`; for a pull request use `pr-row`. |
 | [`document-row`](#document-row) | Lists | The list of documents in a writing or notes app (drafts, articles, notes), stacked in a scrolling column beside the editor. For mail use `mail-row`; for tasks use `task-row`; for files in folders use `tree` or `file-tree`; for a plain row use `list`. |
 | [`group-header`](#group-header) | Lists | A heading inside a list that groups its rows by state or owner ("Needs you 3", "Waiting 3", a machine with its online dot). For a sidebar's own sections use `sidebar-section`; for a heading over arbitrary content use `section`; for nested rows use `tree`. |
@@ -497,6 +507,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`member-list`](#member-list) | Lists | Show who is in a channel, workspace or team alongside a conversation. Pass `groups` for role sections (Admins, Members) or flat `members` to auto-group into Online and Offline. Use `member-row` for a standalone row. |
 | [`member-row`](#member-row) | Lists | List people in a right-hand member sidebar, channel roster, DM switcher or search results. Group several with `member-list`; show full details on click with `profile-card`. |
 | [`ratio-row`](#ratio-row) | Lists | Lists of parts of a whole: where signups came from, top countries, devices, tiers. Stack them in a column; give `share` for the bar under each. For a bar of all the parts at once use `share-bar`; for a data grid use `table`. |
+| [`search-results`](#search-results) | Lists | Searching messages across channels and DMs in a right-hand pane or full view. For a simple query box over a list use `search-field`; for in-document find use `find-bar`; for running commands use `command-palette`. |
 | [`t3-sessions`](#t3-sessions) | Lists | Use for an overview of app.t3.threads, or a subset filtered by project, issue or worktree. Handle fold and thread messages in the drawing mod. |
 | [`t3-thread`](#t3-thread) | Lists | Use for one thread from app.t3 in a project sidebar or session overview. Set expanded to show its worktree, provider and update time. |
 | [`task-row`](#task-row) | Lists | Rows of tasks, to-dos, habits or events in a planner, an inbox or a day view; stack them in a column under `section` headings. For a plain selectable row use `list`; for pull requests use `pr-row`. |
@@ -504,7 +515,16 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`channel-browser`](#channel-browser) | Messaging | Browsing and joining public or private channels and groups in a team-chat workspace. For the active channel list in the left sidebar use `channel-row`. |
 | [`channel-header`](#channel-header) | Messaging | The top bar above a team-chat message stream in Slack, Discord, or Teams. For email message headers use `message-header`; for window chrome use `title-bar`. |
 | [`channel-row`](#channel-row) | Messaging | Listing channels inside a team-chat sidebar (Slack, Discord, or Teams). For 1-on-1 or group direct messages use `dm-row`; for general sidebar entries use `ui.item`. |
+| [`date-divider`](#date-divider) | Messaging | Separate messages by day in a feed or mark the boundary where unread messages begin (`unread = true`). For a plain line with no label use `ui.divider()`; for a collapsible group header use `group-header`. |
 | [`dm-row`](#dm-row) | Messaging | Direct messages and group DMs in a Slack, Discord, or Teams sidebar. For channels use `channel-row`; for email inbox rows use `mail-row`. |
+| [`jump-to-present`](#jump-to-present) | Messaging | Over a scrolled message feed (`at_end = false` on a `ui.column { scroll = true }`) to jump back to live messages, or pinned to the top of a channel to announce unread messages and mark them read. For an inline unread line inside the feed use `date-divider` with `unread = true`. |
+| [`message-actions`](#message-actions) | Messaging | Floated over a hovered or selected `message-row` (composed automatically via `message-row`'s `actions` prop, or placed standalone). For formatting selected text use `selection-toolbar`; for a standalone reaction list use `reaction-bar`. |
+| [`message-row`](#message-row) | Messaging | Messages in a channel, direct message feed, or `thread-panel`. Use `compact = true` for consecutive messages from the same author so they collapse into one visual group. For an AI assistant turn with bubbles use `chat-message`; for a PR review card use `comment-card`. |
+| [`reaction-bar`](#reaction-bar) | Messaging | Reactions under a chat message, thread reply, or post. Composed automatically by `message-row` when `reactions` is given, or used standalone under any card or media item. For picking an emoji alone use `emoji-picker`. |
+| [`system-message`](#system-message) | Messaging | In-feed channel events: someone joined or left, a message was pinned, the topic changed, or a huddle/call started. Aligns with `message-row`'s left gutter. For authored messages use `message-row`; for day breaks use `date-divider`. |
+| [`thread-panel`](#thread-panel) | Messaging | Open beside a channel feed (typically inside a right `ui.pane`) when the user clicks a `thread-summary` or replies in a thread. For the inline summary under the parent message use `thread-summary`. |
+| [`thread-summary`](#thread-summary) | Messaging | Under a parent `message-row` that has thread replies, to open the `thread-panel` on click. Composed automatically by `message-row` when `thread` is given. |
+| [`typing-indicator`](#typing-indicator) | Messaging | Directly above a chat or thread composer while one or more participants are composing a message. For an AI agent's reasoning fold use `thinking`; for general loading use `loading`. |
 | [`workspace-rail`](#workspace-rail) | Messaging | Switching between team-chat workspaces or servers on the left edge of a Slack, Discord, or Teams layout. For IDE view icons use `activity-bar`; for a collapsed general sidebar use `rail`. |
 | [`activity-bar`](#activity-bar) | Navigation | Switching between the app's main views from a thin strip at the window's edge (terminals, pull requests, issues, agents, settings). For a collapsed list of workspaces use `rail`; for text tabs use `tabs`; for a full list of rows use `sidebar`. |
 | [`breadcrumbs`](#breadcrumbs) | Navigation | Where a detail view sits in a hierarchy (repository › Pull requests › !2), with a way back up and to step through siblings. For a window's top row use `title-bar`; for switching views use `tabs`; for a pane's own header use `pane-frame`. |
@@ -526,6 +546,7 @@ Call one with `local name = use "name"`, then `name { ... }` wherever an element
 | [`tabbed`](#tabbed) | Navigation | Several terminals, browsers or tools in one place, opened and closed by the user, remembered across launches. For a strip whose tabs the mod keeps itself use `tabs`. |
 | [`tabs`](#tabs) | Navigation | Switch between open documents, terminals or agent sessions, or between views of one panel. For 2 to 4 settings choices use `segmented`; for joined action buttons use `button-group`; for onboarding steps use `pager`. |
 | [`title-bar`](#title-bar) | Navigation | The top row of a window whose shell sets `titlebar = "hidden"`: pass `window = app.window` and it leaves room for macOS's traffic lights or draws its own window buttons elsewhere. Put `tabs` in its content. For a bar along the bottom use `status-bar`; for a path inside a pane use `breadcrumbs`; for a plain row of buttons use `toolbar`. |
+| [`voice-channel-item`](#voice-channel-item) | Navigation | Voice channels and huddles in a chat sidebar, showing who is connected right now, who is speaking, and who is muted, deafened, streaming or on camera. Pair with `huddle-bar` pinned at the bottom of the sidebar and `call-stage` for the main pane. |
 | [`about`](#about) | Overlays | Help > About, or the top of a settings General page (`inline`). For the changes in a version use `release-notes`; for other properties use `key-values`; for a first-run welcome use `onboarding`. |
 | [`action-tiles`](#action-tiles) | Overlays | The menu a workspace, worktree or agent opens on click, when its few main actions deserve big targets (new worktree, fan out, rename, close). Wrap it in `ui.popover`. For a plain list of commands use `menu` or `context-menu`; for a yes/no question use `confirm`; for picking one of several options use `choice-cards`. |
 | [`command-palette`](#command-palette) | Overlays | Run any of the app's or a mod's commands from the keyboard (⌘K, ⌘⇧P), or jump to a file, branch or workspace by name. For a menu under a button use `dropdown`; for right-click actions use `context-menu`; for a list of shortcuts to read use `shortcuts`; for a search box over a list in a pane use `search-field`. |
@@ -692,6 +713,88 @@ card { title = "Worktrees", subtitle = "3 checked out",
 
 A whole mod using it, with state: `app/components/demos/card.luau`.
 
+#### `channel-details`
+
+**Channel Details.** A right-hand channel/DM inspector pane with close × and About, Pinned, Files, and Members tabs (or custom tabs).
+
+**When:** Inspecting a chat channel or direct message beside a conversation: topic, description, notification level, pinned messages, shared files, and member directory. For a generic sliding side drawer use `sheet`; for message search use `search-results`; for an activity inbox use `activity-feed`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_people` | message sent by the "Add people" button |
+| `archive` | message sent by the Archive button |
+| `close` | message sent by the header close ×; hidden when unset |
+| `content` | optional element replacing the active tab body (for custom tab slots) |
+| `created` | creation date text (e.g. "Mar 12, 2025") |
+| `creator` | creator's display name |
+| `description` | channel description text |
+| `description_cancel` | Cancel button / Esc message for the description editor |
+| `description_change` | input change message for the description editor |
+| `description_draft` | draft value while editing the description |
+| `description_save` | Save button / ⌘↩ message for the description editor |
+| `edit_description` | message sent by the Description card's Edit button |
+| `edit_topic` | message sent by the Topic card's Edit button |
+| `editing_description` | show inline description editor inside the Description card |
+| `editing_topic` | show inline topic editor inside the Topic card |
+| `file_query` | current search query for the Files tab |
+| `file_search` | change message for the Files tab search-field |
+| `file_type` | active file type filter: "all" (default), "image", "document", or "other" |
+| `file_type_event` | key sent when file type filter changes, default "file_type": { file_type = id } |
+| `files` | list of { id, name, src?, detail?, kind? (image \| document \| other), author?, time?, msg? } |
+| `grow` | fill available space |
+| `height` | fixed height in pixels |
+| `id` | instance prefix for internal input IDs (default "channel-details") |
+| `jump_pinned` | key sent by a pinned card's Jump button, default "jump_pinned": { jump_pinned = id } |
+| `kind` | "public" (default), "private", or "dm" |
+| `leave` | message sent by the Leave channel button |
+| `leave_label` | custom label for the leave button (default "Leave channel") |
+| `member_query` | current search query for the Members tab |
+| `member_search` | change message for the Members tab search-field |
+| `members` | list of { id, name, handle?, avatar?, color?, status?, role?, role_tone?, msg? } |
+| `name` | channel or DM name (e.g. "engineering" or "Priya Shah") |
+| `notifications` | "all" (default), "mentions", or "muted" |
+| `notifications_dismiss` | dismiss message for the notification level dropdown |
+| `notifications_event` | key sent when notification level changes, default "notifications": { notifications = id } |
+| `notifications_open` | open state for the notification level dropdown |
+| `notifications_toggle` | toggle message for the notification level dropdown (omit to cycle levels on click) |
+| `open_file` | key sent when clicking a file card, default "open_file": { open_file = id } |
+| `pinned` | list of { id, author, avatar?, color?, time?, body, msg? } |
+| `select_member` | key sent when clicking a member row, default "member": { member = id } |
+| `star` | message sent by the Star action button |
+| `starred` | whether the channel is starred |
+| `subtitle` | optional muted line under the name |
+| `tab` | selected tab id (default "about" or the first custom tab) |
+| `tab_event` | key of the message a tab click sends, default "tab": { tab = id } |
+| `tabs` | optional custom tab list: { id, label, icon?, badge?, content? }; defaults to About, Pinned, Files, Members |
+| `to` | mod to send messages to, if not the drawing one |
+| `topic` | channel topic text |
+| `topic_cancel` | Cancel button / Esc message for the topic editor |
+| `topic_change` | input change message for the topic editor |
+| `topic_draft` | draft value while editing the topic |
+| `topic_save` | Save button / Enter message for the topic editor |
+| `unpin` | key sent by a pinned card's unpin ×, default "unpin": { unpin = id }; false hides it |
+| `width` | fixed width in pixels |
+
+**Styles:** `.channel-details` `.channel-details-action` `.channel-details-action:hover` `.channel-details-actions` `.channel-details-card` `.channel-details-controls` `.channel-details-creator` `.channel-details-danger-row` `.channel-details-edit` `.channel-details-edit:hover` `.channel-details-header` `.channel-details-icon` `.channel-details-jump` `.channel-details-jump:hover` `.channel-details-label` `.channel-details-member` `.channel-details-member:hover` `.channel-details-member-name` `.channel-details-muted` `.channel-details-name` `.channel-details-section` `.channel-details-starred` `.channel-details-subtitle` `.channel-details-tabs` `.channel-details-unpin` `.channel-details-unpin:hover` `.channel-details-value`
+
+```lua
+local channel_details = use "channel-details"
+
+channel_details {
+	name = "engineering", kind = "public", tab = state.tab,
+	topic = state.topic, description = state.description,
+	creator = "Maya Patel", created = "Mar 12, 2025",
+	starred = state.starred, star = "star",
+	notifications = state.notifications,
+	pinned = state.pinned, files = state.files, members = state.members,
+	close = "close-details", grow = true,
+}
+-- update: msg.tab switches tab; msg.notifications changes alert level;
+-- msg.unpin removes a pinned item; msg.jump_pinned jumps to it.
+```
+
+A whole mod using it, with state: `app/components/demos/channel-details.luau`.
+
 #### `collapsible`
 
 **Collapsible.** A disclosure header with a chevron, title and summary over a body shown while open.
@@ -829,6 +932,74 @@ browser { id = "docs", url = state.url, page = state.page, navigate = { navigate
 ```
 
 A whole mod using it, with state: `app/components/demos/browser.luau`.
+
+#### `call-stage`
+
+**Call Stage.** A full call, huddle or meeting stage with top header, auto-arranged participant grid or spotlight + filmstrip view, speaker rings, status badges, and floating bottom call controls.
+
+**When:** Main stage for a live voice/video call, team meeting or Slack huddle. Supports Grid and Spotlight layouts, video or screen-share slots, pinning participants, and a floating control dock. Pair with `voice-channel-item` and `huddle-bar`.
+
+| Prop | Meaning |
+| --- | --- |
+| `camera_msg` | message sent by the bottom Camera toggle |
+| `camera_on` | local camera is enabled |
+| `chat_badge` | optional unread count badge on the chat button |
+| `chat_msg` | message sent by the Chat panel toggle |
+| `chat_open` | chat side panel toggle is active |
+| `columns` | override automatic grid column count |
+| `duration` | live elapsed timer text (e.g. "24:18") |
+| `hand_msg` | message sent by the Raise Hand toggle |
+| `hand_raised` | local user has raised their hand |
+| `header_actions` | extra elements placed on the right of the top bar |
+| `invite_msg` | message sent by the top-bar Invite button |
+| `layout` | "grid" (default) or "spotlight" |
+| `layout_msg` | message sent by Grid/Spotlight toggle, with `layout` added |
+| `leave_label` | text on the Leave button (default "Leave") |
+| `leave_msg` | message sent by the red Leave Call button |
+| `mute_msg` | message sent by the bottom Mic toggle |
+| `muted` | local microphone is muted |
+| `participants` | list of { id?, name, src?, color?, speaking?, muted?, hand_raised?, presenting?, is_self?, subtitle?, video_src?, content?, msg? } |
+| `participants_msg` | message sent by the Participants panel toggle |
+| `participants_open` | participants side panel toggle is active |
+| `pin_msg` | message sent when pinning/clicking a tile, with `participant` and `pinned` added |
+| `pinned` | id or name of the participant pinned in spotlight mode |
+| `popout_msg` | message sent by the top-bar Pop-out button |
+| `reaction_msg` | message sent by the Reaction button |
+| `settings_msg` | message sent by the Settings button |
+| `share_msg` | message sent by the bottom Screen Share toggle |
+| `sharing` | local screen share is active |
+| `side_panel` | optional element rendered to the right of the stage (e.g. chat or participants drawer) |
+| `subtitle` | optional muted subtitle beside the title |
+| `tile_height` | height in pixels for grid tiles (default 148) |
+| `title` | call or channel title shown in the top bar |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.call-stage` `.call-stage-avatar-ring` `.call-stage-avatar-ring-speaking` `.call-stage-avatar-wrap` `.call-stage-count` `.call-stage-ctrl` `.call-stage-ctrl:hover` `.call-stage-ctrl-active` `.call-stage-ctrl-badge` `.call-stage-ctrl-danger` `.call-stage-ctrl-live` `.call-stage-ctrl-warn` `.call-stage-dock` `.call-stage-dock-wrap` `.call-stage-empty` `.call-stage-filmstrip` `.call-stage-grid` `.call-stage-grid-row` `.call-stage-header` `.call-stage-header-actions` `.call-stage-layout-btn` `.call-stage-layout-btn:hover` `.call-stage-layout-btn:selected` `.call-stage-layout-switch` `.call-stage-leave` `.call-stage-leave:hover` `.call-stage-leave-label` `.call-stage-live-dot` `.call-stage-main` `.call-stage-media` `.call-stage-meta` `.call-stage-muted-icon` `.call-stage-name-pill` `.call-stage-name-text` `.call-stage-pill` `.call-stage-pill-hand` `.call-stage-pill-presenting` `.call-stage-pin` `.call-stage-pin:hover` `.call-stage-pin-active` `.call-stage-sep` `.call-stage-side` `.call-stage-speak-dot` `.call-stage-spotlight` `.call-stage-subtitle` `.call-stage-tile` `.call-stage-tile-compact` `.call-stage-tile-presenting` `.call-stage-tile-speaking` `.call-stage-tile-spotlight` `.call-stage-tile-sub` `.call-stage-timer` `.call-stage-title` `.call-stage-title-group` `.call-stage-top-badges` `.call-stage-workspace`
+
+```lua
+local call_stage = use "call-stage"
+
+call_stage {
+	title = "Design Review Huddle",
+	duration = "24:18",
+	layout = state.layout,
+	pinned = state.pinned,
+	participants = state.participants,
+	muted = state.muted,
+	camera_on = state.camera_on,
+	sharing = state.sharing,
+	hand_raised = state.hand_raised,
+	layout_msg = "layout",
+	pin_msg = "pin",
+	mute_msg = "mute",
+	camera_msg = "camera",
+	share_msg = "share",
+	hand_msg = "hand",
+	leave_msg = "leave",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/call-stage.luau`.
 
 #### `chat-markdown`
 
@@ -1224,6 +1395,64 @@ filter_dropdown {
 
 A whole mod using it, with state: `app/components/demos/filter-dropdown.luau`.
 
+#### `huddle-bar`
+
+**Huddle Bar.** A compact persistent voice/huddle dock for a sidebar footer: signal quality with latency tooltip, channel name and elapsed timer, connected avatars, and mute/deafen/share/expand/leave controls.
+
+**When:** Pinned at the bottom of a chat sidebar while the user is in a voice channel or huddle so they can monitor connection quality and toggle audio, video, screen sharing or leave without leaving their current text channel. Pair with `voice-channel-item` and `call-stage`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra action elements added to the controls row |
+| `channel` | name of the active voice channel or huddle |
+| `channel_msg` | message sent when clicking the channel name |
+| `deafen_msg` | message sent by the Deafen/Undeafen button |
+| `deafened` | audio output is deafened |
+| `duration` | elapsed call duration text (e.g. "14:32") |
+| `expand_msg` | message sent by the Expand to Stage button |
+| `latency` | latency shown in the signal tooltip (number in ms or text such as "24 ms") |
+| `latency_tooltip` | full custom tooltip for the connection status indicator |
+| `leave_msg` | message sent by the red Leave/Disconnect button |
+| `max_avatars` | maximum avatars displayed (default 3) |
+| `mute_msg` | message sent by the Mute/Unmute button |
+| `muted` | microphone is muted |
+| `participants` | list of { id?, name, src?, color?, speaking? } shown as mini speaking avatars or an `avatar-stack` |
+| `quality` | signal quality: "good" (default), "fair" or "poor" |
+| `share_msg` | message sent by the Screen Share button |
+| `sharing` | screen share is active |
+| `status` | "connected" (default), "reconnecting" or "connecting" |
+| `status_label` | custom connection status text instead of "Voice Connected" / "Reconnecting…" |
+| `to` | mod to send messages to, if not the drawing one |
+| `video` | camera is enabled |
+| `video_msg` | message sent by the Video/Camera button |
+
+**Styles:** `.huddle-bar` `.huddle-bar-avatar-ring` `.huddle-bar-avatar-speaking` `.huddle-bar-avatars` `.huddle-bar-channel-icon` `.huddle-bar-channel-link` `.huddle-bar-channel-link:hover` `.huddle-bar-channel-name` `.huddle-bar-channel-row` `.huddle-bar-connected` `.huddle-bar-controls` `.huddle-bar-ctrl` `.huddle-bar-ctrl:hover` `.huddle-bar-ctrl-active` `.huddle-bar-ctrl-danger` `.huddle-bar-ctrl-live` `.huddle-bar-duration` `.huddle-bar-leave` `.huddle-bar-leave:hover` `.huddle-bar-overflow` `.huddle-bar-reconnecting` `.huddle-bar-sig` `.huddle-bar-sig-fair` `.huddle-bar-sig-good` `.huddle-bar-sig-poor` `.huddle-bar-signal` `.huddle-bar-status` `.huddle-bar-status-connected` `.huddle-bar-status-warn` `.huddle-bar-status-warn-icon` `.huddle-bar-top` `.huddle-bar-top-actions`
+
+```lua
+local huddle_bar = use "huddle-bar"
+
+huddle_bar {
+	channel = "Design Critique",
+	status = state.status,
+	quality = state.quality,
+	latency = 24,
+	duration = "14:32",
+	participants = state.participants,
+	muted = state.muted,
+	deafened = state.deafened,
+	sharing = state.sharing,
+	video = state.video,
+	mute_msg = "mute",
+	deafen_msg = "deafen",
+	share_msg = "share",
+	video_msg = "video",
+	expand_msg = "expand",
+	leave_msg = "leave",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/huddle-bar.luau`.
+
 #### `icon-button`
 
 **Icon Button.** A square icon-only button with a tooltip: ghost, outline or solid, small or normal, optionally pressed or with a count.
@@ -1417,6 +1646,53 @@ end
 ```
 
 A whole mod using it, with state: `app/components/demos/agent-chat.luau`.
+
+#### `audio-clip`
+
+**Audio Clip.** Inline voice message and audio clip player with a scrubbable bar waveform, play/pause, elapsed/total duration, speed cycle, and optional transcript.
+
+**When:** Voice notes, recorded clips, or inline audio attachments inside a chat stream. For live recording input levels use `audio-meter`; for image channel scopes use `waveform`.
+
+| Prop | Meaning |
+| --- | --- |
+| `duration` | total clip length in seconds (default 0) |
+| `elapsed` | explicit elapsed seconds (derived from `progress * duration` when omitted) |
+| `label` | optional short title or voice-note label above the waveform |
+| `peaks` | list of 0..1 amplitude floats rendered as vertical waveform bars |
+| `playing` | true shows the pause icon; false shows play |
+| `progress` | playback position from 0 to 1 (default 0) |
+| `seek` | pointer message sent when clicking or scrubbing the waveform (receives `value` 0..1 and `phase` via `range`) |
+| `speed` | current playback speed multiplier (default 1) |
+| `speed_msg` | message sent when the speed chip is clicked (tables receive the next `speed` value) |
+| `speeds` | list of speeds to cycle through (default { 1, 1.5, 2 }) |
+| `to` | mod to send messages to, if not the drawing one |
+| `toggle` | message sent when play/pause is clicked |
+| `transcript` | optional transcript text; shows a transcript toggle chip when set |
+| `transcript_msg` | message sent when the transcript toggle is clicked |
+| `transcript_open` | show the transcript preview box under the player |
+| `width` | card width in pixels (default 340) |
+
+**Styles:** `.audio-clip` `.audio-clip-bar` `.audio-clip-bar-played` `.audio-clip-label` `.audio-clip-play` `.audio-clip-play:hover` `.audio-clip-speed` `.audio-clip-speed:hover` `.audio-clip-speed-text` `.audio-clip-time` `.audio-clip-transcript` `.audio-clip-transcript-btn` `.audio-clip-transcript-btn:hover` `.audio-clip-transcript-btn:selected` `.audio-clip-transcript-label` `.audio-clip-transcript-text` `.audio-clip-wave`
+
+```lua
+local audio_clip = use "audio-clip"
+
+audio_clip {
+	peaks = clip.peaks,
+	progress = state.progress,
+	duration = clip.duration,
+	playing = state.playing,
+	speed = state.speed,
+	transcript = clip.transcript,
+	transcript_open = state.show_transcript,
+	toggle = "toggle-play",
+	seek = "seek-audio",
+	speed_msg = { action = "set-speed" },
+	transcript_msg = "toggle-transcript",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/audio-clip.luau`.
 
 #### `audio-meter`
 
@@ -1922,6 +2198,56 @@ local dot_chart = use "dot-chart"
 dot_chart { columns = { { current = 48, previous = 60 }, { current = 70, previous = 61 }, { current = 55, previous = 66 }, { current = 90, previous = 85 }, { current = 82, previous = 74 }, { current = 104, previous = 118 } }, labels = { "Oct 2", "Oct 5", "Oct 8" }, max = 120, rows = 8, ticks = { "120", "60", "0" } }
 ```
 
+#### `embed-card`
+
+**Embed Card.** A left-accent-bordered rich embed card for link unfurls, Discord embeds, and bot attachment cards.
+
+**When:** Unfurled links, bot notifications, or structured attachment summaries inside a chat message. For a compact single-line linked record use `record-card`; for an attached file use `file-card`; for a gallery of photos or videos use `media-grid`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | action buttons rendered in a bottom row |
+| `author` | { name, icon?, src? } shown above the title |
+| `color` | left accent bar colour (theme token or #rrggbb, default "accent") |
+| `description` | body text; blank lines split paragraphs |
+| `dismiss` | message the × button sends to hide the unfurl; no × without it |
+| `fields` | list of { name, value, inline? }; consecutive inline fields lay out up to 3 across |
+| `footer` | muted footer text |
+| `image` | image file for the full-width hero preview below the body |
+| `image_height` | hero image height in pixels (default 180) |
+| `msg` | message sent when the title is clicked (overrides default `url` message) |
+| `site` | site or app name, or { name, icon?, src? } |
+| `thumbnail` | image file for the right-aligned 68x68 preview |
+| `timestamp` | muted timestamp beside the footer |
+| `title` | heading text; clickable when `msg` or `url` is given |
+| `to` | mod to send messages to, if not the drawing one |
+| `url` | link address shown as tooltip with an external-link icon; sends { url = url } on click when `msg` is unset |
+| `width` | card width in pixels (default 440) |
+
+**Styles:** `.embed-card` `.embed-card-actions` `.embed-card-author` `.embed-card-author-row` `.embed-card-content` `.embed-card-description` `.embed-card-dismiss` `.embed-card-dismiss:hover` `.embed-card-field` `.embed-card-field-name` `.embed-card-field-row` `.embed-card-field-value` `.embed-card-fields` `.embed-card-footer` `.embed-card-image` `.embed-card-site` `.embed-card-site-avatar` `.embed-card-thumb` `.embed-card-title` `.embed-card-title-link` `.embed-card-title-link:hover`
+
+```lua
+local embed_card = use "embed-card"
+
+embed_card {
+	color = "#22c55e",
+	site = { name = "GitHub", icon = "github" },
+	title = "Release v1.8.0",
+	url = "https://github.com/moonframehq/moonframe/releases/tag/v1.8.0",
+	description = "Faster incremental redraws and five new chat media components.",
+	fields = {
+		{ name = "Target", value = "main", inline = true },
+		{ name = "Artifacts", value = "macOS · Linux", inline = true },
+	},
+	footer = "CI · Release pipeline",
+	timestamp = "2m ago",
+	dismiss = "hide-embed",
+	ui.button { "Open release", small = true, variant = "outline", msg = "open-release" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/embed-card.luau`.
+
 #### `file-card`
 
 **File Card.** An attached file: a thumbnail or its type's icon, the name, a muted line, a remove button, and a bar while it uploads; as a tile or a row.
@@ -2317,6 +2643,73 @@ line_chart { bars = { 6, 5, 6, 7, 6, 6, 6, 5 }, height = 160, labels = { "21 Oct
 
 A whole mod using it, with state: `app/components/demos/line-chart.luau`.
 
+#### `media-grid`
+
+**Media Grid.** Adaptive inline attachment gallery for 1, 2, 3, or 4+ images and video posters, with +N overflow and spoiler veil toggles.
+
+**When:** Inline photo or video attachments inside a chat message, opening a `lightbox` on click. For a single zoomed image with pan controls use `image-viewer`; for generic file downloads use `file-card`.
+
+| Prop | Meaning |
+| --- | --- |
+| `gap` | pixel gap between tiles (default 4) |
+| `height` | target height in pixels (default 240 for multi-tile, max height 260 for single) |
+| `items` | list of { src?, alt?, kind? ("image" \| "video"), duration?, spoiler?, revealed?, aspect?, msg? } |
+| `msg` | message sent when an un-veiled tile is clicked; receives 1-based `index` |
+| `reveal` | message sent when a spoiler veil (or re-hide badge) is clicked; receives 1-based `index` (default { reveal = index }) |
+| `revealed` | map of { [index] = true } for currently revealed spoilers (in addition to item.revealed) |
+| `to` | mod to send messages to, if not the drawing one |
+| `width` | gallery width in pixels (default 360) |
+
+**Styles:** `.media-grid` `.media-grid-alt` `.media-grid-duration` `.media-grid-duration-text` `.media-grid-img` `.media-grid-img-veiled` `.media-grid-overflow` `.media-grid-overflow-text` `.media-grid-placeholder` `.media-grid-play` `.media-grid-play:hover` `.media-grid-rehide` `.media-grid-rehide:hover` `.media-grid-spoiler-pill` `.media-grid-spoiler-text` `.media-grid-tile` `.media-grid-veil` `.media-grid-veil-hatch`
+
+```lua
+local media_grid = use "media-grid"
+
+media_grid {
+	width = 360,
+	items = state.attachments,
+	revealed = state.revealed,
+	msg = "open-lightbox",
+	reveal = "toggle-spoiler",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/media-grid.luau`.
+
+#### `mention-chip`
+
+**Mention Chip.** Compact inline styled pill for @user, @here/@channel broadcasts, #channel links, or message permalinks, with optional self-mention highlight.
+
+**When:** Inline references to people, channels, broadcasts, or message links inside a message, thread header, or activity row. For general status or category tags use `pill`; for editable filter chips use `chips`.
+
+| Prop | Meaning |
+| --- | --- |
+| `avatar` | optional image path shown as a 14x14 round avatar before the label |
+| `highlight` | true applies a warm self-mention tint |
+| `icon` | optional icon before the label (defaults to "link" for kind = "link") |
+| `kind` | "user" (default) \| "channel" \| "broadcast" \| "link" |
+| `label` | display text (leading @ or # is added automatically unless already present or `prefix = false`) |
+| `msg` | message sent when clicked |
+| `prefix` | false omits the automatic @ / # prefix (default true) |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `tooltip` | text shown under the pointer |
+
+**Styles:** `.mention-chip` `.mention-chip:hover` `.mention-chip-avatar` `.mention-chip-broadcast` `.mention-chip-broadcast:hover` `.mention-chip-channel` `.mention-chip-channel:hover` `.mention-chip-highlight` `.mention-chip-highlight:hover` `.mention-chip-label` `.mention-chip-label-strong` `.mention-chip-link` `.mention-chip-link:hover`
+
+```lua
+local mention_chip = use "mention-chip"
+
+ui.row { gap = "small", align = "center", wrap = true,
+	mention_chip { kind = "user", label = "maya", msg = { profile = "maya" } },
+	mention_chip { kind = "user", label = "you", highlight = true, msg = { profile = "me" } },
+	mention_chip { kind = "broadcast", label = "here", msg = { info = "here" } },
+	mention_chip { kind = "channel", label = "design-systems", msg = { channel = "design-systems" } },
+	mention_chip { kind = "link", label = "#releases · Yesterday", msg = { jump = "msg-42" } },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/mention-chip.luau`.
+
 #### `message-header`
 
 **Message Header.** An open message's header: the subject large, the sender's avatar, name and a copyable address chip, To and Cc lines, and the date with actions.
@@ -2512,6 +2905,49 @@ local pixel_icon = use "pixel-icon"
 
 pixel_icon { colors = { "#6fd3e6", "#f4f4f7", "#c9a7e8" }, pattern = { "0011", "0122", "0011", "0002", "0011", "0002", "0022", "0111" }, size = 48 }
 ```
+
+#### `poll-card`
+
+**Poll Card.** Interactive in-channel poll card with proportional vote bars, single or multiple choice indicators, voter avatar stacks, and results/end controls.
+
+**When:** In-channel voting or quick team decisions inside a chat message. For a form setting with one choice use `radio-group`; for independent form toggles use `checkbox`.
+
+| Prop | Meaning |
+| --- | --- |
+| `anonymous` | hides voter avatar stacks and marks the default subtitle anonymous |
+| `closed` | true ends voting, shows a "Closed" badge, and highlights the leading option(s) |
+| `end_poll` | message sent by the optional "End poll" button |
+| `event` | message key sent when an option is clicked (default "vote": { vote = id }) |
+| `multiple` | true allows multiple selections (checkbox indicator); false uses radio buttons |
+| `options` | list of { id?, label, votes?, voted?, voters? ({ name, src? }), msg? } |
+| `question` | the poll question heading |
+| `remaining` | time remaining label in the footer, e.g. "2h left" |
+| `show_results` | explicitly show (`true`) or hide (`false`) proportional bars and percentages while open; nil shows them automatically once the user has voted |
+| `subtitle` | muted line under the question (defaults to "Select one" / "Select multiple", plus "· Anonymous" when `anonymous` is true) |
+| `to` | mod to send messages to, if not the drawing one |
+| `toggle_results` | message sent by the optional "Show results" / "Hide results" button |
+| `total_votes` | override the displayed total vote count (defaults to the sum of option votes) |
+| `width` | card width in pixels (default 380) |
+
+**Styles:** `.poll-card` `.poll-card-check` `.poll-card-check:selected` `.poll-card-count` `.poll-card-fill` `.poll-card-fill-voted` `.poll-card-footer` `.poll-card-label` `.poll-card-label-voted` `.poll-card-meta` `.poll-card-option` `.poll-card-option:hover` `.poll-card-option:selected` `.poll-card-option-closed` `.poll-card-option-inner` `.poll-card-options` `.poll-card-pct` `.poll-card-question` `.poll-card-radio` `.poll-card-radio:selected` `.poll-card-radio-dot` `.poll-card-subtitle`
+
+```lua
+local poll_card = use "poll-card"
+
+poll_card {
+	question = "Ship v1.8 on Thursday?",
+	multiple = false,
+	closed = state.closed,
+	show_results = state.show_results,
+	remaining = "2h left",
+	options = state.options,
+	event = "vote",
+	toggle_results = "toggle-results",
+	end_poll = "end-poll",
+}
+```
+
+A whole mod using it, with state: `app/components/demos/poll-card.luau`.
 
 #### `priority-icon`
 
@@ -3463,6 +3899,7 @@ A whole mod using it, with state: `app/components/demos/banner.luau`.
 | `message` | one line on why or what to do |
 | `msg` | sent when the button is clicked |
 | `title` | what is missing |
+| `to` | mod to send `msg` to, if not the drawing one |
 
 ```lua
 local empty_state = use "empty-state"
@@ -3779,6 +4216,90 @@ update_pill { dismiss = "later", name = "Moonframe", notes = "show-notes", versi
 A whole mod using it, with state: `app/components/demos/update-pill.luau`.
 
 ### Forms
+
+#### `chat-composer`
+
+**Chat Composer.** A rich team chat composer with reply/edit context banners, toggleable markdown formatting toolbar, multi-trigger autocomplete (@mentions, #channels, :emoji, /commands), attachment strip, emoji picker, and send/schedule controls.
+
+**When:** The bottom of a team channel, group chat or thread (Slack, Discord, Teams style). For a simple 1-on-1 or agent prompt box use `composer`; for a standalone mention box use `mention-field`; for long-form descriptions use `text-editor`.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra elements placed on the left side of the bottom bar (e.g. `dictation`) |
+| `attach` | message the paperclip button sends; hidden without it |
+| `attachment_layout` | "row" (default, compact horizontal cards) or "tile" (thumbnail tiles) |
+| `attachments` | queued files/images rendered above the action bar with `file-card`: `{ { id?, name, src?, detail?, progress?, remove?, msg? } }` |
+| `blur` | sent with `value` when the field loses focus |
+| `broadcasts` | include `@here` and `@channel` in `@` completions (default true when `people` is given) |
+| `caret` | byte offset of the caret, kept from `change`/`select` (`msg.caret`), used to detect autocomplete triggers |
+| `change` | sent on each edit with `value` and `caret` |
+| `channels` | `#` channel candidates: `{ { id?, name, detail?, private?, insert? } }` |
+| `commands` | `/` slash command candidates: `{ { id, name, detail?, icon?, insert? } }` (triggered at the start of the draft) |
+| `disabled` | disable editing, formatting, attachments and sending (read-only channel, slow-mode, offline) |
+| `dismiss` | sent on Escape or click outside the autocomplete popover |
+| `dismiss_emoji` | message sent when closing the emoji picker popover (defaults to `toggle_emoji`) |
+| `dismissed` | keep the autocomplete popover closed until the next edit |
+| `editing` | edit banner above the input: `{ label?, cancel }` (default label "Editing message") |
+| `emoji` | `:` emoji shortcode candidates: `{ { code, emoji, label?, insert? } }` |
+| `emoji_event` | message key the emoji picker sends on pick (default "emoji") |
+| `emoji_open` | open state of the emoji picker popover anchored to the smile button |
+| `emoji_query` | search query passed to `emoji-picker` |
+| `emoji_recent` | frequently used emoji passed to `emoji-picker` |
+| `emoji_search` | search message passed to `emoji-picker` |
+| `event` | message key for autocomplete keyboard navigation and picks (default "autocomplete"): `{ [event] = "up" \| "down", index, count }` (bounded 1..count) or `{ [event] = "choose", trigger, item?, edit }` |
+| `focus` | take keyboard focus when it appears |
+| `format` | optional message key for formatting buttons (`{ [format] = tool, edit = EditMsg }` to `to`); when unset, buttons send directly to `app:edit` |
+| `formatting` | show the markdown formatting toolbar above the input |
+| `highlighted` | 1-based index of the keyboard-highlighted autocomplete row (default 1) |
+| `hint` | short muted hint on the right before Send (e.g. slow-mode countdown or shortcut) |
+| `id` | the input's id; formatting and autocomplete edits target it through `app:edit` (default "chat-composer") |
+| `max_length` | optional character limit; shows `count/max_length` and warns or blocks sending past the limit |
+| `max_rows` | maximum lines the input grows to before scrolling (default 8) |
+| `mention` | message the `@` button sends; when unset and `people` is provided, clicking `@` inserts `@` directly via `app:edit` |
+| `most` | maximum autocomplete rows shown (default 6) |
+| `paste` | sent with `files` (and `image` for pictures) when files or screenshots are pasted into the field |
+| `people` | `@` mention candidates: `{ { id?, name, detail?, src?, status?, icon?, insert? } }` (also offers `@here` and `@channel` unless `broadcasts = false`) |
+| `placeholder` | grey text while empty (default "Message…") |
+| `popover_width` | autocomplete popover width in pixels (default 320) |
+| `reason` | muted notice shown inside the composer when `disabled` is true (e.g. "Slow mode · wait 10s") |
+| `reason_icon` | icon for the `reason` notice (default "lock") |
+| `remove_attachment` | fallback remove message for attachments with an `id` (a string sends `{ [remove_attachment] = id }`) |
+| `reply_to` | reply banner above the input: `{ author, preview?, cancel }` |
+| `rows` | initial visible lines of the multiline input (default 2) |
+| `schedule` | simple message for a split chevron button beside Send (e.g. open a schedule dialog) |
+| `select` | sent on caret/selection movement (defaults to `change` so triggers follow cursor moves) |
+| `send` | message the Send button sends (falls back to `submit` when unset); disabled when empty and no attachments |
+| `send_menu` | built-in secondary send menu popover beside Send: `{ open?, toggle, dismiss, options, event?, width? }` |
+| `show_count` | show the character count even without `max_length` |
+| `submit` | sent on ⌘/Ctrl-Enter while autocomplete is closed and sending is allowed |
+| `to` | mod messages go to, if not the drawing one |
+| `toggle_emoji` | message the emoji picker button sends; hidden without it |
+| `toggle_formatting` | message the `Aa` button in the bottom bar sends to toggle `formatting`; button hidden without it |
+| `tools` | formatting buttons in order: bold, italic, strike, code, code_block, quote, bullets, numbers, link, and "\|" for a divider |
+| `value` | the draft text, kept from `change` (`msg.value`) |
+
+**Styles:** `.chat-composer` `.chat-composer-attachments` `.chat-composer-bar` `.chat-composer-context` `.chat-composer-context-cancel` `.chat-composer-context-cancel:hover` `.chat-composer-context-edit` `.chat-composer-context-icon-edit` `.chat-composer-context-icon-reply` `.chat-composer-context-preview` `.chat-composer-context-title` `.chat-composer-count` `.chat-composer-count-over` `.chat-composer-count-warn` `.chat-composer-disabled` `.chat-composer-divider` `.chat-composer-format` `.chat-composer-hint` `.chat-composer-input` `.chat-composer-popover` `.chat-composer-popover-badge` `.chat-composer-popover-code` `.chat-composer-popover-detail` `.chat-composer-popover-emoji` `.chat-composer-popover-head` `.chat-composer-popover-name` `.chat-composer-popover-row` `.chat-composer-popover-row:hover` `.chat-composer-popover-row:selected` `.chat-composer-reason` `.chat-composer-send` `.chat-composer-send:hover` `.chat-composer-send-disabled` `.chat-composer-send-group` `.chat-composer-send-group-disabled` `.chat-composer-send-main` `.chat-composer-send-main:hover` `.chat-composer-send-more` `.chat-composer-send-more:hover` `.chat-composer-send-popover` `.chat-composer-send-sep` `.chat-composer-send-sep-disabled` `.chat-composer-tool` `.chat-composer-tool:hover` `.chat-composer-tool:selected` `.chat-composer-tool-disabled`
+
+```lua
+local chat_composer = use "chat-composer"
+
+chat_composer {
+	id = "channel-msg", value = state.text, caret = state.caret,
+	change = "type", submit = "send", send = "send", paste = "paste",
+	reply_to = state.reply_to, formatting = state.formatting,
+	toggle_formatting = "toggle-format", people = MEMBERS, channels = CHANNELS,
+	emoji = SHORTCODES, commands = COMMANDS, highlighted = state.highlighted,
+	dismiss = "dismiss-ac", dismissed = state.ac_dismissed,
+	attachments = state.attachments, remove_attachment = "remove_file",
+	attach = "attach", emoji_open = state.emoji_open, toggle_emoji = "toggle-emoji",
+	max_length = 2000, placeholder = "Message #product-launch…",
+}
+-- update: msg.msg == "type" updates state.text, state.caret, state.highlighted = 1;
+-- msg.autocomplete == "up"/"down" sets state.highlighted = msg.index;
+-- "choose" forwards msg.edit to `app:edit`: return state, { { to = "app:edit", msg = msg.edit } }
+```
+
+A whole mod using it, with state: `app/components/demos/chat-composer.luau`.
 
 #### `checkbox`
 
@@ -5146,6 +5667,53 @@ A whole mod using it, with state: `app/components/demos/split-view.luau`.
 
 ### Lists
 
+#### `activity-feed`
+
+**Activity Feed.** A Slack/Teams-style Activity & Mentions inbox panel with filter tabs, unread counts, Mark all read, event kind badges, channel breadcrumbs, and an empty state.
+
+**When:** An inbox of conversation activity (mentions, thread replies, reactions, invites, pins) in a chat or workspace app. For system error/success/info alerts use `notification-drawer`; for email rows use `mail-row`; for chronological audit events use `timeline`.
+
+| Prop | Meaning |
+| --- | --- |
+| `close` | message sent by the header close ×; hidden when unset |
+| `dismiss` | key of the message an item's dismiss × sends, default "dismiss": { dismiss = id }; false hides it |
+| `empty_action` | optional empty-state button label |
+| `empty_message` | empty-state subtitle |
+| `empty_msg` | message sent by the empty-state button |
+| `empty_title` | empty-state heading (default "You're all caught up") |
+| `event` | key of the message a filter tab sends, default "filter": { filter = id } |
+| `filter` | id of the active filter tab (default the first tab) |
+| `filters` | custom tabs: { id, label, kinds?, unread_only?, count? }; default All / Mentions / Threads / Reactions / Unread |
+| `grow` | fill available space |
+| `height` | fixed height in pixels |
+| `items` | list of { id, kind? (mention \| thread \| reaction \| invite \| pin \| dm), emoji?, icon?, actor, avatar?, color?, channel?, context?, action?, snippet?, quote?, time?, unread?, msg? } |
+| `jump` | key of the message an item click sends when `item.msg` is unset, default "jump": { jump = id } |
+| `mark_read` | message sent by the "Mark all read" button; hidden when unset |
+| `mark_read_label` | label of the mark-all-read button (default "Mark all read") |
+| `read` | key of the message an item's mark-read toggle sends, default "read": { read = id }; false hides it |
+| `selected` | id of the currently selected/open activity item |
+| `title` | panel heading (default "Activity") |
+| `to` | mod to send messages to, if not the drawing one |
+| `width` | fixed width in pixels |
+
+**Styles:** `.activity-feed` `.activity-feed-action` `.activity-feed-actor` `.activity-feed-actor-unread` `.activity-feed-badge` `.activity-feed-badge-accent` `.activity-feed-badge-emoji` `.activity-feed-badge-success` `.activity-feed-badge-warning` `.activity-feed-body` `.activity-feed-crumb` `.activity-feed-dot` `.activity-feed-header` `.activity-feed-header-icon` `.activity-feed-list` `.activity-feed-mark-all` `.activity-feed-mark-all:hover` `.activity-feed-mark-all-disabled` `.activity-feed-quote` `.activity-feed-quote-text` `.activity-feed-row` `.activity-feed-row:hover` `.activity-feed-row:selected` `.activity-feed-row-action` `.activity-feed-row-action:hover` `.activity-feed-row-unread` `.activity-feed-row-unread:hover` `.activity-feed-snippet` `.activity-feed-snippet-read` `.activity-feed-tab` `.activity-feed-tab:hover` `.activity-feed-tab:selected` `.activity-feed-tab-count` `.activity-feed-tab-count:selected` `.activity-feed-tabs` `.activity-feed-time` `.activity-feed-title` `.activity-feed-unread-pill`
+
+```lua
+local activity_feed = use "activity-feed"
+
+activity_feed {
+	filter = state.filter,
+	items = state.items,
+	selected = state.selected,
+	mark_read = "mark-all-read",
+	grow = true,
+}
+-- update: msg.filter changes tab, msg.jump opens the message,
+-- msg.read toggles read, msg.dismiss removes an item, "mark-all-read" clears unread.
+```
+
+A whole mod using it, with state: `app/components/demos/activity-feed.luau`.
+
 #### `board-card`
 
 **Board Card.** A kanban card: title with a badge, a muted line, then an amount, a date and the owner's initials; a tone outlines it.
@@ -5494,6 +6062,78 @@ local ratio_row = use "ratio-row"
 ratio_row { color = "#7c5cff", count = "604", icon = "globe", label = "Website signup form", percent = "44%", share = 44 }
 ```
 
+#### `search-results`
+
+**Search Results.** A message search panel with search-field, removable filter token chips, quick filters, result count, Relevant/Newest/Oldest sort, highlighted snippets, metadata, Jump buttons, and Load more / pagination.
+
+**When:** Searching messages across channels and DMs in a right-hand pane or full view. For a simple query box over a list use `search-field`; for in-document find use `find-bar`; for running commands use `command-palette`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_filter` | key sent by quick filters or filter dropdown, default "add_filter": { add_filter = id } |
+| `change` | message sent by `search-field` on edit (default "query") |
+| `clear` | message sent by `search-field` on Esc |
+| `close` | message sent by the header close ×; hidden when unset |
+| `empty_action` | optional empty-state button label |
+| `empty_message` | empty-state subtitle |
+| `empty_msg` | message sent by the empty-state button |
+| `empty_title` | empty-state heading |
+| `filter_menu_dismiss` | message sent when dismissing the Add filter dropdown |
+| `filter_menu_open` | open state for the Add filter dropdown (when `filter_options` is set) |
+| `filter_menu_toggle` | message sent when clicking the Add filter dropdown trigger |
+| `filter_options` | dropdown menu items for adding filters |
+| `focus` | focus the search-field on appear |
+| `grow` | fill available space |
+| `has_more` | show a "Load more" footer when `load_more` is set |
+| `height` | fixed height in pixels |
+| `id` | id for the internal search-field (default "search-results") |
+| `jump` | key sent when Jump or a card is clicked (when `item.msg` is unset), default "jump": { jump = id } |
+| `load_more` | message sent by the "Load more" footer button |
+| `loading` | show loading state instead of results |
+| `loading_more` | show an inline spinner in place of "Load more" |
+| `loading_text` | text while loading (default "Searching messages…") |
+| `page` | current page (1-based) for numbered pagination footer |
+| `page_event` | key sent by pagination buttons (default "page") |
+| `per_page` | results per page for numbered pagination footer |
+| `placeholder` | search-field placeholder (default "Search messages…") |
+| `query` | current search query string; also used to highlight matches in snippets |
+| `quick_filters` | quick-add filter buttons: list of { id, label, icon?, active?, msg? } |
+| `remove_token` | key sent when a filter chip × is clicked, default "remove_token": { remove_token = id } |
+| `results` | list of { id, channel?, channel_kind? (public \| private \| dm), date?, author, avatar?, color?, time?, snippet, highlight?, attachments?, reactions?, replies?, msg? } |
+| `sort` | "relevant" (default), "newest", or "oldest" |
+| `sort_dismiss` | dismiss message for the sort dropdown |
+| `sort_event` | key sent when sort changes, default "sort": { sort = id } |
+| `sort_open` | open state when using a sort dropdown (`sort_toggle` set) |
+| `sort_toggle` | when set, renders sort as a dropdown instead of a segmented control |
+| `submit` | message sent by `search-field` on Enter |
+| `title` | optional header title (shown when set or when `close` is set) |
+| `to` | mod to send messages to, if not the drawing one |
+| `tokens` | removable filter chips: list of { id?, key? (in \| from \| has \| before \| after), value?, label?, icon? } |
+| `total` | total matching count (defaults to `#results`) |
+| `width` | fixed width in pixels |
+
+**Styles:** `.search-results` `.search-results-card` `.search-results-card:hover` `.search-results-card-head` `.search-results-channel` `.search-results-channel-icon` `.search-results-chip` `.search-results-count` `.search-results-date` `.search-results-footer` `.search-results-header` `.search-results-highlight` `.search-results-highlight-text` `.search-results-jump` `.search-results-jump:hover` `.search-results-list` `.search-results-meta` `.search-results-meta-bar` `.search-results-quick` `.search-results-quick:hover` `.search-results-quick:selected` `.search-results-reaction` `.search-results-sender` `.search-results-snippet` `.search-results-snippet-text` `.search-results-time` `.search-results-title` `.search-results-token` `.search-results-token-icon` `.search-results-token-key` `.search-results-token-remove` `.search-results-token-remove:hover` `.search-results-token-value` `.search-results-tokens` `.search-results-topbar`
+
+```lua
+local search_results = use "search-results"
+
+search_results {
+	title = "Search",
+	query = state.query,
+	tokens = state.tokens,
+	results = state.results,
+	total = state.total,
+	sort = state.sort,
+	has_more = state.has_more,
+	load_more = "load-more",
+	grow = true,
+}
+-- update: msg.msg == "query" updates state.query; msg.remove_token drops a chip;
+-- msg.add_filter adds a filter; msg.sort changes order; msg.jump opens the message.
+```
+
+A whole mod using it, with state: `app/components/demos/search-results.luau`.
+
 #### `t3-sessions`
 
 **T3 Sessions.** T3 sessions grouped by what needs attention, with counts and expandable rows.
@@ -5758,6 +6398,34 @@ ui.column { gap = "none",
 
 A whole mod using it, with state: `app/components/demos/channel-row.luau`.
 
+#### `date-divider`
+
+**Date Divider.** A horizontal divider rule with a centered pill for day breaks ("Today", "Nov 24") or a red unread marker line ("New").
+
+**When:** Separate messages by day in a feed or mark the boundary where unread messages begin (`unread = true`). For a plain line with no label use `ui.divider()`; for a collapsible group header use `group-header`.
+
+| Prop | Meaning |
+| --- | --- |
+| `align` | "center" (default) or "end" (right-aligned tag on the rule, e.g. "New") |
+| `label` | divider text (default "New" when `unread`, else "Today") |
+| `msg` | optional message sent when the label pill is clicked (e.g. jump to date) |
+| `pill` | draw the label inside a rounded pill (default true) |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `tone` | "normal" (default), "muted", "accent", or "danger" (default when `unread`) |
+| `unread` | draw the red unread marker line and pill |
+
+**Styles:** `.date-divider` `.date-divider-label` `.date-divider-label-unread` `.date-divider-line` `.date-divider-line-accent` `.date-divider-line-danger` `.date-divider-pill` `.date-divider-pill-accent` `.date-divider-pill-clickable:hover` `.date-divider-pill-danger` `.date-divider-plain` `.date-divider-plain-accent` `.date-divider-plain-danger`
+
+```lua
+local date_divider = use "date-divider"
+
+date_divider { label = "Yesterday" }
+date_divider { label = "Today", msg = "pick-date" }
+date_divider { unread = true, label = "New", align = "end" }
+```
+
+A whole mod using it, with state: `app/components/demos/date-divider.luau`.
+
 #### `dm-row`
 
 **DM Row.** A sidebar row for 1-on-1 and group DMs with avatar or avatar-stack, presence dot, status emoji, optional message preview and time, unread badge, and close button.
@@ -5806,6 +6474,331 @@ ui.column { gap = "none",
 ```
 
 A whole mod using it, with state: `app/components/demos/dm-row.luau`.
+
+#### `jump-to-present`
+
+**Jump to Present.** A floating pill or banner for scrolled message feeds: bottom "Jump to present" pill with new-message count, or top unread banner with "Mark as read".
+
+**When:** Over a scrolled message feed (`at_end = false` on a `ui.column { scroll = true }`) to jump back to live messages, or pinned to the top of a channel to announce unread messages and mark them read. For an inline unread line inside the feed use `date-divider` with `unread = true`.
+
+| Prop | Meaning |
+| --- | --- |
+| `count` | number of new or unread messages |
+| `dismiss` | optional message for a close × button |
+| `floating` | float over the parent container (`bottom` or `top` inset) instead of sitting inline |
+| `jump` | message sent when clicked to jump to the latest or first unread message |
+| `jump_label` | action text in bottom mode (default "Jump to present") |
+| `label` | custom text instead of the generated count message |
+| `mark_read` | message for the "Mark as read" action (shown in top mode or whenever set) |
+| `mark_read_label` | label for the mark-read action (default "Mark as read") |
+| `mode` | "bottom" (default, floating pill) or "top" (unread banner bar) |
+| `msg` | alias for `jump` |
+| `since` | timestamp for top mode (e.g. "2:14 PM" -> "12 unread messages since 2:14 PM") |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.jump-to-present` `.jump-to-present:hover` `.jump-to-present-bottom-action` `.jump-to-present-bottom-action:hover` `.jump-to-present-bottom-action-text` `.jump-to-present-bottom-close` `.jump-to-present-bottom-close:hover` `.jump-to-present-close` `.jump-to-present-close:hover` `.jump-to-present-count` `.jump-to-present-icon` `.jump-to-present-label` `.jump-to-present-sep` `.jump-to-present-top` `.jump-to-present-top-action` `.jump-to-present-top-action:hover` `.jump-to-present-top-action-text` `.jump-to-present-top-main` `.jump-to-present-top-text` `.jump-to-present-unread`
+
+```lua
+local jump_to_present = use "jump-to-present"
+
+jump_to_present { count = state.new_count, jump = "jump-present", floating = true }
+jump_to_present { mode = "top", count = 12, since = "2:14 PM", jump = "jump-unread", mark_read = "mark-read" }
+```
+
+A whole mod using it, with state: `app/components/demos/jump-to-present.luau`.
+
+#### `message-actions`
+
+**Message Actions.** A floating action toolbar for a message: quick emoji reactions, add reaction, reply in thread, forward, bookmark, pin, edit, delete, and a more menu.
+
+**When:** Floated over a hovered or selected `message-row` (composed automatically via `message-row`'s `actions` prop, or placed standalone). For formatting selected text use `selection-toolbar`; for a standalone reaction list use `reaction-bar`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_reaction` | message for the add-reaction button (`smile-plus`); omit to hide |
+| `bookmark` | message for the bookmark button (`bookmark`) |
+| `bookmarked` | highlight the bookmark button as active |
+| `delete` | message for the delete button (`trash-2`, danger style) |
+| `edit` | message for the edit button (`pencil`) |
+| `extra` | additional custom action elements inserted before the more button |
+| `forward` | message for the forward button (`share`) |
+| `more` | message for the more-actions button (`ellipsis`) |
+| `more_dismiss` | dismiss message for the more-actions popover (default `more`) |
+| `more_event` | event key for `menu` picks (default "action") |
+| `more_items` | `menu` items shown in a popover on the more button while `more_open` is true |
+| `more_open` | show the more-actions popover |
+| `picker` | optional `emoji-picker` element opened in a popover on the add-reaction button |
+| `picker_dismiss` | dismiss message for the emoji picker popover (default `add_reaction`) |
+| `picker_open` | show the emoji picker popover |
+| `pin` | message for the pin button (`pin`) |
+| `pinned` | highlight the pin button as active |
+| `quick_reactions` | list of quick-react emoji (default `{ "👍", "👀", "🚀" }`; pass `{}` to hide) |
+| `react` | message key a quick reaction sends its emoji under (default "react": `{ react = "👍" }`) |
+| `reply` | message for the reply-in-thread button (`message-square`) |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.message-actions` `.message-actions-btn` `.message-actions-btn:hover` `.message-actions-btn:selected` `.message-actions-btn-danger` `.message-actions-btn-danger:hover` `.message-actions-emoji` `.message-actions-emoji:hover` `.message-actions-emoji-text` `.message-actions-menu` `.message-actions-sep`
+
+```lua
+local message_actions = use "message-actions"
+
+message_actions {
+	quick_reactions = { "👍", "👀", "🚀" },
+	add_reaction = "add-reaction",
+	reply = { reply = id },
+	bookmark = { bookmark = id },
+	bookmarked = msg.bookmarked,
+	edit = { edit = id },
+	delete = { delete = id },
+	more = "toggle-more",
+	more_open = state.more_open,
+	more_items = { { id = "copy-link", label = "Copy link", icon = "link" } },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/message-actions.luau`.
+
+#### `message-row`
+
+**Message Row.** A Slack/Discord/Teams-style left-aligned message row with full/compact grouping, reply header, markdown body, inline editing, delivery status, reactions, thread summary, and floating actions.
+
+**When:** Messages in a channel, direct message feed, or `thread-panel`. Use `compact = true` for consecutive messages from the same author so they collapse into one visual group. For an AI assistant turn with bubbles use `chat-message`; for a PR review card use `comment-card`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | embeds, attachments, code cards, or media grids under the body |
+| `actions` | a `message-actions` element or a props table for `message-actions`, floated at the top right |
+| `add_reaction` | add-reaction message passed to `reaction-bar` |
+| `author` | sender's display name |
+| `author_msg` | message sent when clicking the author's name or avatar |
+| `avatar` | image path for the avatar (falls back to initials) |
+| `avatar_color` | custom background colour for the initial avatar |
+| `avatar_shape` | "square" (default, rounded) or "circle" |
+| `badge` | optional role/bot/guest tag beside the name (e.g. "APP", "BOT", "GUEST") |
+| `badge_tone` | badge tint: "accent" (default for BOT/APP), "muted", "success", "warning", or "danger" |
+| `body` | message text (rendered with `chat-markdown` unless `markdown = false`) |
+| `bookmarked` | show the saved/bookmarked indicator |
+| `color` | optional role colour for the author's name |
+| `compact` | collapse avatar and header for consecutive messages from the same author, aligning body to the same column with a subtle gutter timestamp |
+| `context` | message sent on right-click |
+| `edit_cancel` | message sent by Cancel or Escape in inline edit mode |
+| `edit_change` | message sent on each edit in inline edit mode |
+| `edit_save` | message sent by Save or ⌘↩ in inline edit mode |
+| `edit_value` | current text in the inline editor (defaults to `body`) |
+| `edited` | `true` or a tooltip string (e.g. "Edited at 2:19 PM") to show the `(edited)` marker |
+| `editing` | replace the body with an inline multiline edit box |
+| `hover` | send hover/leave events with `pointer` |
+| `hovered` | when `true`, highlights the row and reveals the gutter time and actions; when `false`, hides floating actions |
+| `id` | stable message id (used for inline edit input id) |
+| `link` | message sent when a markdown link is clicked |
+| `markdown` | render `body` with `chat-markdown` (default true); set `false` for plain text |
+| `mentioned` | apply the mention highlight tint and left accent bar (`@you` / `@here`) |
+| `picker` | optional `emoji-picker` element (or `true`) for `reaction-bar` |
+| `picker_dismiss` | dismiss message for the `reaction-bar` picker popover |
+| `picker_open` | whether the `reaction-bar` picker popover is open |
+| `pinned` | `true` or a label string (e.g. "Pinned by Alex") to show the pinned indicator |
+| `pointer` | pointer message on the row (combine with `hover = true` to track hover) |
+| `react` | event key for `reaction-bar` clicks (default "react") |
+| `reactions` | reaction list passed to `reaction-bar` |
+| `reply_to` | optional reference header `{ author, text, msg? }` above the message |
+| `retry` | message sent by the Retry action when `status = "failed"` |
+| `seen_by` | list of `{ name, src? }` (or names) rendered as a read-receipt `avatar-stack` |
+| `selected` | mark the row selected (e.g. jump target or active search hit) |
+| `short_time` | compact gutter timestamp override (defaults to `time`) |
+| `status` | delivery state: "sending" \| "sent" \| "failed" |
+| `streaming` | pass `cursor = true` to `chat-markdown` while the message streams |
+| `thread` | thread info `{ participants?, count, last_reply?, unread?, most?, msg? }` rendered with `thread-summary` |
+| `time` | formatted timestamp (e.g. "2:14 PM") |
+| `time_tooltip` | full timestamp shown on hover |
+| `to` | mod to send messages to, if not the drawing one |
+| `tooltips` | map of link URLs to hover tooltips for `chat-markdown` |
+
+**Styles:** `.message-row` `.message-row:hover` `.message-row:selected` `.message-row-attachments` `.message-row-author` `.message-row-author-clickable:hover` `.message-row-badge` `.message-row-badge-accent` `.message-row-badge-danger` `.message-row-badge-success` `.message-row-badge-text` `.message-row-badge-warning` `.message-row-body` `.message-row-body-sending` `.message-row-compact` `.message-row-compact-time` `.message-row-content` `.message-row-edit` `.message-row-edit-hint` `.message-row-edited` `.message-row-gutter-time` `.message-row-gutter-time:hover` `.message-row-gutter-time-hidden` `.message-row-gutter-time-visible` `.message-row-header` `.message-row-hovered` `.message-row-main` `.message-row-mentioned` `.message-row-mentioned:hover` `.message-row-meta-bar` `.message-row-meta-bookmark` `.message-row-meta-pin` `.message-row-meta-tag` `.message-row-meta-text` `.message-row-pinned` `.message-row-reactions` `.message-row-reply` `.message-row-reply:hover` `.message-row-reply-author` `.message-row-reply-text` `.message-row-retry` `.message-row-retry:hover` `.message-row-retry-text` `.message-row-seen` `.message-row-seen-label` `.message-row-status` `.message-row-status-failed` `.message-row-status-sending` `.message-row-status-sent` `.message-row-text` `.message-row-thread` `.message-row-time`
+
+```lua
+local message_row = use "message-row"
+
+message_row {
+	author = "Priya Shah",
+	time = "2:14 PM",
+	body = "Shipped the **message feed** polish.",
+	reactions = { { emoji = "👍", count = 3, mine = true } },
+	thread = { participants = { "Sam", "Alex" }, count = 4, last_reply = "2m ago", msg = "open-thread" },
+}
+message_row { author = "Priya Shah", compact = true, time = "2:15 PM", body = "Follow-up message grouped underneath." }
+```
+
+A whole mod using it, with state: `app/components/demos/message-row.luau`.
+
+#### `reaction-bar`
+
+**Reaction Bar.** A wrapping row of emoji reaction pills with counts, reader-selected highlight, and an optional add-reaction button with an emoji picker popover.
+
+**When:** Reactions under a chat message, thread reply, or post. Composed automatically by `message-row` when `reactions` is given, or used standalone under any card or media item. For picking an emoji alone use `emoji-picker`.
+
+| Prop | Meaning |
+| --- | --- |
+| `add_reaction` | message the add-reaction trigger sends; no trigger without it |
+| `dismiss` | message sent when the picker popover dismisses (default `add_reaction`) |
+| `picker` | an `emoji-picker` element (or `true` for a default picker) shown in a popover on the add-reaction button |
+| `picker_open` | show the picker popover |
+| `react` | message key a reaction pill sends its emoji under (default "react": `{ react = "👍" }`) |
+| `reactions` | list of `{ emoji, count?, mine?, tooltip?, msg? }`; `mine` tints the pill as the reader's own |
+| `recent` | frequently used emoji passed to the default picker when `picker = true` |
+| `size` | "normal" (default, 24px) or "small" (22px) |
+| `to` | mod to send messages to, if not the drawing one |
+
+**Styles:** `.reaction-bar` `.reaction-bar-add` `.reaction-bar-add:hover` `.reaction-bar-add:selected` `.reaction-bar-add-small` `.reaction-bar-count` `.reaction-bar-emoji` `.reaction-bar-pill` `.reaction-bar-pill:hover` `.reaction-bar-pill-mine` `.reaction-bar-pill-mine:hover` `.reaction-bar-pill-small`
+
+```lua
+local reaction_bar = use "reaction-bar"
+local emoji_picker = use "emoji-picker"
+
+reaction_bar {
+	reactions = state.reactions,
+	add_reaction = "toggle-picker",
+	picker_open = state.picking,
+	picker = emoji_picker { recent = state.recent, query = state.query, search = "search", cancel = "toggle-picker", focus = true },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/reaction-bar.luau`.
+
+#### `system-message`
+
+**System Message.** A compact muted event row with an icon, rich inline parts or plain text, a timestamp, and an optional action.
+
+**When:** In-feed channel events: someone joined or left, a message was pinned, the topic changed, or a huddle/call started. Aligns with `message-row`'s left gutter. For authored messages use `message-row`; for day breaks use `date-divider`.
+
+| Prop | Meaning |
+| --- | --- |
+| `action` | optional inline button `{ label, msg, icon? }` (e.g. "View pinned" or "Join call") |
+| `icon` | icon name overriding `kind`'s default |
+| `kind` | shorthand preset: "join", "leave", "pin", "topic", "call", or "info" (default) |
+| `parts` | inline runs for mixed emphasis and tags (strings or `{ text, strong?, muted?, mono?, icon?, msg? }` or `{ tag, tone?, msg? }`) |
+| `text` | plain event text (used when `parts` is omitted) |
+| `time` | short timestamp shown at the end (e.g. "2:14 PM") |
+| `to` | mod to send messages to, if not the drawing one |
+| `tone` | icon tint: "muted" (default), "accent", "success", "warning", or "danger" |
+| `tooltip` | full timestamp shown under the pointer |
+
+**Styles:** `.system-message` `.system-message-icon` `.system-message-icon-accent` `.system-message-icon-danger` `.system-message-icon-success` `.system-message-icon-warning` `.system-message-part` `.system-message-part-link:hover` `.system-message-part-mono` `.system-message-part-muted` `.system-message-part-strong` `.system-message-parts` `.system-message-tag` `.system-message-tag-accent` `.system-message-tag-danger` `.system-message-tag-success` `.system-message-tag-text` `.system-message-tag-warning` `.system-message-text` `.system-message-time`
+
+```lua
+local system_message = use "system-message"
+
+system_message {
+	kind = "join",
+	parts = { { text = "Sam Lee", strong = true }, { text = "joined the channel", muted = true } },
+	time = "9:02 AM",
+}
+system_message { kind = "call", text = "Alex started a huddle", time = "2:15 PM", action = { label = "Join", msg = "join-call" } }
+```
+
+A whole mod using it, with state: `app/components/demos/system-message.luau`.
+
+#### `thread-panel`
+
+**Thread Panel.** A right-hand thread pane with header, channel subtitle, close button, parent message, reply count divider, scrolling reply list (`follow = true`), "Also send to #channel" checkbox, and composer slot.
+
+**When:** Open beside a channel feed (typically inside a right `ui.pane`) when the user clicks a `thread-summary` or replies in a thread. For the inline summary under the parent message use `thread-summary`.
+
+| Prop | Meaning |
+| --- | --- |
+| `[children]` | reply elements (typically `message-row`s) rendered in the scrolling reply list |
+| `also_send` | checked state of the "Also send to #channel" checkbox |
+| `also_send_label` | custom label for the checkbox (default "Also send to <channel>") |
+| `also_send_msg` | message sent when toggling "Also send to #channel" (checkbox shows when this or `also_send` is set) |
+| `channel` | channel subtitle beside the title (e.g. "#design-systems") |
+| `close` | message sent by the close × button (omit to hide) |
+| `composer` | composer element placed in the footer |
+| `footer` | footer element placed below `composer` (or used as the composer slot) |
+| `header_actions` | extra elements placed in the header before the close button |
+| `height` | optional fixed height in pixels (leave unset to grow) |
+| `parent` | the parent message: a `message-row` element or a props table for `message-row` |
+| `reply_count` | number shown in the "N replies" divider (defaults to the number of child replies) |
+| `title` | header title (default "Thread") |
+| `to` | mod to send messages to, if not the drawing one |
+| `typing` | optional `typing-indicator` element or list of typing names shown above the composer |
+| `width` | optional fixed width in pixels (leave unset to fill its pane) |
+
+**Styles:** `.thread-panel` `.thread-panel-body` `.thread-panel-channel` `.thread-panel-divider` `.thread-panel-divider-count` `.thread-panel-divider-line` `.thread-panel-empty` `.thread-panel-footer` `.thread-panel-header` `.thread-panel-parent` `.thread-panel-title`
+
+```lua
+local thread_panel = use "thread-panel"
+local message_row = use "message-row"
+local composer = use "composer"
+
+thread_panel {
+	channel = "#engineering",
+	close = "close-thread",
+	parent = parent_message,
+	also_send = state.also_send,
+	also_send_msg = "toggle-also-send",
+	composer = composer { id = "thread-reply", placeholder = "Reply…", value = state.draft, change = "draft", submit = "send", send = "send" },
+	message_row { author = "Sam Lee", time = "2:16 PM", body = "Looks good!" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/thread-panel.luau`.
+
+#### `thread-summary`
+
+**Thread Summary.** An inline footer under a parent message showing participant avatars, reply count, last reply time, and an unread indicator.
+
+**When:** Under a parent `message-row` that has thread replies, to open the `thread-panel` on click. Composed automatically by `message-row` when `thread` is given.
+
+| Prop | Meaning |
+| --- | --- |
+| `count` | number of replies (`1` -> "1 reply", `4` -> "4 replies") |
+| `last_reply` | last reply timestamp text, e.g. "Last reply today at 2:18 PM" or "2m ago" |
+| `most` | maximum avatars shown in `avatar-stack` (default 3) |
+| `msg` | message sent when clicked to open the thread |
+| `participants` | list of `{ name, src? }` (or name strings) rendered with `avatar-stack` |
+| `to` | mod to send `msg` to, if not the drawing one |
+| `unread` | show an accent unread dot |
+
+**Styles:** `.thread-summary` `.thread-summary:hover` `.thread-summary-chevron` `.thread-summary-count` `.thread-summary-dot` `.thread-summary-icon` `.thread-summary-time`
+
+```lua
+local thread_summary = use "thread-summary"
+
+thread_summary {
+	participants = { { name = "Sam Lee" }, { name = "Priya Shah" } },
+	count = 4,
+	last_reply = "Last reply today at 2:18 PM",
+	unread = true,
+	msg = { open_thread = "m1" },
+}
+```
+
+A whole mod using it, with state: `app/components/demos/thread-summary.luau`.
+
+#### `typing-indicator`
+
+**Typing Indicator.** A subtle indicator strip above a composer showing animated dots and formatted text ("Sam is typing…", "Sam and Alex are typing…", "Several people are typing…").
+
+**When:** Directly above a chat or thread composer while one or more participants are composing a message. For an AI agent's reasoning fold use `thinking`; for general loading use `loading`.
+
+| Prop | Meaning |
+| --- | --- |
+| `max_names` | most names listed before switching to "Several people are typing…" (default 3) |
+| `people` | list of names currently typing (formatted automatically for 1, 2, 3, or more) |
+| `phase` | 1, 2, or 3: highlights that dot in sequence (e.g. driven by a timer); without it, draws a static staggered wave |
+| `reserve` | keep a 22px strip even when nobody is typing, so the composer does not jump |
+| `text` | custom text instead of formatting `people` |
+
+**Styles:** `.typing-indicator` `.typing-indicator-dot` `.typing-indicator-dot:active` `.typing-indicator-dot:mid` `.typing-indicator-dots` `.typing-indicator-names` `.typing-indicator-verb`
+
+```lua
+local typing_indicator = use "typing-indicator"
+
+typing_indicator { people = { "Sam" } }
+typing_indicator { people = { "Sam", "Alex" }, phase = state.tick }
+typing_indicator { people = state.typing, reserve = true }
+```
+
+A whole mod using it, with state: `app/components/demos/typing-indicator.luau`.
 
 #### `workspace-rail`
 
@@ -6552,6 +7545,52 @@ title_bar {
 ```
 
 A whole mod using it, with state: `app/components/demos/title-bar.luau`.
+
+#### `voice-channel-item`
+
+**Voice Channel Item.** A sidebar voice channel row with connected highlight, capacity counter, quick actions, and a nested list of connected participants with speaking rings and state badges.
+
+**When:** Voice channels and huddles in a chat sidebar, showing who is connected right now, who is speaking, and who is muted, deafened, streaming or on camera. Pair with `huddle-bar` pinned at the bottom of the sidebar and `call-stage` for the main pane.
+
+| Prop | Meaning |
+| --- | --- |
+| `actions` | extra action elements placed on the right of the channel row |
+| `capacity` | optional max user capacity, rendered as "3 / 10" |
+| `collapsed` | hide the nested participant rows |
+| `connected` | highlight the channel as the one the user is currently connected to |
+| `icon` | icon before the name (default "headphones") |
+| `invite_msg` | message sent by the quick invite icon button (omitted when unset) |
+| `locked` | show a small lock icon beside the channel name |
+| `msg` | message sent when clicking the channel row (e.g. join or select) |
+| `name` | channel name |
+| `participant_msg` | message sent when a participant row without its own `msg` is clicked, with `participant` added |
+| `participants` | list of { id?, name, src?, color?, speaking?, muted?, deafened?, streaming?, video?, msg?, tooltip? } |
+| `selected` | highlight the channel as selected |
+| `settings_msg` | message sent by the quick settings icon button (omitted when unset) |
+| `to` | mod to send messages to, if not the drawing one |
+| `tooltip` | tooltip for the channel row |
+
+**Styles:** `.vci` `.vci-actions` `.vci-badge` `.vci-badge-danger` `.vci-badge-video` `.vci-badges` `.vci-capacity` `.vci-capacity-full` `.vci-icon` `.vci-icon-connected` `.vci-icon-selected` `.vci-live` `.vci-live-text` `.vci-lock` `.vci-main` `.vci-member-muted` `.vci-member-name` `.vci-member-speaking` `.vci-name` `.vci-name-active` `.vci-participant` `.vci-participant:hover` `.vci-participants` `.vci-ring` `.vci-ring-speaking` `.vci-row` `.vci-row:hover` `.vci-row-connected` `.vci-row-connected:hover` `.vci-row-selected` `.vci-row-selected:hover`
+
+```lua
+local voice_channel = use "voice-channel-item"
+
+voice_channel {
+	name = "Design Critique",
+	connected = state.channel == "design",
+	capacity = 10,
+	msg = { join = "design" },
+	invite_msg = { invite = "design" },
+	settings_msg = { settings = "design" },
+	participants = {
+		{ name = "Maya Lin", speaking = true, streaming = true },
+		{ name = "Noah Brooks", video = true },
+		{ name = "Priya Patel", muted = true },
+	},
+}
+```
+
+A whole mod using it, with state: `app/components/demos/voice-channel-item.luau`.
 
 ### Overlays
 

@@ -31,7 +31,7 @@ impl Run {
                 .iter()
                 .map(|(id, name, kind)| json!({ "id": id, "name": name, "kind": kind }))
                 .collect();
-            json!({ "title": question.title, "options": options })
+            json!({ "id": question.rpc, "title": question.title, "options": options })
         });
         json!({
             "id": self.id,
@@ -56,9 +56,9 @@ impl Run {
             "plan": plan,
             "question": question,
             "warning": self.warning,
-            "changed": self.changed,
-            "undone": self.undone,
-            "checking": self.checking,
+            "changed": self.post_run.changed(),
+            "undone": self.post_run.undone(),
+            "checking": self.post_run.checking(),
             "timing": self.timing.to_json(),
         })
     }
@@ -67,7 +67,7 @@ impl Run {
     pub(crate) fn saved(&self) -> Value {
         let mut value = self.to_json();
         value["question"] = Value::Null;
-        value["kept"] = json!(self.kept);
+        value["kept"] = json!(self.post_run.is_kept());
         value
     }
 
@@ -101,9 +101,22 @@ impl Run {
         run.warning = text("warning");
         run.checked = true;
         // Stopped by the app quitting: what it left is noted at this launch.
-        run.kept = value.get("kept").and_then(Value::as_bool) != Some(false);
-        run.changed = value.get("changed").and_then(Value::as_bool) == Some(true);
-        run.undone = value.get("undone").and_then(Value::as_bool) == Some(true);
+        let kept = value.get("kept").and_then(Value::as_bool) != Some(false);
+        let changed = value.get("changed").and_then(Value::as_bool) == Some(true);
+        let undone = value.get("undone").and_then(Value::as_bool) == Some(true);
+        run.post_run = if kept {
+            super::PostRun::Kept {
+                changed,
+                checking: false,
+                undo: if undone {
+                    super::UndoState::Undone
+                } else {
+                    super::UndoState::Ready
+                },
+            }
+        } else {
+            super::PostRun::Unkept
+        };
         run.stop_reason = text("stop_reason");
         run.message = text("message").unwrap_or_default();
         run.tool_count = value

@@ -8,7 +8,7 @@ use {
         io::Read,
         path::Path,
         process::{Child, Command, Stdio},
-        sync::{Arc, Mutex, PoisonError},
+        sync::{Arc, Condvar, Mutex, PoisonError},
         thread,
         time::{Duration, Instant, SystemTime, UNIX_EPOCH},
     },
@@ -53,6 +53,8 @@ pub(crate) struct Shared {
     pub(crate) finished_ms: Option<u64>,
     /// Stop was asked; the exit that follows is a stop.
     pub(crate) stopping: bool,
+    /// `child.wait()` has reaped the leader PID, so its PID may be reused.
+    reaped: bool,
     /// Something changed since the provider last published.
     pub(crate) changed: bool,
 }
@@ -66,6 +68,9 @@ pub(crate) struct Run {
     started_ms: u64,
     pid: Option<u32>,
     pub(crate) shared: Arc<Mutex<Shared>>,
+    /// `(reaped, pipe_closed)`: once BOTH are true, the leader is reaped and
+    /// no child holds the output pipe open, so the 2s SIGKILL timer cancels.
+    ended: Arc<(Mutex<(bool, bool)>, Condvar)>,
 }
 
 pub(crate) fn lock(shared: &Mutex<Shared>) -> std::sync::MutexGuard<'_, Shared> {
@@ -97,8 +102,10 @@ impl Run {
             finished: None,
             finished_ms: None,
             stopping: false,
+            reaped: false,
             changed: true,
         }));
+        let ended = Arc::new((Mutex::new((false, false)), Condvar::new()));
         let mut run = Self {
             id,
             owner,
@@ -108,6 +115,7 @@ impl Run {
             started_ms: now_ms(),
             pid: None,
             shared,
+            ended,
         };
         match run.spawn(cwd, shell) {
             Ok(child) => {
@@ -115,11 +123,15 @@ impl Run {
                 run.wait(child);
             },
             Err(error) => {
+                let mut guard = run.ended.0.lock().unwrap_or_else(PoisonError::into_inner);
+                *guard = (true, true);
+                run.ended.1.notify_all();
                 let mut shared = lock(&run.shared);
                 shared.status = Status::Failed;
                 shared.error = Some(error);
                 shared.finished = Some(Instant::now());
                 shared.finished_ms = Some(now_ms());
+                shared.reaped = true;
             },
         }
         run
@@ -154,33 +166,69 @@ impl Run {
             // Its own group, so Stop reaches what it started too.
             command.process_group(0);
         }
-        let child = command
+        let mut child = command
             .spawn()
             .map_err(|error| format!("cannot start {}: {error}", shell.display()))?;
         // The command now holds the only writers: the reader ends with it.
         drop(command);
         let shared = Arc::clone(&self.shared);
-        thread::Builder::new()
+        let ended = Arc::clone(&self.ended);
+        if let Err(error) = thread::Builder::new()
             .name("shell-output".to_owned())
-            .spawn(move || read(reader, &shared))
-            .map_err(|error| format!("cannot read its output: {error}"))?;
+            .spawn(move || {
+                read(reader, &shared);
+                let mut guard = ended.0.lock().unwrap_or_else(PoisonError::into_inner);
+                guard.1 = true;
+                ended.1.notify_all();
+            })
+        {
+            let _ = child.kill();
+            let _ = child.wait();
+            return Err(format!("cannot read its output: {error}"));
+        }
         Ok(child)
     }
 
     /// Reaps the command on a thread of its own and records how it ended.
-    fn wait(&self, mut child: Child) {
+    fn wait(&self, child: Child) {
         let shared = Arc::clone(&self.shared);
+        let ended = Arc::clone(&self.ended);
+        let child_slot = Arc::new(Mutex::new(Some(child)));
+        let worker_child = Arc::clone(&child_slot);
         let spawned = thread::Builder::new()
             .name("shell-wait".to_owned())
             .spawn(move || {
-                let status = child.wait();
-                // Let the last output in before saying it ended.
-                thread::sleep(Duration::from_millis(60));
+                let status = worker_child
+                    .lock()
+                    .unwrap_or_else(PoisonError::into_inner)
+                    .take()
+                    .map(|mut child| child.wait())
+                    .transpose();
+                // Capture `stopping` and mark `reaped` immediately so a late
+                // stop() cannot signal a reaped PID or clobber Exited(0).
+                let was_stopping = {
+                    let mut state = lock(&shared);
+                    state.reaped = true;
+                    state.stopping
+                };
+                // Notify the stop timer that the leader is reaped, and wait up
+                // to 60ms for the output pipe to drain without blocking on a
+                // stubborn grandchild holding stdout open.
+                {
+                    let mut guard = ended.0.lock().unwrap_or_else(PoisonError::into_inner);
+                    guard.0 = true;
+                    ended.1.notify_all();
+                    let _ = ended.1.wait_timeout_while(
+                        guard,
+                        Duration::from_millis(60),
+                        |(_, closed)| !*closed,
+                    );
+                }
                 let mut shared = lock(&shared);
                 shared.status = match status {
-                    _ if shared.stopping => Status::Stopped,
-                    Ok(status) => status.code().map_or(Status::Failed, Status::Exited),
-                    Err(_) => Status::Failed,
+                    _ if was_stopping => Status::Stopped,
+                    Ok(Some(status)) => status.code().map_or(Status::Failed, Status::Exited),
+                    Ok(None) | Err(_) => Status::Failed,
                 };
                 shared.finished = Some(Instant::now());
                 shared.finished_ms = Some(now_ms());
@@ -188,6 +236,24 @@ impl Run {
             });
         if let Err(error) = spawned {
             tracing::warn!("shell: cannot wait on a command: {error}");
+            if let Some(mut child) = child_slot
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner)
+                .take()
+            {
+                let _ = child.kill();
+                let _ = child.wait();
+            }
+            let mut guard = self.ended.0.lock().unwrap_or_else(PoisonError::into_inner);
+            *guard = (true, true);
+            self.ended.1.notify_all();
+            let mut shared = lock(&self.shared);
+            shared.reaped = true;
+            shared.status = Status::Failed;
+            shared.error = Some(format!("cannot wait on command: {error}"));
+            shared.finished = Some(Instant::now());
+            shared.finished_ms = Some(now_ms());
+            shared.changed = true;
         }
     }
 
@@ -202,20 +268,30 @@ impl Run {
         };
         {
             let mut shared = lock(&self.shared);
-            if shared.status != Status::Running || shared.stopping {
+            if shared.status != Status::Running || shared.stopping || shared.reaped {
                 return;
             }
             shared.stopping = true;
             shared.changed = true;
         }
         signal(pid, false);
+        let ended = Arc::clone(&self.ended);
         let _ = thread::Builder::new()
             .name("shell-stop".to_owned())
             .spawn(move || {
-                thread::sleep(Duration::from_secs(2));
-                // The leader may already have exited while children still
-                // hold the group (and its output pipe) alive.
-                signal(pid, true);
+                let guard = ended.0.lock().unwrap_or_else(PoisonError::into_inner);
+                let (guard, _) = ended
+                    .1
+                    .wait_timeout_while(guard, Duration::from_secs(2), |(reaped, closed)| {
+                        !(*reaped && *closed)
+                    })
+                    .unwrap_or_else(PoisonError::into_inner);
+                if !(guard.0 && guard.1) {
+                    // Either the leader is still unreaped or a child in the
+                    // group still holds the output pipe open, so the PGID is
+                    // still live and cannot have been reused.
+                    signal(pid, true);
+                }
             });
     }
 

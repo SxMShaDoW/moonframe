@@ -1,0 +1,10 @@
+[app]
+# Chorus: a team chat app blending Discord, Slack, and Microsoft Teams —
+# workspace rail, channels, threads, rich embeds, polls, voice clips, media
+# grids, activity inbox, global search, channel browser, presence, and live
+# voice huddles with a built-in scripted Demo Mode.
+# `moonframe --profile chorus` opens it.
+keep     = ["feedback"]
+name     = "chorus"
+requires = []
+title    = "Chorus"

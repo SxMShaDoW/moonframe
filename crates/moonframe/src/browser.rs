@@ -551,12 +551,17 @@ pub(crate) fn presenter(pages: Vec<Rc<Page>>) -> impl IntoElement {
         move |_, _, window, _| {
             let id = window.window_handle().window_id();
             let covers: Vec<Bounds<Pixels>> = COVERS.with(|covers| {
-                covers
-                    .take()
-                    .into_iter()
-                    .filter(|(window, _)| *window == id)
-                    .map(|(_, bounds)| bounds)
-                    .collect()
+                let mut all = covers.borrow_mut();
+                let mut mine = Vec::new();
+                all.retain(|(window, bounds)| {
+                    if *window == id {
+                        mine.push(*bounds);
+                        false
+                    } else {
+                        true
+                    }
+                });
+                mine
             });
             for page in &pages {
                 let native = page.native.borrow();

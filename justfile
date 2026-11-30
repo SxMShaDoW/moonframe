@@ -322,6 +322,15 @@ check-sorted:
     PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_check_sorted.py
     python3 scripts/check-sorted.py
 
+# Fail when architectural or security invariants regress (GATED sync, temp files, URL parsing).
+check-invariants:
+    PYTHONDONTWRITEBYTECODE=1 python3 scripts/test_check_invariants.py
+    python3 scripts/check-invariants.py
+
+# Model-check every TLA+ spec in specs/tla/ with TLC (requires tla2tools.jar or `tlc`).
+check-tla:
+    scripts/check-tla.sh
+
 # Sort every `keep-sorted start`/`end` region in place.
 sort:
     python3 scripts/check-sorted.py --fix
@@ -377,4 +386,4 @@ release:
     echo "Releasing v$version from $sha"
     gh workflow run release.yml --ref main -f expected_sha="$sha"
 
-ci: format-check check-file-size check-sorted lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check
+ci: format-check check-file-size check-sorted check-invariants lint test test-t3 rune-check test-sealed-bundles component-types-check provider-types-check types providers providers-examples check-builtin components-check check-examples patterns-check wasm-guide-check

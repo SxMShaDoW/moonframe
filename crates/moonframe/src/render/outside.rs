@@ -18,9 +18,9 @@ use {
 pub(super) type Inside = Rc<RefCell<Vec<Bounds<Pixels>>>>;
 
 thread_local! {
-    /// The stacks, by owner and path, a press began outside of: its
-    /// release outside sends their `outside`.
-    static PRESSED: RefCell<HashSet<String>> = RefCell::new(HashSet::new());
+    /// The stacks, by window, owner, and path, a press began outside of: its
+    /// release outside in the same window sends their `outside`.
+    static PRESSED: RefCell<HashSet<(WindowId, String)>> = RefCell::new(HashSet::new());
 }
 
 /// `element` sending `action` from `owner` when a click begins and ends
@@ -45,20 +45,23 @@ pub(super) fn attach(
     let within_up = within.clone();
     let (down, held, up) = (key.clone(), key.clone(), key);
     element
-        .capture_any_mouse_down(move |_, _, _| {
-            PRESSED.with_borrow_mut(|pressed| pressed.remove(&held));
+        .capture_any_mouse_down(move |_, window, _| {
+            let wid = window.window_handle().window_id();
+            PRESSED.with_borrow_mut(|pressed| pressed.remove(&(wid, held.clone())));
         })
-        .on_mouse_down_out(move |event: &MouseDownEvent, _, _| {
+        .on_mouse_down_out(move |event: &MouseDownEvent, window, _| {
+            let wid = window.window_handle().window_id();
             if event.button == MouseButton::Left && !within(&event.position) {
-                PRESSED.with_borrow_mut(|pressed| pressed.insert(down.clone()));
+                PRESSED.with_borrow_mut(|pressed| pressed.insert((wid, down.clone())));
             } else {
-                PRESSED.with_borrow_mut(|pressed| pressed.remove(&down));
+                PRESSED.with_borrow_mut(|pressed| pressed.remove(&(wid, down.clone())));
             }
         })
         .on_mouse_up_out(
             MouseButton::Left,
             cx.listener(move |this, event: &MouseUpEvent, window, cx| {
-                let began = PRESSED.with_borrow_mut(|pressed| pressed.remove(&up));
+                let wid = window.window_handle().window_id();
+                let began = PRESSED.with_borrow_mut(|pressed| pressed.remove(&(wid, up.clone())));
                 if began && !within_up(&event.position) {
                     this.dispatch(&owner, &action, window, cx);
                 }

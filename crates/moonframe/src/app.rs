@@ -48,6 +48,7 @@ use {crate::terminal::Terminals, listeners::wake_on_output};
 // keep-sorted start
 mod acting;
 mod appearance;
+mod capturing;
 mod devtools;
 mod dialogs;
 mod entries;
@@ -497,6 +498,18 @@ impl MoonframeApp {
             ),
         ]);
         self.workspace.set_appearance(self.look.appearance, fields);
+        // Drawn again in the new look, a view may have moved an instance
+        // to another window, which heard it and sent on: pass that on once
+        // this update is over.
+        if self.workspace.has_outgoing() {
+            let id = self.id;
+            cx.defer(move |cx| {
+                let app = hub::every(cx).into_iter().find(|app| app.read(cx).id == id);
+                if let Some(app) = app {
+                    app.update(cx, |app, cx| app.flush("theme", cx));
+                }
+            });
+        }
     }
 
     /// Makes the window light, dark, or follow the system, keeping the
@@ -710,7 +723,11 @@ impl MoonframeApp {
         self.hub
             .update(cx, |hub, _| hub.send(id, wanted, outbox, from));
         let mut requests = self.workspace.take_requests();
-        self.sweep_menu_bar((from == "reload").then_some(&requests[..]), cx);
+        self.sweep_menu_bar(
+            matches!(from, "reload" | "packages").then_some(&requests[..]),
+            cx,
+        );
+        self.sweep_holds(cx);
         // A reload runs every `init` again, as a new window does: one that
         // asks for either would loop, so what `init` asks as the app (or a
         // window) starts or reloads reloads nothing and opens no window.
@@ -888,6 +905,7 @@ impl MoonframeApp {
             Request::Share(request) => self.share_request(from, request, window, cx),
             Request::Selection(request) => self.selection_request(from, request, cx),
             Request::Accessibility(request) => self.accessibility_request(from, request, cx),
+            Request::Capture(request) => self.capture_request(from, request, cx),
             Request::StatusItem(request) => self.status_item_request(from, request, cx),
             Request::Hotkey(request) => self.hotkey_request(from, request, cx),
             Request::Pdf(request) => self.pdf_request(from, request, cx),

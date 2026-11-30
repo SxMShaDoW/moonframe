@@ -350,11 +350,15 @@ fn delete_thread(core: &Arc<Core>, id: &str) -> Result<(), String> {
         }
     }
     let mut engine = core.lock();
+    // Stop again in case another worker revived `id` while its files were removed.
+    core.stop_live(&mut engine, id);
     engine.data_mut().threads.remove(id);
     engine.returned.remove(id);
     engine.summaries.remove(id);
     engine.renamed.remove(id);
     engine.entries.remove(id);
+    engine.expanded.remove(id);
+    engine.shown.remove(id);
     if engine.selected() == Some(id) {
         engine.data_mut().selected = None;
         crate::value::lock(&core.urgent).selected = None;
@@ -498,8 +502,11 @@ fn answer(core: &Core, value: &Value) {
     };
     let mut fields = fields.clone();
     let dialog = fields.remove("dialog").unwrap_or(Value::Null);
+    let thread = fields
+        .remove("thread")
+        .and_then(|v| v.as_str().map(str::to_owned));
     let mut engine = core.lock();
-    let id = engine.selected().map(str::to_owned);
+    let id = thread.or_else(|| engine.selected().map(str::to_owned));
     if let Some(live) = id.and_then(|id| engine.live.get_mut(&id)) {
         live.answer(&dialog, fields);
     }
@@ -553,6 +560,16 @@ fn run_one(core: &Arc<Core>, name: &str, message: &Map<String, Value>) -> Result
                 for id in doomed {
                     core.stop_live(&mut engine, &id);
                     engine.data_mut().threads.remove(&id);
+                    engine.returned.remove(&id);
+                    engine.summaries.remove(&id);
+                    engine.renamed.remove(&id);
+                    engine.entries.remove(&id);
+                    engine.expanded.remove(&id);
+                    engine.shown.remove(&id);
+                    if engine.selected() == Some(id.as_str()) {
+                        engine.data_mut().selected = None;
+                        crate::value::lock(&core.urgent).selected = None;
+                    }
                 }
                 engine.store.save();
             }

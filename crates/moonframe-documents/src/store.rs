@@ -214,7 +214,7 @@ impl Folder {
 
     pub(crate) fn save_favorites(&self, names: &BTreeSet<String>) -> io::Result<()> {
         let lines: String = names.iter().map(|name| format!("{name}\n")).collect();
-        fs::write(&self.favorites, lines)
+        atomic_write(&self.favorites, &lines)
     }
 
     /// `doc` itself if no file has that name in the folder it moves to, else

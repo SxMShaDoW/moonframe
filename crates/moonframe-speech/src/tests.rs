@@ -2,6 +2,7 @@
 #![cfg_attr(not(unix), allow(dead_code, unused_imports))]
 
 // keep-sorted start
+mod host_engine;
 mod http_client;
 mod remote_cancel;
 // keep-sorted end
@@ -73,6 +74,10 @@ struct Rig {
 
 impl Rig {
     fn with(audio: Audio, refuse: Option<&str>, settings: Value) -> Self {
+        Self::build(audio, refuse, settings, Vec::new())
+    }
+
+    fn build(audio: Audio, refuse: Option<&str>, settings: Value, hosts: Vec<HostEngine>) -> Self {
         let sent: Shared<Vec<(String, Value)>> = Arc::default();
         let published: Shared<Vec<Value>> = Arc::default();
         let (to_sent, to_published) = (Arc::clone(&sent), Arc::clone(&published));
@@ -93,7 +98,8 @@ impl Rig {
             audio,
             refuse: refuse.map(str::to_owned),
             problem: Arc::clone(&problem),
-        }));
+        }))
+        .with_hosts(hosts);
         speech.start(&host).expect("started");
         let mut rig = Self {
             speech,
@@ -561,4 +567,65 @@ fn apple_outside_a_bundle_says_why_instead_of_aborting() {
             .is_some_and(|why| why.contains("installed app"))
     );
     assert_eq!(rig.state()["available"], false);
+}
+
+#[test]
+fn remote_url_rejects_userinfo_bypass_and_accepts_ipv6_loopback() {
+    let bad = Engines::read(
+        &from_json(&json!({
+            "engines": {
+                "evil": {
+                    "kind": "remote",
+                    "url": "http://127.0.0.1:80@evil.com/v1/audio/transcriptions",
+                    "key_env": "TEST_KEY",
+                    "model": "tiny"
+                }
+            }
+        }))
+        .unwrap(),
+    );
+    assert!(
+        bad.named("evil").is_none(),
+        "userinfo bypass must be rejected"
+    );
+    assert!(!bad.problems.is_empty());
+
+    let ipv6 = Engines::read(
+        &from_json(&json!({
+            "engines": {
+                "v6": {
+                    "kind": "remote",
+                    "url": "http://[::1]/v1/audio/transcriptions",
+                    "key_env": "TEST_KEY",
+                    "model": "tiny"
+                },
+                "v6port": {
+                    "kind": "remote",
+                    "url": "http://[::1]:8080/v1/audio/transcriptions",
+                    "key_env": "TEST_KEY",
+                    "model": "tiny"
+                }
+            }
+        }))
+        .unwrap(),
+    );
+    assert!(
+        ipv6.named("v6").is_some(),
+        "http://[::1] should be accepted"
+    );
+    assert!(
+        ipv6.named("v6port").is_some(),
+        "http://[::1]:8080 should be accepted"
+    );
+}
+
+#[test]
+fn false_start_flag_does_not_open_microphone() {
+    let mut rig = Rig::new(json!({
+        "recorders": ["editor"],
+        "prefer": ["fake"],
+        "engines": { "fake": { "kind": "command", "command": ["echo", "hi"] } },
+    }));
+    rig.tell("editor", json!({ "start": false }));
+    assert_eq!(rig.state()["state"], "idle");
 }

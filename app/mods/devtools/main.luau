@@ -32,6 +32,9 @@ type Source = {
 	loaded: string?,
 	-- The text in the editor.
 	text: string?,
+	-- Snapshot of the text currently in flight for save, so edits typed during
+	-- save are not falsely marked clean when the reply arrives.
+	saving: string?,
 	dirty: boolean,
 	status: string?,
 	error: string?,
@@ -637,6 +640,7 @@ return mod {
 			if file == nil or not file.dirty or file.text == nil then
 				return nil
 			end
+			file.saving = file.text
 			file.status = "Saving…"
 			return state, { { to = APP, msg = { save = file.path, text = file.text, reply = { saved = file.path } } } }
 		elseif msg == "revert" then
@@ -702,6 +706,7 @@ return mod {
 			return state
 		elseif msg.session then
 			state.session = msg.session
+			state.awaiting = nil
 			return state
 		elseif msg.steps then
 			if state.steps[msg.steps] then
@@ -743,9 +748,11 @@ return mod {
 			if file == nil or file.path ~= msg.saved then
 				return nil
 			end
+			local saved_text = file.saving or file.text
+			file.saving = nil
 			if msg.ok then
-				file.loaded = file.text
-				file.dirty = false
+				file.loaded = saved_text
+				file.dirty = file.text ~= saved_text
 				file.error = nil
 				file.status = if msg.written and msg.written ~= file.path
 					then `Saved to {short(msg.written)}; reloaded`
@@ -759,6 +766,9 @@ return mod {
 			end
 			return state
 		elseif msg.inspected then
+			if state.pick == nil or state.pick.mod ~= msg.inspected then
+				return nil
+			end
 			state.inspected = { mod = msg.inspected, state = msg.state, problem = msg.problem, error = msg.error }
 			return state
 		end

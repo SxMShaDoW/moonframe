@@ -85,11 +85,19 @@ pub(crate) fn payload(
             let path = folder.join(format!("{:016x}.{extension}", fnv(&bytes)));
             std::fs::create_dir_all(folder).ok()?;
             if !path.exists() {
+                use std::sync::atomic::{AtomicU64, Ordering};
+                static NEXT_PARTIAL: AtomicU64 = AtomicU64::new(0);
+                let seq = NEXT_PARTIAL.fetch_add(1, Ordering::Relaxed);
                 // Whole or not at all: written aside, then put in place.
-                let partial =
-                    path.with_extension(format!("{extension}.{}.partial", std::process::id()));
-                std::fs::write(&partial, &bytes).ok()?;
-                std::fs::rename(&partial, &path).ok()?;
+                let partial = path
+                    .with_extension(format!("{extension}.{}-{seq}.partial", std::process::id()));
+                if std::fs::write(&partial, &bytes)
+                    .and_then(|()| std::fs::rename(&partial, &path))
+                    .is_err()
+                {
+                    let _ = std::fs::remove_file(&partial);
+                    return None;
+                }
             }
             let mut image = BTreeMap::from([("path".to_owned(), path_of(&path))]);
             if let Ok(size) = imagesize::blob_size(&bytes) {

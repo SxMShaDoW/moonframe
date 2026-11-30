@@ -168,8 +168,15 @@ fn summarise(project: &Found, when: u64, home: &str) -> Value {
         "-z",
         "--untracked-files=normal",
     ]));
-    let (added, deleted) = lines(&look(&["diff", "HEAD", "--numstat", "--no-renames"]));
-    let log = look(&["log", "-1", "--format=%ct%x09%s"]);
+    let (added, deleted) = lines(&look(&[
+        "diff",
+        "HEAD",
+        "--numstat",
+        "--no-renames",
+        "--no-ext-diff",
+        "--no-textconv",
+    ]));
+    let log = look(&["log", "-1", "--no-show-signature", "--format=%ct%x09%s"]);
     let (stamp, subject) = log.trim_end().split_once('\t').unwrap_or(("", ""));
     json!({
         "path": dir,

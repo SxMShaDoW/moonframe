@@ -1,0 +1,413 @@
+"""Read-only snapshot projection and search indexing for Chorus (`app.chorus`)."""
+
+
+def fmt_duration(seconds):
+    total = max(0, int(seconds))
+    mins, secs = divmod(total, 60)
+    return f"{mins}:{secs:02d}"
+
+
+def member_of(store, mid):
+    return store["members"].get(mid) or {
+        "id": mid or "unknown",
+        "name": mid or "Unknown",
+        "handle": mid or "unknown",
+        "status": "offline",
+        "avatar_color": "#5b8def",
+    }
+
+
+def workspace_of(store, wid):
+    for ws in store.get("workspaces", []):
+        if ws["id"] == wid:
+            return ws
+    for folder in store.get("folders", []):
+        for ws in folder.get("items", []):
+            if ws["id"] == wid:
+                return ws
+    return store["workspaces"][0] if store.get("workspaces") else {"id": "hq", "name": "Moonframe HQ", "initial": "MH"}
+
+
+def find_message(store, channel_id, message_id):
+    for item in store["messages"].get(channel_id, []):
+        if item.get("id") == message_id:
+            return item
+    return None
+
+
+def active_channel_id(store):
+    cid = store.get("channel_id")
+    if cid in store["channels"]:
+        return cid
+    wid = store.get("workspace_id", "hq")
+    for ch in store["channels"].values():
+        if ch.get("workspace_id") == wid and ch.get("joined") and not ch.get("is_dm"):
+            store["channel_id"] = ch["id"]
+            return ch["id"]
+    return next(iter(store["channels"]))
+
+
+def enrich_message(store, raw):
+    if raw.get("entry") != "message":
+        return raw
+    author = member_of(store, raw.get("author_id"))
+    enriched = dict(raw)
+    enriched["author"] = author["name"]
+    enriched["avatar_color"] = author.get("avatar_color")
+    enriched["color"] = author.get("color")
+    enriched["badge"] = author.get("badge")
+    enriched["badge_tone"] = author.get("badge_tone")
+    thread = raw.get("thread")
+    if isinstance(thread, dict):
+        replies = thread.get("replies", [])
+        seen = []
+        participants = []
+        for rep in replies:
+            aid = rep.get("author_id")
+            if aid and aid not in seen:
+                seen.append(aid)
+                m = member_of(store, aid)
+                participants.append({"name": m["name"], "color": m.get("avatar_color")})
+        enriched["thread_summary"] = {
+            "count": len(replies),
+            "last_reply": thread.get("last_reply", "just now"),
+            "unread": bool(thread.get("unread")),
+            "participants": participants,
+        }
+    return enriched
+
+
+def _message_attachments(raw):
+    attachments = []
+    for att in raw.get("attachments") or []:
+        if isinstance(att, dict) and att.get("name"):
+            attachments.append({"name": att["name"], "detail": att.get("detail"), "kind": att.get("kind", "doc")})
+    if raw.get("media"):
+        attachments.append({"name": f"{len(raw['media'])} media items", "kind": "image"})
+    if raw.get("embed") and not raw["embed"].get("dismissed"):
+        attachments.append({"name": raw["embed"].get("title", "Embed"), "kind": "link"})
+    if raw.get("audio"):
+        attachments.append({"name": raw["audio"].get("label", "Voice clip"), "kind": "audio"})
+    return attachments
+
+
+def build_search(store):
+    cfg = store.get("search", {})
+    query = (cfg.get("query") or "").strip()
+    tokens = cfg.get("tokens") or []
+    sort = cfg.get("sort") or "newest"
+    q_low = query.lower()
+
+    in_chan = None
+    from_user = None
+    has_file = False
+    for tok in tokens:
+        k = (tok.get("key") or "").lower()
+        v = (tok.get("value") or "").lstrip("#@").lower()
+        if k == "in":
+            in_chan = v
+        elif k == "from":
+            from_user = v
+        elif k == "has" and v in ("file", "attachment", "media", "embed"):
+            has_file = True
+
+    results = []
+    seq = 0
+
+    def consider(cid, ch, rec, result_id, channel_label, attachments, replies_count):
+        nonlocal seq
+        seq += 1
+        author = member_of(store, rec.get("author_id"))
+        if from_user and from_user not in author["name"].lower() and from_user not in author.get("handle", "").lower():
+            return
+        if has_file and not attachments:
+            return
+        body = rec.get("body") or ""
+        att_text = " ".join(a.get("name", "") for a in attachments)
+        haystack = f"{body} {att_text} {author['name']} {ch['name']}".lower()
+        if q_low and q_low not in haystack:
+            return
+        ts = int(rec.get("ts") or 0)
+        score = (3 if q_low and q_low in body.lower() else (2 if q_low and q_low in att_text.lower() else 1)) + len(attachments)
+        snippet = body if body else (", ".join(a.get("name", "Attachment") for a in attachments) or "Attachment")
+        results.append({
+            "id": result_id,
+            "channel_id": cid,
+            "workspace_id": ch.get("workspace_id", "hq"),
+            "channel": channel_label,
+            "channel_kind": ch.get("kind", "public"),
+            "date": rec.get("date") or "Today",
+            "author": author["name"],
+            "color": author.get("avatar_color"),
+            "time": rec.get("time", ""),
+            "snippet": snippet,
+            "highlight": query if query else None,
+            "attachments": attachments,
+            "reactions": [{"emoji": r["emoji"], "count": r.get("count", 1)} for r in rec.get("reactions", [])],
+            "replies": replies_count,
+            "_ts": ts,
+            "_seq": seq,
+            "_score": score,
+        })
+
+    for cid, ch in store["channels"].items():
+        if in_chan and in_chan not in ch["name"].lower():
+            continue
+        base_label = ch["name"] if ch.get("is_dm") else f"#{ch['name']}"
+        for raw in store["messages"].get(cid, []):
+            if raw.get("entry") != "message":
+                continue
+            replies = (raw.get("thread") or {}).get("replies", [])
+            consider(cid, ch, raw, f"{cid}:{raw['id']}", base_label, _message_attachments(raw), len(replies))
+            for rep in replies:
+                consider(cid, ch, rep, f"{cid}:{raw['id']}:{rep['id']}", f"{base_label} · thread", _message_attachments(rep), 0)
+
+    if sort == "oldest":
+        results.sort(key=lambda r: (r["_ts"], r["_seq"]))
+    elif sort == "relevant":
+        results.sort(key=lambda r: (-r["_score"], -r["_ts"], -r["_seq"]))
+    else:
+        results.sort(key=lambda r: (-r["_ts"], -r["_seq"]))
+
+    for r in results:
+        r.pop("_ts", None)
+        r.pop("_seq", None)
+        r.pop("_score", None)
+
+    return {"query": query, "tokens": tokens, "sort": sort, "results": results[:30], "total": len(results)}
+
+
+def build_member_groups(store):
+    groups_map = {}
+    order = ["Online", "Design", "Engineering", "Offline"]
+    for m in store["members"].values():
+        g = m.get("group") or ("Offline" if m.get("status") in ("offline", "invisible") else "Online")
+        groups_map.setdefault(g, []).append(m)
+    groups = []
+    for title in order:
+        if title in groups_map:
+            groups.append({"id": title.lower(), "title": title, "members": groups_map.pop(title)})
+    for title, items in groups_map.items():
+        groups.append({"id": title.lower(), "title": title, "members": items})
+    return groups
+
+
+def build_voice_channels(store, wid):
+    huddle = store.get("huddle") or {}
+    self_member = member_of(store, "alex")
+    out_list = []
+    for vc in store.get("voice_channels", []):
+        if vc.get("workspace_id") != wid:
+            continue
+        participants = []
+        for p in vc.get("participants", []):
+            m = member_of(store, p["id"])
+            is_self = p["id"] == "alex"
+            participants.append({
+                "id": p["id"],
+                "name": m["name"],
+                "color": m.get("avatar_color"),
+                "speaking": bool(p.get("speaking")) and not (self_member.get("muted") if is_self else p.get("muted")),
+                "muted": bool(self_member.get("muted")) if is_self else bool(p.get("muted")),
+                "deafened": bool(self_member.get("deafened")) if is_self else bool(p.get("deafened")),
+                "streaming": bool(huddle.get("sharing")) if is_self else bool(p.get("streaming")),
+                "video": bool(huddle.get("camera_on")) if is_self else bool(p.get("video")),
+                "hand_raised": bool(huddle.get("hand_raised")) if is_self else bool(p.get("hand_raised")),
+                "presenting": bool(huddle.get("sharing")) if is_self else bool(p.get("presenting")),
+                "is_self": is_self,
+            })
+        out_list.append({
+            "id": vc["id"],
+            "name": vc["name"],
+            "capacity": vc.get("capacity", 8),
+            "locked": bool(vc.get("locked")),
+            "connected": bool(huddle.get("connected")) and huddle.get("channel_id") == vc["id"],
+            "participants": participants,
+        })
+    return out_list
+
+
+def build_huddle(store):
+    h = store.get("huddle")
+    if not isinstance(h, dict) or not h.get("connected"):
+        return {"connected": False}
+    self_member = member_of(store, "alex")
+    vc = next((v for v in store.get("voice_channels", []) if v["id"] == h.get("channel_id")), None)
+    participants = []
+    if vc:
+        for p in vc.get("participants", []):
+            m = member_of(store, p["id"])
+            is_self = p["id"] == "alex"
+            participants.append({
+                "id": p["id"],
+                "name": m["name"],
+                "color": m.get("avatar_color"),
+                "subtitle": m.get("title"),
+                "speaking": bool(p.get("speaking")) and not (self_member.get("muted") if is_self else p.get("muted")),
+                "muted": bool(self_member.get("muted")) if is_self else bool(p.get("muted")),
+                "hand_raised": bool(h.get("hand_raised")) if is_self else bool(p.get("hand_raised")),
+                "presenting": bool(h.get("sharing")) if is_self else bool(p.get("presenting")),
+                "is_self": is_self,
+            })
+    chat = []
+    for msg in h.get("chat", []):
+        m = member_of(store, msg.get("author_id"))
+        chat.append({
+            "id": msg["id"],
+            "author": m["name"],
+            "author_id": msg.get("author_id"),
+            "color": m.get("avatar_color"),
+            "time": msg.get("time", ""),
+            "body": msg.get("body", ""),
+        })
+    return {
+        "connected": True,
+        "channel_id": h.get("channel_id"),
+        "channel_name": h.get("channel_name", "Design Lounge"),
+        "status": h.get("status", "connected"),
+        "quality": h.get("quality", "good"),
+        "latency": h.get("latency", 24),
+        "duration": fmt_duration(h.get("elapsed_seconds", 0)),
+        "layout": h.get("layout", "spotlight"),
+        "pinned": h.get("pinned"),
+        "muted": bool(self_member.get("muted")),
+        "deafened": bool(self_member.get("deafened")),
+        "camera_on": bool(h.get("camera_on")),
+        "sharing": bool(h.get("sharing")),
+        "hand_raised": bool(h.get("hand_raised")),
+        "participants": participants,
+        "chat": chat,
+        "chat_unread": int(h.get("chat_unread", 0)),
+    }
+
+
+def out(store, typing_phase):
+    wid = store.get("workspace_id", "hq")
+    cid = active_channel_id(store)
+    ch = store["channels"][cid]
+    msgs = [enrich_message(store, m) for m in store["messages"].get(cid, [])]
+
+    pinned = [
+        {"id": m["id"], "author": m["author"], "color": m.get("avatar_color"), "time": m.get("time", ""), "body": m.get("body", "")}
+        for m in msgs
+        if m.get("entry") == "message" and m.get("pinned")
+    ]
+
+    channels_list = []
+    dms_list = []
+    browser_list = []
+    for item in store["channels"].values():
+        if item.get("workspace_id") != wid:
+            continue
+        if item.get("is_dm"):
+            dm = dict(item)
+            if item.get("member_id"):
+                m = member_of(store, item["member_id"])
+                dm["presence"] = m.get("status", "offline")
+                dm["status_emoji"] = m.get("emoji")
+                dm["status_text"] = m.get("status_text")
+                dm["color"] = m.get("avatar_color")
+            elif item.get("dm_members"):
+                dm["members"] = [
+                    {"name": member_of(store, mid)["name"], "color": member_of(store, mid).get("avatar_color")}
+                    for mid in item["dm_members"]
+                ]
+            dms_list.append(dm)
+        else:
+            browser_list.append({
+                "id": item["id"],
+                "name": item["name"],
+                "kind": item.get("kind", "public"),
+                "topic": item.get("topic", ""),
+                "members": item.get("member_count", 12),
+                "joined": bool(item.get("joined")),
+                "activity": item.get("activity", "Active"),
+                "tags": item.get("tags", []),
+            })
+            if item.get("joined"):
+                channels_list.append(item)
+
+    active_ch = dict(ch)
+    if active_ch.get("is_dm") and active_ch.get("member_id"):
+        m = member_of(store, active_ch["member_id"])
+        active_ch["presence"] = m.get("status", "offline")
+        active_ch["status_emoji"] = m.get("emoji")
+        active_ch["color"] = m.get("avatar_color")
+
+    thread_data = None
+    tid = store.get("thread_id")
+    if tid:
+        parent = find_message(store, cid, tid)
+        if parent:
+            ep = enrich_message(store, parent)
+            replies = []
+            for rep in (parent.get("thread") or {}).get("replies", []):
+                rm = member_of(store, rep.get("author_id"))
+                replies.append({
+                    "id": rep["id"],
+                    "author_id": rep.get("author_id"),
+                    "author": rm["name"],
+                    "avatar_color": rm.get("avatar_color"),
+                    "color": rm.get("color"),
+                    "badge": rm.get("badge"),
+                    "badge_tone": rm.get("badge_tone"),
+                    "time": rep.get("time", ""),
+                    "body": rep.get("body", ""),
+                    "reactions": rep.get("reactions", []),
+                })
+            thread_data = {
+                "id": tid,
+                "channel": active_ch["name"],
+                "parent": ep,
+                "replies": replies,
+                "also_send": bool(store.get("also_send")),
+            }
+
+    act_out = []
+    act_unread = 0
+    for a in store.get("activity", []):
+        actor = member_of(store, a.get("actor_id"))
+        if a.get("unread"):
+            act_unread += 1
+        row = dict(a)
+        row["actor"] = actor["name"]
+        row["color"] = actor.get("avatar_color")
+        act_out.append(row)
+
+    return {
+        "available": True,
+        "demo_mode": bool(store.get("demo_mode", True)),
+        "view": store.get("view", "feed"),
+        "drawer": store.get("drawer"),
+        "workspace_id": wid,
+        "workspace": workspace_of(store, wid),
+        "workspaces": store.get("workspaces", []),
+        "folders": store.get("folders", []),
+        "channel_id": cid,
+        "channel": active_ch,
+        "channels": channels_list,
+        "voice_channels": build_voice_channels(store, wid),
+        "dms": dms_list,
+        "messages": msgs,
+        "focused_message_id": store.get("focused_message_id"),
+        "focused_reply_id": store.get("focused_reply_id"),
+        "focus_seq": int(store.get("focus_seq", 0)),
+        "typing": store.get("typing", {}).get(cid, []),
+        "typing_phase": typing_phase,
+        "thread": thread_data,
+        "pinned": pinned,
+        "files": active_ch.get("files", []),
+        "members": list(store["members"].values()),
+        "member_groups": build_member_groups(store),
+        "profile_id": store.get("profile_id"),
+        "profile": member_of(store, store["profile_id"]) if store.get("profile_id") else None,
+        "picker_mode": store.get("picker_mode"),
+        "self": member_of(store, "alex"),
+        "huddle": build_huddle(store),
+        "activity": act_out,
+        "activity_unread": act_unread,
+        "browser_channels": browser_list,
+        "search": build_search(store),
+        "toast": store.get("toast"),
+        "events_triggered": int(store.get("events_triggered", 0)),
+    }

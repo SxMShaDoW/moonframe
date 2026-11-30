@@ -48,8 +48,12 @@ def main():
     # `gpui` and `rune` choose the renderer; `moonframe` is `gpui`'s dependency.
     starter_only = {"gpui", "moonframe", "pattern-capture", "patterns", "rune"}
     assert features == set(starter) - {"default"} - starter_only, "starter must forward every capability"
+    rune_shared = set(manifests["moonframe-rune"]) - {"default", "ghostty", "sealed"}
     for name in features:
-        assert starter[name] == [f"moonframe/{name}"], name
+        expected = [f"moonframe/{name}"]
+        if name in rune_shared:
+            expected.append(f"moonframe-rune?/{name}")
+        assert sorted(starter[name]) == sorted(expected), name
     # Off in the library, on in the starter: Ghostty needs Zig, and few apps
     # need a street map, LaTeX, live video or what long runs ask of the machine.
     opt_in = {"awake", "chat-ui", "crash", "diagram", "displays", "dock", "documents", "ghostty", "guard", "hotkey", "map", "math", "notes", "pi", "planner", "procs", "projects", "restart",

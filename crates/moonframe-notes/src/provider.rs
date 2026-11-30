@@ -79,6 +79,7 @@ pub(crate) struct ImportState {
     pub error: Option<String>,
     pub owner: String,
     pub reply: Value,
+    pub vault: Option<PathBuf>,
     pub finished: bool,
 }
 
@@ -424,6 +425,19 @@ impl Provider {
         }
         if let Some(path) = message.get("open_vault").and_then(Value::as_str) {
             self.flush(host, true);
+            if !self.pending.is_empty() {
+                send(
+                    host,
+                    from,
+                    json!({
+                        "reply": reply,
+                        "action": "open_vault",
+                        "ok": false,
+                        "error": "edits could not be saved yet; try again once they are",
+                    }),
+                );
+                return;
+            }
             self.open(host, expand(path), true);
             send(
                 host,
@@ -519,6 +533,7 @@ impl Provider {
                 phase: "Reading Notes.app".to_string(),
                 owner: from.to_string(),
                 reply,
+                vault: Some(root.clone()),
                 ..ImportState::default()
             };
         }
@@ -556,12 +571,17 @@ impl Provider {
         state.finished = false;
         let answer = json!({ "reply": state.reply, "action": "import", "ok": state.error.is_none(), "report": state.report, "error": state.error });
         let owner = state.owner.clone();
+        let target_vault = state.vault.clone();
         drop(state);
         send(host, &owner, answer);
-        if let Some(vault) = &mut self.vault {
+        let same_vault = self
+            .vault
+            .as_ref()
+            .is_some_and(|vault| target_vault.as_deref() == Some(vault.root()));
+        if same_vault && let Some(vault) = &mut self.vault {
             let _ = vault.scan();
         }
-        true
+        same_vault
     }
 }
 

@@ -105,6 +105,14 @@ impl Index {
     pub(crate) fn open(file: &Path) -> Result<Self, Error> {
         match Self::try_open(file) {
             Ok(index) => Ok(index),
+            Err(Error::Index(error))
+                if matches!(
+                    error.sqlite_error_code(),
+                    Some(rusqlite::ErrorCode::DatabaseBusy | rusqlite::ErrorCode::DatabaseLocked)
+                ) =>
+            {
+                Err(Error::Index(error))
+            },
             Err(_) => {
                 // A derived file: start it over rather than fail the vault.
                 for suffix in ["", "-wal", "-shm"] {
@@ -125,6 +133,7 @@ impl Index {
 
     fn try_open(file: &Path) -> Result<Self, Error> {
         let db = Connection::open(file)?;
+        db.busy_timeout(std::time::Duration::from_secs(5))?;
         db.pragma_update(None, "journal_mode", "WAL")?;
         db.pragma_update(None, "synchronous", "NORMAL")?;
         Self::prepare(db)
