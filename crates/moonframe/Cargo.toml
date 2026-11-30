@@ -170,6 +170,11 @@ prose    = []
 # `app:restart`, and `restart = "on-failure"` for process providers. Off by
 # default; the starter turns it on.
 restart = ["moonframe-providers/restart"]
+# The messaging components (`conversation-list`, `message-thread`,
+# `contact-header`, `safety-number`, `invite-card` and `qr-code`): without
+# it they are left out of `use` and the gallery. Off by default; the
+# starter turns it on.
+messaging = []
 # A sealed executable uses staged resources instead of the full toolbox.
 sealed = ["moonframe-packages/sealed"]
 # The `history` native provider (`app.history`): the coding-agent CLI's
